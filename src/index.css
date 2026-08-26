@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-outfit: 'Outfit', sans-serif;
+    --font-inter: 'Inter', sans-serif;
+    --font-jakarta: 'Plus Jakarta Sans', sans-serif;
+  }
+}
+
+.font-outfit { font-family: var(--font-outfit); }
+.font-inter { font-family: var(--font-inter); }
+.font-jakarta { font-family: var(--font-jakarta); }
+.font-syncopate { font-family: var(--font-outfit); }
+.font-space { font-family: var(--font-inter); }
+.font-orbitron { font-family: var(--font-outfit); }
+.font-jetbrains { font-family: var(--font-inter); }
+
+
+
+/* Custom Ocean Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #020712;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #00f0ff 0%, #0077be 50%, #020f26 100%);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #00f0ff;
+  box-shadow: 0 0 10px #00f0ff;
+}
+
+/* Glassmorphism Aquatic Containers matching reference image */
+.aquatic-card {
+  background: rgba(5, 20, 42, 0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  box-shadow: 0 8px 32px 0 rgba(0, 10, 30, 0.5);
+}
+
+.aquatic-card-hover {
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.aquatic-card-hover:hover {
+  background: rgba(7, 30, 62, 0.85);
+  border-color: rgba(0, 240, 255, 0.45);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 35px -6px rgba(0, 240, 255, 0.25), 0 0 18px rgba(0, 240, 255, 0.15);
+}
+
+.aquatic-glow-text {
+  text-shadow: 0 0 20px rgba(0, 240, 255, 0.7), 0 0 40px rgba(0, 240, 255, 0.3);
+}
+
+/* Pill Button Designs matching reference image */
+.btn-pill-glow {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.2) 0%, rgba(0, 119, 190, 0.3) 100%);
+  border: 1px solid rgba(0, 240, 255, 0.6);
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.35), inset 0 0 15px rgba(0, 240, 255, 0.2);
+  transition: all 0.3s ease;
+}
+.btn-pill-glow:hover {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.35) 0%, rgba(0, 180, 216, 0.5) 100%);
+  border-color: #00f0ff;
+  box-shadow: 0 0 35px rgba(0, 240, 255, 0.65), inset 0 0 20px rgba(0, 240, 255, 0.4);
+  transform: translateY(-2px);
+}
+
+.btn-pill-outline {
+  background: rgba(3, 14, 31, 0.5);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  color: #38bdf8;
+  backdrop-filter: blur(8px);
+  transition: all 0.3s ease;
+}
+.btn-pill-outline:hover {
+  background: rgba(0, 240, 255, 0.15);
+  border-color: #00f0ff;
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+}
+
+/* Sonar & Waveform Keyframe Animations */
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.05); }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 4s ease-in-out infinite;
+}
+
+@keyframes wave-flow {
+  0% { background-position-x: 0; }
+  100% { background-position-x: 1000px; }
+}
+
+.animate-wave-flow {
+  animation: wave-flow 20s linear infinite;
+}
