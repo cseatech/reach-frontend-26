@@ -1,5 +1,3 @@
-import React from 'react';
-
 export const CseaCloudLogo = ({ className = 'h-10' }) => {
   return (
     <div className={`flex items-center gap-3 ${className}`}>

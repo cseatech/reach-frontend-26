@@ -33,8 +33,8 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   const [generatedPassId, setGeneratedPassId] = useState('');
 
   useEffect(() => {
-    if (preselectedEventId && !selectedEvents.includes(preselectedEventId)) {
-      setSelectedEvents((prev) => [...prev, preselectedEventId]);
+    if (preselectedEventId) {
+      setSelectedEvents((prev) => (prev.includes(preselectedEventId) ? prev : [...prev, preselectedEventId]));
     }
   }, [preselectedEventId]);
 
