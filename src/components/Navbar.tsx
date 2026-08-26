@@ -31,6 +31,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'HOME', href: '#hero', id: 'home' },
     { label: 'ABOUT', href: '#about', id: 'about' },
     { label: 'EVENTS', href: '#events', id: 'events' },
+    { label: 'FLAGSHIPS', href: '#flagships', id: 'flagships' },
+    { label: 'WORKSHOPS', href: '#workshops', id: 'workshops' },
+    { label: 'SCHEDULE', href: '#schedule', id: 'schedule' },
+    { label: 'CREW', href: '#team', id: 'team' },
     { label: 'SPONSORS', href: '#sponsors', id: 'sponsors' },
     { label: 'CONTACT', href: '#contact', id: 'contact' },
   ];

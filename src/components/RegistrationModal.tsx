@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Ticket, CheckCircle2, Sparkles, Printer, ShieldCheck, User, Mail, Phone } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { SYNC_DATA } from '../data/syncData';
@@ -31,12 +31,14 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     preselectedEventId ? [preselectedEventId] : ['hello-world']
   );
   const [generatedPassId, setGeneratedPassId] = useState('');
+  const [prevPreselected, setPrevPreselected] = useState(preselectedEventId);
 
-  useEffect(() => {
-    if (preselectedEventId) {
-      setSelectedEvents((prev) => (prev.includes(preselectedEventId) ? prev : [...prev, preselectedEventId]));
+  if (preselectedEventId !== prevPreselected) {
+    setPrevPreselected(preselectedEventId);
+    if (preselectedEventId && !selectedEvents.includes(preselectedEventId)) {
+      setSelectedEvents([...selectedEvents, preselectedEventId]);
     }
-  }, [preselectedEventId]);
+  }
 
   if (!isOpen) return null;
 

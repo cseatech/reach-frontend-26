@@ -8,7 +8,7 @@ interface FlagshipSectionProps {
 
 export const FlagshipSection: React.FC<FlagshipSectionProps> = ({ onOpenRegister }) => {
   return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
+    <section id="flagships" className="relative py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
       {/* Zone Indicator */}
       <div className="flex justify-center mb-6">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full zone-badge-abyss text-xs font-mono shadow-md">
