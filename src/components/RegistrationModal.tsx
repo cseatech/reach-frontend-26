@@ -28,9 +28,8 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   });
 
   const [selectedEvents, setSelectedEvents] = useState<string[]>(
-    preselectedEventId ? [preselectedEventId] : ['code-odyssey']
+    preselectedEventId ? [preselectedEventId] : ['hello-world']
   );
-  const [selectedWorkshops, setSelectedWorkshops] = useState<string[]>([]);
   const [generatedPassId, setGeneratedPassId] = useState('');
 
   useEffect(() => {
@@ -47,12 +46,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     );
   };
 
-  const handleWorkshopToggle = (id: string) => {
-    setSelectedWorkshops((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.fullName || !formData.email || !formData.phone) {
@@ -62,7 +55,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
     // Generate unique subaquatic pass ID
     const randomNum = Math.floor(1000 + Math.random() * 9000);
-    const passId = `SYNC-2026-ABYSS-${randomNum}`;
+    const passId = `SYNC-25-ABYSS-${randomNum}`;
     setGeneratedPassId(passId);
 
     // Audio sonar ping & Confetti
@@ -266,41 +259,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                 </div>
               </div>
 
-              {/* Workshop Selection */}
-              <div>
-                <label className="text-xs font-mono text-purple-300 block mb-2 font-bold">
-                  SELECT HANDS-ON WORKSHOPS (OPTIONAL):
-                </label>
-                <div className="grid grid-cols-1 gap-2">
-                  {SYNC_DATA.workshops.map((ws) => {
-                    const isChecked = selectedWorkshops.includes(ws.id);
-                    return (
-                      <div
-                        key={ws.id}
-                        onClick={() => handleWorkshopToggle(ws.id)}
-                        className={`p-2.5 rounded-xl border text-xs font-mono flex items-center justify-between cursor-pointer transition-all ${
-                          isChecked
-                            ? 'bg-purple-950/90 border-purple-400 text-purple-200'
-                            : 'bg-purple-950/20 border-purple-500/20 text-slate-400 hover:border-purple-500/40'
-                        }`}
-                      >
-                        <div>
-                          <span className="font-bold text-white block">{ws.title}</span>
-                          <span className="text-[10px] text-slate-400">{ws.date} • {ws.fee}</span>
-                        </div>
-                        <div
-                          className={`w-4 h-4 rounded border flex items-center justify-center ${
-                            isChecked ? 'bg-purple-400 border-purple-400 text-black' : 'border-slate-600'
-                          }`}
-                        >
-                          {isChecked && <CheckCircle2 className="w-3.5 h-3.5" />}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
               {/* Submit */}
               <button
                 type="submit"
@@ -334,7 +292,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     CSEA • DEPT OF CSE • CEG ANNA UNIVERSITY
                   </span>
                   <h4 className="font-syne text-2xl font-black text-white">
-                    SYNC <span className="text-cyan-400">2026</span>
+                    SYNC <span className="text-cyan-400">'25</span>
                   </h4>
                 </div>
 
@@ -361,7 +319,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                 </div>
                 <div>
                   <span className="text-slate-400 text-[10px] block">DATE & VENUE</span>
-                  <span className="text-cyan-300 block font-bold">MARCH 27-28 • CEG CAMPUS</span>
+                  <span className="text-cyan-300 block font-bold">OCT 25-26 • CEG CAMPUS</span>
                 </div>
               </div>
 
@@ -374,14 +332,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     return (
                       <span key={id} className="text-[10px] font-mono text-cyan-300 bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-500/30">
                         {ev ? ev.title : id}
-                      </span>
-                    );
-                  })}
-                  {selectedWorkshops.map((id) => {
-                    const ws = SYNC_DATA.workshops.find((w) => w.id === id);
-                    return (
-                      <span key={id} className="text-[10px] font-mono text-purple-300 bg-purple-950/80 px-2 py-0.5 rounded border border-purple-500/30">
-                        Workshop: {ws ? ws.title : id}
                       </span>
                     );
                   })}

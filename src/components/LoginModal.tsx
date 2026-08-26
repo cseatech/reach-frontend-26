@@ -32,7 +32,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     onLoginSuccess({
       name: userName,
       email: email,
-      passId: `SYNC-2026-ABYSS-${Math.floor(1000 + Math.random() * 9000)}`,
+      passId: `SYNC-25-ABYSS-${Math.floor(1000 + Math.random() * 9000)}`,
     });
     onClose();
   };
@@ -74,7 +74,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               PARTICIPANT LOGIN
             </h3>
             <p className="text-slate-400 text-xs font-light">
-              Access your SYNC 2026 portal & ticket pass
+              Access your SYNC '25 portal & ticket pass
             </p>
           </div>
         </div>
@@ -161,7 +161,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="SYNC-2026-ABYSS-4892"
+                  placeholder="SYNC-25-ABYSS-4892"
                   value={passIdInput}
                   onChange={(e) => setPassIdInput(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 bg-cyan-950/50 border border-cyan-500/30 rounded-2xl text-xs font-inter text-white focus:border-cyan-400 focus:outline-none font-mono uppercase"

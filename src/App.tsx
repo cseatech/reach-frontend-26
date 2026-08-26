@@ -5,10 +5,6 @@ import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { EventsSection } from './components/EventsSection';
-import { FlagshipSection } from './components/FlagshipSection';
-import { WorkshopsSection } from './components/WorkshopsSection';
-import { ScheduleSection } from './components/ScheduleSection';
-import { TeamSection } from './components/TeamSection';
 import { SponsorsFaqSection } from './components/SponsorsFaqSection';
 import { RegistrationModal } from './components/RegistrationModal';
 
@@ -50,14 +46,6 @@ export function App() {
 
         {/* Events Section matching 5 featured event cards in reference image */}
         <EventsSection onSelectEventForRegister={(eventId) => handleOpenRegisterWithEvent(eventId)} />
-
-        {/* Flagship Hackathons & Workshops */}
-        <FlagshipSection onOpenRegister={handleOpenGeneralRegister} />
-        <WorkshopsSection onOpenRegister={handleOpenGeneralRegister} />
-
-        {/* Schedule & Team */}
-        <ScheduleSection />
-        <TeamSection />
 
         {/* Sponsors, FAQ & CTA Banner matching reference image */}
         <SponsorsFaqSection onOpenRegister={handleOpenGeneralRegister} />

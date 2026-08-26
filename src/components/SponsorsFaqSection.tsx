@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ChevronDown, HelpCircle, ArrowRight, Mail } from 'lucide-react';
+import React from 'react';
+import { ArrowRight, Mail } from 'lucide-react';
 import { SYNC_DATA } from '../data/syncData';
 
 interface SponsorsFaqSectionProps {
@@ -7,12 +7,6 @@ interface SponsorsFaqSectionProps {
 }
 
 export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRegister }) => {
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
-
-  const toggleFaq = (idx: number) => {
-    setOpenFaqIndex(openFaqIndex === idx ? null : idx);
-  };
-
   return (
     <section id="sponsors" className="relative py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-jakarta">
       {/* Sponsors Grid */}
@@ -46,50 +40,33 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
         </div>
       </div>
 
-      {/* FAQ Accordion */}
-      <div id="faq" className="max-w-4xl mx-auto mb-28">
+      {/* Contact Us */}
+      <div className="mb-16">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-950/80 border border-cyan-500/30 text-cyan-300 text-xs font-mono mb-3">
-            <HelpCircle className="w-4 h-4 text-cyan-400" />
-            <span>KNOWLEDGE BASE</span>
-          </div>
+          <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-2">
+            REACH OUT
+          </p>
           <h2 className="font-jakarta text-3xl sm:text-4xl font-extrabold text-white">
-            Frequently Asked Questions
+            Contact Us
           </h2>
         </div>
 
-        <div className="space-y-4">
-          {SYNC_DATA.faqs.map((faq, idx) => {
-            const isOpen = openFaqIndex === idx;
-            return (
-              <div
-                key={faq.question}
-                className="aquatic-card rounded-2xl border border-cyan-500/20 overflow-hidden transition-all"
-              >
-                <button
-                  onClick={() => toggleFaq(idx)}
-                  className="w-full p-5 text-left flex items-center justify-between gap-4 cursor-pointer focus:outline-none"
-                >
-                  <span className="font-jakarta text-base font-bold text-white hover:text-cyan-300 transition-colors">
-                    {faq.question}
-                  </span>
-                  <div
-                    className={`p-1.5 rounded-lg bg-cyan-950/80 border border-cyan-500/30 text-cyan-400 transition-transform duration-300 ${
-                      isOpen ? 'rotate-180 bg-cyan-500 text-black' : ''
-                    }`}
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </button>
-
-                {isOpen && (
-                  <div className="px-5 pb-5 pt-1 text-sm text-slate-300 font-jakarta border-t border-cyan-500/10 leading-relaxed font-light">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {SYNC_DATA.contacts.map((c) => (
+            <div
+              key={`${c.name}-${c.phone}`}
+              className="aquatic-card p-5 rounded-2xl border border-cyan-500/20 aquatic-card-hover flex flex-col items-center text-center"
+            >
+              <h3 className="font-jakarta text-sm font-bold text-white">{c.name}</h3>
+              <p className="text-[10px] font-mono text-cyan-400 mt-1 uppercase tracking-wide">{c.role}</p>
+              <a href={`tel:${c.phone.replace(/\s+/g, '')}`} className="text-xs text-slate-300 mt-2 hover:text-cyan-300 transition-colors">
+                {c.phone}
+              </a>
+              <a href={`mailto:${c.email}`} className="text-[11px] text-slate-400 mt-1 hover:text-cyan-300 transition-colors break-all">
+                {c.email}
+              </a>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -117,7 +94,7 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
 
       {/* Bottom Footer (Matching reference image) */}
       <footer id="contact" className="pt-8 border-t border-cyan-500/20 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-jakarta text-slate-400">
-        <p>© 2026 CSEA-CEG. All Rights Reserved.</p>
+        <p>© 2025 CSEA-CEG. All Rights Reserved.</p>
 
         {/* Social SVGs (Matching reference image) */}
         <div className="flex items-center gap-4">
@@ -147,7 +124,7 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
           </a>
 
           {/* Mail */}
-          <a href="mailto:sync2026@cseaceg.org.in" className="text-slate-400 hover:text-cyan-400 transition-colors">
+          <a href="mailto:sync25@cseaceg.org.in" className="text-slate-400 hover:text-cyan-400 transition-colors">
             <Mail className="w-4 h-4" />
           </a>
         </div>
