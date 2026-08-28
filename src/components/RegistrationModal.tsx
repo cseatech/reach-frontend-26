@@ -99,7 +99,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                   CSEA CEG ANNA UNIVERSITY
                 </span>
                 <h3 className="font-syne text-2xl font-extrabold text-white">
-                  SUBAQUATIC PASS REGISTRATION
+                  REGISTRATION
                 </h3>
               </div>
             </div>
@@ -116,7 +116,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Varshini K"
+                      placeholder="Enter you name"
                       value={formData.fullName}
                       onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                       className="w-full pl-10 pr-3 py-2.5 bg-cyan-950/40 border border-cyan-500/30 rounded-xl text-xs font-mono text-cyan-100 focus:border-cyan-400 focus:outline-none"
@@ -133,7 +133,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     <input
                       type="email"
                       required
-                      placeholder="varshini@example.com"
+                      placeholder="Enter your Email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       className="w-full pl-10 pr-3 py-2.5 bg-cyan-950/40 border border-cyan-500/30 rounded-xl text-xs font-mono text-cyan-100 focus:border-cyan-400 focus:outline-none"
@@ -150,7 +150,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     <input
                       type="tel"
                       required
-                      placeholder="+91 98765 43210"
+                      placeholder="Enter your mobile number"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       className="w-full pl-10 pr-3 py-2.5 bg-cyan-950/40 border border-cyan-500/30 rounded-xl text-xs font-mono text-cyan-100 focus:border-cyan-400 focus:outline-none"
@@ -168,9 +168,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     className="w-full px-3 py-2.5 bg-cyan-950/80 border border-cyan-500/30 rounded-xl text-xs font-mono text-cyan-100 focus:border-cyan-400 focus:outline-none"
                   >
                     <option value="College of Engineering Guindy (CEG)">College of Engineering Guindy (CEG)</option>
-                    <option value="MIT Campus, Anna University">MIT Campus, Anna University</option>
-                    <option value="AC Tech Campus, Anna University">AC Tech Campus, Anna University</option>
-                    <option value="Other Institution">Other Institution (Specify Below)</option>
                   </select>
                 </div>
 
@@ -230,7 +227,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
               </div>
 
               {/* Event Checkbox Selection */}
-              <div>
+              {/* <div>
                 <label className="text-xs font-mono text-cyan-300 block mb-2 font-bold">
                   SELECT EVENTS TO PARTICIPATE IN:
                 </label>
@@ -259,7 +256,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     );
                   })}
                 </div>
-              </div>
+              </div> */}
 
               {/* Submit */}
               <button
@@ -267,7 +264,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                 className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-teal-400 to-blue-600 text-black font-syne font-extrabold text-sm tracking-wider uppercase shadow-[0_0_30px_rgba(0,240,255,0.5)] hover:shadow-[0_0_45px_rgba(0,240,255,0.8)] transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>GENERATE SUBAQUATIC ENTRY PASS</span>
+                <span>GENERATE ENTRY PASS</span>
               </button>
             </form>
           </div>
@@ -280,7 +277,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
             </div>
 
             <h3 className="font-syne text-2xl sm:text-3xl font-extrabold text-white mb-6">
-              YOUR SUBAQUATIC ENTRY PASS
+              YOUR ENTRY PASS
             </h3>
 
             {/* Ticket Card Component */}
@@ -294,7 +291,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     CSEA • DEPT OF CSE • CEG ANNA UNIVERSITY
                   </span>
                   <h4 className="font-syne text-2xl font-black text-white">
-                    SYNC <span className="text-cyan-400">'25</span>
+                    SYNC <span className="text-cyan-400">'26</span>
                   </h4>
                 </div>
 
