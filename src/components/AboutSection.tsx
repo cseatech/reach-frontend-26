@@ -2,7 +2,11 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { SYNC_DATA } from '../data/syncData';
 
-export const AboutSection: React.FC = () => {
+interface AboutSectionProps {
+  onExploreEvents?: () => void;
+}
+
+export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreEvents }) => {
   return (
     <section id="about" className="relative py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-jakarta">
       {/* About CSEA & About SYNC (Matching reference image layout) */}
@@ -30,13 +34,13 @@ export const AboutSection: React.FC = () => {
               {SYNC_DATA.aboutCSEA}
             </p>
 
-            <a
-              href="#events"
+            <button
+              onClick={onExploreEvents}
               className="btn-pill-outline px-6 py-2.5 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-2 cursor-pointer w-fit"
             >
               <span>EXPLORE EVENTS</span>
               <ArrowRight className="w-4 h-4" />
-            </a>
+            </button>
           </div>
         </div>
 

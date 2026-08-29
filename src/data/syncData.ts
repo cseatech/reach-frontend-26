@@ -1,3 +1,6 @@
+import contactsData from './contacts.json';
+import sponsorsData from './sponsors.json';
+
 export interface EventItem {
   id: string;
   title: string;
@@ -85,11 +88,11 @@ export const SYNC_DATA = {
   department: "Department of Computer Science & Engineering",
   institution: "College of Engineering Guindy (CEG), Anna University",
   association: "Computer Science & Engineering Association (CSEA)",
-  dates: "March 27 - 28, 2026",
+  dates: "September 25 - 26, 2026",
   
-  aboutCSEA: "The Computer Science and Engineering Association (CSEA) at College of Engineering Guindy is one of India's premier student-run technical societies. Established to foster software innovation, research excellence, and industry collaboration, CSEA hosts SYNC annually as its flagship national technical symposium.",
+  aboutCSEA: "The Computer Science and Engineering Association (CSEA) of College of Engineering Guindy is an association with a legacy of more than 35 years, established for the primary goal of Knowledge Advancement. Being the brainchild of Department of Computer Science and Engineering (DCSE) of CEG, one of the oldest engineering colleges of the country, the association ensures that the role of technocrats and specialists in various industries is implied. ",
   
-  aboutSYNC: "Sync is the flagship intra-college & national technical symposium hosted by the Department of Computer Science & Engineering. It is conducted with the vision of aggrandizing technical intellect and kindling deep passion for computer science in budding engineers.\n\nSYNC 2026 encompasses high-stakes hackathons, expert-led workshops, competitive coding, and cutting-edge non-technical challenges designed around Digital Deep Technologies. Spanning 2 days of continuous technical immersion across CEG Campus, SYNC 2026 is all set to breach new technological depths.",
+  aboutSYNC: "Sync is an intra-college symposium hosted by the Department of Computer Science. It is conducted with the notion of aggrandizing the intellect and kindling the passion for computer science in budding engineers. Sync promotes inter-department collaboration and interdisciplinary activities. Apart from technical events, it focuses on other nontechnical events to maintain the perfect equilibrium between tech and non-tech events.This year, we have decided to have the events around Digital Well-being. Sync ‘26 is about to blossom afresh on 25th and 26th of September, 2026. Encompassing multifarious events, this version has the benchmark features to enthrall the multitude, albeit in a sustainable manner. Every experience brings a greater clarity of vision and thus with the past experiences, Sync ‘26 is all set to reach further horizons.",
 
   depthZones: [
     { depth: "0m - 200m", zone: "Sunlight Zone", label: "Hero & Intro", color: "from-cyan-400 to-blue-500" },
@@ -409,20 +412,7 @@ export const SYNC_DATA = {
     }
   ] as TeamMember[],
 
-  contacts: [
-    { name: "Kamalesh N", role: "Chairman", phone: "+91 86103 86055", email: "chairman@abacus.org.in" },
-    { name: "Sulochana H", role: "Chairperson", phone: "+91 90251 93250", email: "chairman@abacus.org.in" },
-    { name: "Hariharan A", role: "Vice Chairman", phone: "+91 77084 62392", email: "vicechairman@abacus.org.in" },
-    { name: "Ishwarya D", role: "Vice Chairperson", phone: "+91 9345214813", email: "vicechairman@abacus.org.in" },
-    { name: "Madhubaalika M", role: "General Secretary", phone: "+91 7305897553", email: "generalsecretary@abacus.org.in" }
-  ] as ContactItem[],
+  contacts: contactsData as ContactItem[],
 
-  sponsors: [
-    { name: "Bonbloc", category: "Title Sponsor", logo: "🏆" },
-    { name: "Sri Kaliswari", category: "Associate Sponsor", logo: "🎆" },
-    { name: "Google Cloud", category: "Cloud Partner", logo: "☁️" },
-    { name: "Github", category: "Dev Platform", logo: "🐙" },
-    { name: "Red Bull", category: "Energy Partner", logo: "⚡" },
-    { name: "Postman", category: "API Partner", logo: "🚀" },
-  ] as SponsorItem[],
+  sponsors: sponsorsData as SponsorItem[],
 };

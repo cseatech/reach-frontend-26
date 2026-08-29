@@ -1,29 +1,66 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { OceanCanvas } from './components/OceanCanvas';
 import { OpeningAnimation } from './components/OpeningAnimation';
-import { Navbar } from './components/Navbar';
+import { Navbar, type AppView } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
-import { EventsSection } from './components/EventsSection';
+import { EventHighlightsSection } from './components/EventHighlightsSection';
+import { EventsPage } from './components/EventsPage';
+import { WorkshopsPage } from './components/WorkshopsPage';
+import { AuthPage } from './components/AuthPage';
 import { SponsorsFaqSection } from './components/SponsorsFaqSection';
-import { RegistrationModal } from './components/RegistrationModal';
-import { LoginModal } from './components/LoginModal';
 
 export function App() {
   const [showOpening, setShowOpening] = useState(true);
-  const [registerModalOpen, setRegisterModalOpen] = useState(false);
-  const [loginModalOpen, setLoginModalOpen] = useState(false);
-  const [preselectedEventId, setPreselectedEventId] = useState<string | undefined>();
+  const [currentView, setCurrentView] = useState<AppView>('home');
   const [currentUser, setCurrentUser] = useState<{ name: string; email: string; passId?: string } | null>(null);
 
-  const handleOpenRegisterWithEvent = (eventId: string) => {
-    setPreselectedEventId(eventId);
-    setRegisterModalOpen(true);
-  };
+  // Sync with initial URL hash
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash;
+      if (hash === '#events' || hash === '#/events') {
+        setCurrentView('events');
+      } else if (hash === '#workshops' || hash === '#/workshops') {
+        setCurrentView('workshops');
+      } else if (hash === '#auth' || hash === '#/auth' || hash === '#login' || hash === '#register') {
+        setCurrentView('auth');
+      } else {
+        setCurrentView('home');
+      }
+    };
 
-  const handleOpenGeneralRegister = () => {
-    setPreselectedEventId(undefined);
-    setRegisterModalOpen(true);
+    handleHashChange();
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const handleNavigate = (view: AppView, sectionId?: string) => {
+    setCurrentView(view);
+    if (view === 'events') {
+      window.location.hash = 'events';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (view === 'workshops') {
+      window.location.hash = 'workshops';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (view === 'auth') {
+      window.location.hash = 'auth';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.location.hash = sectionId ? `${sectionId}` : '';
+      if (sectionId) {
+        setTimeout(() => {
+          const el = document.getElementById(sectionId);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }, 50);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
   };
 
   return (
@@ -38,43 +75,53 @@ export function App() {
 
       {/* Fixed Navigation Header */}
       <Navbar
-        onOpenRegister={handleOpenGeneralRegister}
-        onOpenLogin={() => setLoginModalOpen(true)}
+        onOpenRegister={() => handleNavigate('auth')}
+        onOpenLogin={() => handleNavigate('auth')}
         currentUser={currentUser}
         onLogout={() => setCurrentUser(null)}
+        currentView={currentView}
+        onNavigate={handleNavigate}
       />
 
       {/* Main Content Sections */}
       <main className="relative z-10">
-        {/* Hero Section */}
-        <HeroSection onOpenRegister={handleOpenGeneralRegister} />
+        {currentView === 'home' && (
+          <>
+            {/* Hero Section */}
+            <HeroSection onOpenRegister={() => handleNavigate('auth')} />
 
-        {/* About Section */}
-        <AboutSection />
+            {/* About Section */}
+            <AboutSection onExploreEvents={() => handleNavigate('events')} />
 
-        {/* Events Section */}
-        <EventsSection onSelectEventForRegister={(eventId) => handleOpenRegisterWithEvent(eventId)} />
+            {/* Event Highlights Section (3 boxes + explore button) */}
+            <EventHighlightsSection onExploreEvents={() => handleNavigate('events')} />
 
-        {/* Sponsors, FAQ & CTA Banner */}
-        <SponsorsFaqSection onOpenRegister={handleOpenGeneralRegister} />
+            {/* Sponsors, FAQ & CTA Banner */}
+            <SponsorsFaqSection onOpenRegister={() => handleNavigate('auth')} />
+          </>
+        )}
+
+        {currentView === 'events' && (
+          <>
+            <EventsPage onBackToHome={() => handleNavigate('home', 'hero')} />
+            <SponsorsFaqSection onOpenRegister={() => handleNavigate('auth')} />
+          </>
+        )}
+
+        {currentView === 'workshops' && (
+          <>
+            <WorkshopsPage onBackToHome={() => handleNavigate('home', 'hero')} />
+            <SponsorsFaqSection onOpenRegister={() => handleNavigate('auth')} />
+          </>
+        )}
+
+        {currentView === 'auth' && (
+          <>
+            <AuthPage onBackToHome={() => handleNavigate('home', 'hero')} />
+            <SponsorsFaqSection onOpenRegister={() => handleNavigate('auth')} />
+          </>
+        )}
       </main>
-
-      {/* Registration & Ticket Pass Generator Modal */}
-      <RegistrationModal
-        isOpen={registerModalOpen}
-        onClose={() => setRegisterModalOpen(false)}
-        preselectedEventId={preselectedEventId}
-      />
-
-      {/* Participant Login Modal */}
-      <LoginModal
-        isOpen={loginModalOpen}
-        onClose={() => setLoginModalOpen(false)}
-        onLoginSuccess={(user) => {
-          setCurrentUser(user);
-          setLoginModalOpen(false);
-        }}
-      />
     </div>
   );
 }

@@ -227,7 +227,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
               </div>
 
               {/* Event Checkbox Selection */}
-              {/* <div>
+              <div>
                 <label className="text-xs font-mono text-cyan-300 block mb-2 font-bold">
                   SELECT EVENTS TO PARTICIPATE IN:
                 </label>
@@ -256,7 +256,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     );
                   })}
                 </div>
-              </div> */}
+              </div>
 
               {/* Submit */}
               <button

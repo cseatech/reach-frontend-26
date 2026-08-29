@@ -1,0 +1,50 @@
+[
+  {
+    "id": "dev-1",
+    "name": "Varshini K V",
+    "role": "Frontend Developer",
+    "image": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80",
+    "github": "https://github.com",
+    "linkedin": "https://linkedin.com"
+  },
+  {
+    "id": "dev-2",
+    "name": "Vishal A",
+    "role": "Backend Developer",
+    "image": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80",
+    "github": "https://github.com",
+    "linkedin": "https://linkedin.com"
+  },
+  {
+    "id": "dev-3",
+    "name": "Arshad ",
+    "role": "Backend Developer",
+    "image": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80",
+    "github": "https://github.com",
+    "linkedin": "https://linkedin.com"
+  },
+  {
+    "id": "dev-4",
+    "name": "Lokashakthivel",
+    "role": "Backend Developer",
+    "image": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&q=80",
+    "github": "https://github.com",
+    "linkedin": "https://linkedin.com"
+  },
+  {
+    "id": "dev-5",
+    "name": "Srivarshan",
+    "role": "Backend Developer",
+    "image": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&q=80",
+    "github": "https://github.com",
+    "linkedin": "https://linkedin.com"
+  },
+  {
+    "id": "dev-6",
+    "name": "Joshua Iniyan",
+    "role": "Backend Developer",
+    "image": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&q=80",
+    "github": "https://github.com",
+    "linkedin": "https://linkedin.com"
+  }
+]
