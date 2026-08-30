@@ -91,7 +91,7 @@ export function App() {
             <HeroSection onOpenRegister={() => handleNavigate('auth')} />
 
             {/* About Section */}
-            <AboutSection onExploreEvents={() => handleNavigate('events')} />
+            <AboutSection />
 
             {/* Event Highlights Section (3 boxes + explore button) */}
             <EventHighlightsSection onExploreEvents={() => handleNavigate('events')} />

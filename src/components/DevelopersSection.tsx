@@ -125,7 +125,7 @@ export const DevelopersSection: React.FC = () => {
   return (
     <section
       id="developers"
-      className="relative py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-jakarta select-none"
+      className="relative py-12 lg:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-jakarta select-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -138,10 +138,10 @@ export const DevelopersSection: React.FC = () => {
           <Code className="w-3.5 h-3.5" />
           <span>TECH CREW</span>
         </p>
-        <h2 className="font-outfit text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+        <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
           DEVELOPERS
         </h2>
-        <div className="w-20 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent mx-auto mt-4 rounded-full shadow-[0_0_12px_#00f0ff]" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
       </div>
 
       {/* Main Carousel Container with Integrated Side Arrow Pointers */}
@@ -171,11 +171,10 @@ export const DevelopersSection: React.FC = () => {
                     setCurrentIndex(idx);
                   }
                 }}
-                className={`absolute w-[290px] sm:w-[340px] aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/30 shadow-[0_15px_40px_rgba(0,10,30,0.7)] flex flex-col items-center text-center cursor-pointer transition-colors duration-300 ${
-                  isCenter
+                className={`absolute w-[290px] sm:w-[340px] aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/30 shadow-[0_15px_40px_rgba(0,10,30,0.7)] flex flex-col items-center text-center cursor-pointer transition-colors duration-300 ${isCenter
                     ? 'border-cyan-400/60 shadow-[0_0_40px_rgba(0,240,255,0.3)] bg-[#040f22]/90'
                     : 'hover:border-cyan-500/50 bg-[#030914]/70'
-                }`}
+                  }`}
               >
                 {/* Photo Card */}
                 <div className="relative w-32 h-32 sm:w-40 sm:h-40 rounded-2xl mb-5 overflow-hidden border-2 border-cyan-400/40 shadow-[0_0_25px_rgba(0,240,255,0.25)] group-hover:border-cyan-400 transition-all duration-300">
@@ -200,9 +199,8 @@ export const DevelopersSection: React.FC = () => {
 
                 {/* Social Links (active on center card) */}
                 <div
-                  className={`flex items-center gap-3 mt-auto transition-opacity duration-300 ${
-                    isCenter ? 'opacity-100' : 'opacity-40 pointer-events-none'
-                  }`}
+                  className={`flex items-center gap-3 mt-auto transition-opacity duration-300 ${isCenter ? 'opacity-100' : 'opacity-40 pointer-events-none'
+                    }`}
                 >
                   {dev.github && (
                     <a

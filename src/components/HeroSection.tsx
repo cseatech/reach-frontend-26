@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
-import { CseaCloudLogo, SyncLogo } from './Logos';
+import { CseaCloudLogo } from './Logos';
 
 interface HeroSectionProps {
   onOpenRegister: () => void;
@@ -8,13 +8,11 @@ interface HeroSectionProps {
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenRegister }) => {
   return (
-    <section id="hero" className="relative min-h-screen pt-36 pb-20 flex flex-col justify-center items-center font-inter overflow-hidden">
+    <section id="hero" className="relative min-h-screen pt-32 pb-4 flex flex-col justify-center items-center font-inter overflow-hidden">
       <div className="max-w-5xl mx-auto px-4 text-center relative z-10 flex flex-col items-center">
-        {/* Top Dual Logo Badge (Matching reference image) */}
-        <div className="flex items-center justify-center gap-6 sm:gap-10 mb-8 filter drop-shadow-[0_0_25px_rgba(0,240,255,0.5)]">
-          <CseaCloudLogo className="h-16 sm:h-24" />
-          <div className="h-14 sm:h-20 w-0.5 bg-gradient-to-b from-transparent via-cyan-400 to-transparent opacity-80" />
-          <SyncLogo className="h-14 sm:h-20" />
+        {/* CSEA Logo */}
+        <div className="flex items-center justify-center mb-8 filter drop-shadow-[0_0_25px_rgba(0,240,255,0.5)]">
+          <CseaCloudLogo className="h-20 sm:h-28" />
         </div>
 
         {/* Presenter Subtitle */}

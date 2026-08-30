@@ -8,7 +8,7 @@ interface WorkshopsSectionProps {
 
 export const WorkshopsSection: React.FC<WorkshopsSectionProps> = ({ onOpenRegister }) => {
   return (
-    <section id="workshops" className="relative py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
+    <section id="workshops" className="relative py-12 lg:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
       {/* Zone Badge */}
       <div className="flex justify-center mb-6">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full zone-badge-abyss text-xs font-mono shadow-md">
@@ -17,13 +17,21 @@ export const WorkshopsSection: React.FC<WorkshopsSectionProps> = ({ onOpenRegist
         </div>
       </div>
 
-      {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-16">
-        <h2 className="font-outfit text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-          HANDS-ON <span className="text-cyan-400">WORKSHOPS</span>
+      {/* Section Title at Top */}
+      <div className="text-center max-w-3xl mx-auto mb-6">
+        <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
+          WORKSHOPS
         </h2>
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+      </div>
+
+      {/* Sub-header */}
+      <div className="text-center max-w-3xl mx-auto mb-16">
+        <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          HANDS-ON <span className="text-cyan-400">SESSIONS</span>
+        </h3>
         <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-600 mx-auto my-4 rounded-full" />
-        <p className="text-slate-300 text-base sm:text-lg font-light">
+        <p className="text-slate-300 text-base sm:text-lg font-light text-justify">
           Master next-generation tech skills led by CEG Alumni, Industry Leads, and Senior Researchers. Verified certificates included.
         </p>
       </div>
