@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { OceanCanvas } from './components/OceanCanvas';
 import { OpeningAnimation } from './components/OpeningAnimation';
 import { Navbar, type AppView } from './components/Navbar';
@@ -10,120 +11,117 @@ import { WorkshopsPage } from './components/WorkshopsPage';
 import { AuthPage } from './components/AuthPage';
 import { SponsorsFaqSection } from './components/SponsorsFaqSection';
 
-export function App() {
-  const [showOpening, setShowOpening] = useState(true);
-  const [currentView, setCurrentView] = useState<AppView>('home');
+function Home() {
+  const [showOpening, setShowOpening] = useState(() => {
+    return !sessionStorage.getItem('hasSeenOpening');
+  });
   const [currentUser, setCurrentUser] = useState<{ name: string; email: string; passId?: string } | null>(null);
-
-  // Sync with initial URL hash
-  useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash;
-      if (hash === '#events' || hash === '#/events') {
-        setCurrentView('events');
-      } else if (hash === '#workshops' || hash === '#/workshops') {
-        setCurrentView('workshops');
-      } else if (hash === '#auth' || hash === '#/auth' || hash === '#login' || hash === '#register') {
-        setCurrentView('auth');
-      } else {
-        setCurrentView('home');
-      }
-    };
-
-    handleHashChange();
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  
+  const navigate = useNavigate();
 
   const handleNavigate = (view: AppView, sectionId?: string) => {
-    setCurrentView(view);
     if (view === 'events') {
-      window.location.hash = 'events';
+      navigate('/events');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (view === 'workshops') {
-      window.location.hash = 'workshops';
+      navigate('/workshops');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (view === 'auth') {
-      window.location.hash = 'auth';
+      navigate('/auth');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      window.location.hash = sectionId ? `${sectionId}` : '';
       if (sectionId) {
-        setTimeout(() => {
-          const el = document.getElementById(sectionId);
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth' });
-          } else {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
-        }, 50);
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       } else {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
   };
 
+  const handleOpeningComplete = () => {
+    setShowOpening(false);
+    sessionStorage.setItem('hasSeenOpening', 'true');
+  };
+
   return (
     <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black">
-      {/* Opening Intro Animation Sequence */}
-      {showOpening && (
-        <OpeningAnimation onComplete={() => setShowOpening(false)} />
-      )}
-
-      {/* HTML5 Canvas Underwater Background (Jellyfish, Caustics, Glow, Seabed) */}
+      {showOpening && <OpeningAnimation onComplete={handleOpeningComplete} />}
       <OceanCanvas />
-
-      {/* Fixed Navigation Header */}
+      
       <Navbar
         onOpenRegister={() => handleNavigate('auth')}
         onOpenLogin={() => handleNavigate('auth')}
         currentUser={currentUser}
         onLogout={() => setCurrentUser(null)}
-        currentView={currentView}
+        currentView="home"
         onNavigate={handleNavigate}
       />
 
-      {/* Main Content Sections */}
       <main className="relative z-10">
-        {currentView === 'home' && (
-          <>
-            {/* Hero Section */}
-            <HeroSection onOpenRegister={() => handleNavigate('auth')} />
-
-            {/* About Section */}
-            <AboutSection />
-
-            {/* Event Highlights Section (3 boxes + explore button) */}
-            <EventHighlightsSection onExploreEvents={() => handleNavigate('events')} />
-
-            {/* Sponsors, FAQ & CTA Banner */}
-            <SponsorsFaqSection onOpenRegister={() => handleNavigate('auth')} />
-          </>
-        )}
-
-        {currentView === 'events' && (
-          <>
-            <EventsPage onBackToHome={() => handleNavigate('home', 'hero')} />
-            <SponsorsFaqSection onOpenRegister={() => handleNavigate('auth')} />
-          </>
-        )}
-
-        {currentView === 'workshops' && (
-          <>
-            <WorkshopsPage onBackToHome={() => handleNavigate('home', 'hero')} />
-            <SponsorsFaqSection onOpenRegister={() => handleNavigate('auth')} />
-          </>
-        )}
-
-        {currentView === 'auth' && (
-          <>
-            <AuthPage onBackToHome={() => handleNavigate('home', 'hero')} />
-            <SponsorsFaqSection onOpenRegister={() => handleNavigate('auth')} />
-          </>
-        )}
+        <HeroSection onOpenRegister={() => handleNavigate('auth')} />
+        <AboutSection />
+        <EventHighlightsSection onExploreEvents={() => handleNavigate('events')} />
+        <SponsorsFaqSection onOpenRegister={() => handleNavigate('auth')} />
       </main>
     </div>
   );
 }
 
+// Wrapper for the individual pages to ensure they have the right background color
+function PageWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black">
+      <main className="relative z-10">
+        {children}
+      </main>
+    </div>
+  );
+}
+
+function EventsRoute() {
+  const navigate = useNavigate();
+  return (
+    <PageWrapper>
+      <EventsPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
+    </PageWrapper>
+  );
+}
+
+function WorkshopsRoute() {
+  const navigate = useNavigate();
+  return (
+    <PageWrapper>
+      <WorkshopsPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
+    </PageWrapper>
+  );
+}
+
+function AuthRoute() {
+  const navigate = useNavigate();
+  return (
+    <PageWrapper>
+      <AuthPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
+    </PageWrapper>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/events" element={<EventsRoute />} />
+        <Route path="/workshops" element={<WorkshopsRoute />} />
+        <Route path="/auth" element={<AuthRoute />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
 export default App;
+
