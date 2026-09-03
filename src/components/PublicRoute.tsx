@@ -1,0 +1,20 @@
+import { FC } from 'react'
+import { Navigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+
+interface PublicRouteProps {
+  children: React.ReactNode
+}
+
+const PublicRoute: FC<PublicRouteProps> = ({ children }) => {
+  const auth = useAuth()
+
+  // If user is already authenticated, redirect to home
+  if (auth.isAuthenticated && auth.user) {
+    return <Navigate to="/home" replace />
+  }
+
+  return <>{children}</>
+}
+
+export default PublicRoute
