@@ -81,7 +81,7 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
       </div>
 
       {/* Contact Us & CTA Banner */}
-      <section id="contact-section" className="relative pb-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <section id="contact" className="relative pb-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-24">
         {/* Contact Us */}
         <div className="mb-8">
           {/* Section Title at Top */}
@@ -122,7 +122,7 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
 
 
         {/* Bottom Footer */}
-        <footer id="contact" className="relative pt-4 pb-4 flex flex-col sm:flex-row items-center justify-center sm:justify-end gap-4 text-xs font-jakarta text-slate-400">
+        <footer className="relative pt-4 pb-4 flex flex-col sm:flex-row items-center justify-center sm:justify-end gap-4 text-xs font-jakarta text-slate-400">
           <p className="text-center sm:absolute sm:left-1/2 sm:-translate-x-1/2 whitespace-nowrap">
             © 2026 CSEA-CEG. All Rights Reserved.
           </p>

@@ -64,7 +64,10 @@ function Home() {
       />
 
       <main className="relative z-10">
-        <HeroSection onOpenRegister={() => handleNavigate('auth')} />
+        <HeroSection
+          onOpenRegister={() => handleNavigate('auth')}
+          onExploreMore={() => handleNavigate('home', 'about')}
+        />
         <AboutSection />
         <EventHighlightsSection onExploreEvents={() => handleNavigate('events')} />
         <SponsorsFaqSection onOpenRegister={() => handleNavigate('auth')} />
