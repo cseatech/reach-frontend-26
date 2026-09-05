@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import PasswordInput from "./PasswordInput";
 import "../styles/login.css";
 
 const RegisterPage: React.FC = () => {
@@ -118,9 +119,8 @@ const RegisterPage: React.FC = () => {
 
             <div className="form-group">
               <label htmlFor="password">Password:</label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -130,9 +130,8 @@ const RegisterPage: React.FC = () => {
 
             <div className="form-group">
               <label htmlFor="confirm-password">Confirm Password:</label>
-              <input
+              <PasswordInput
                 id="confirm-password"
-                type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required

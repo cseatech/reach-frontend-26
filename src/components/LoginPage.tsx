@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import PasswordInput from "./PasswordInput";
 import "../styles/login.css";
 
 const LoginPage: React.FC = () => {
@@ -95,9 +96,8 @@ const LoginPage: React.FC = () => {
 
           <div className="form-group">
             <label htmlFor="password">Password:</label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required

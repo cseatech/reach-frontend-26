@@ -1,13 +1,33 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import PasswordInput from "./PasswordInput";
 import "../styles/profile.css";
 
 const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const auth = useAuth();
+  const isAdmin = auth.user?.role === "admin" || auth.user?.role === "superadmin";
   const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState({
+    type: "" as "success" | "error" | "",
+    text: "",
+  });
+  const [passwordForm, setPasswordForm] = useState({
+    oldPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const passwordRequirements = [
+    { label: "At least 8 characters", valid: passwordForm.newPassword.length >= 8 },
+    { label: "At least one uppercase letter", valid: /[A-Z]/.test(passwordForm.newPassword) },
+    { label: "At least one number", valid: /[0-9]/.test(passwordForm.newPassword) },
+    { label: "At least one special character", valid: /[^A-Za-z0-9]/.test(passwordForm.newPassword) },
+  ];
+  const isPasswordValid = passwordRequirements.every((requirement) => requirement.valid);
 
   // Editable fields
   const [formData, setFormData] = useState({
@@ -90,6 +110,45 @@ const ProfilePage: React.FC = () => {
     setIsEditing(false);
   };
 
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordMessage({ type: "", text: "" });
+
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPasswordMessage({ type: "error", text: "New passwords do not match" });
+      return;
+    }
+    if (!isPasswordValid) {
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      if (auth.user?.role === "admin" || auth.user?.role === "superadmin") {
+        await auth.changePasswordAdmin(
+          passwordForm.oldPassword,
+          passwordForm.newPassword,
+        );
+      } else {
+        await auth.changePasswordUser(
+          passwordForm.oldPassword,
+          passwordForm.newPassword,
+        );
+      }
+
+      setPasswordForm({ oldPassword: "", newPassword: "", confirmPassword: "" });
+      setShowPasswordForm(false);
+      setPasswordMessage({ type: "success", text: "Password changed successfully" });
+    } catch (error) {
+      setPasswordMessage({
+        type: "error",
+        text: error instanceof Error ? error.message : "Unable to change password",
+      });
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
   if (!auth.user) {
     return (
       <div className="profile-container">
@@ -105,7 +164,15 @@ const ProfilePage: React.FC = () => {
           ← Back to Home
         </button>
         <h1>My Profile</h1>
-        <div></div>
+        <button
+          className="profile-logout-btn"
+          onClick={() => {
+            auth.logout();
+            navigate("/login", { replace: true });
+          }}
+        >
+          Logout
+        </button>
       </div>
 
       <div className="profile-card">
@@ -125,16 +192,18 @@ const ProfilePage: React.FC = () => {
         {/* Read-only Section */}
         <div className="profile-section">
           <h2>Account Information</h2>
-          <div className="form-row">
-            <div className="form-group">
-              <label>CSEA Code</label>
-              <input type="text" value={readOnlyData.csea_code} disabled />
+          {!isAdmin && (
+            <div className="form-row">
+              <div className="form-group">
+                <label>CSEA Code</label>
+                <input type="text" value={readOnlyData.csea_code} disabled />
+              </div>
+              <div className="form-group">
+                <label>Register Number</label>
+                <input type="text" value={readOnlyData.register_number} disabled />
+              </div>
             </div>
-            <div className="form-group">
-              <label>Register Number</label>
-              <input type="text" value={readOnlyData.register_number} disabled />
-            </div>
-          </div>
+          )}
           <div className="form-row">
             <div className="form-group">
               <label>Email</label>
@@ -144,7 +213,7 @@ const ProfilePage: React.FC = () => {
         </div>
 
         {/* Editable Section */}
-        <div className="profile-section">
+        {!isAdmin && <div className="profile-section">
           <div className="section-header">
             <h2>Personal Information</h2>
             {!isEditing && (
@@ -291,6 +360,93 @@ const ProfilePage: React.FC = () => {
                 </div>
               </div>
             </div>
+          )}
+        </div>}
+
+        <div className="profile-section password-section">
+          <div className="section-header">
+            {!showPasswordForm && (
+              <button
+                className="edit-btn"
+                onClick={() => {
+                  setPasswordMessage({ type: "", text: "" });
+                  setShowPasswordForm(true);
+                }}
+              >
+                Change Password
+              </button>
+            )}
+          </div>
+
+          {passwordMessage.text && (
+            <div className={`${passwordMessage.type}-message`}>
+              {passwordMessage.text}
+            </div>
+          )}
+
+          {showPasswordForm && (
+            <form onSubmit={handlePasswordChange} className="password-form">
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="oldPassword">Current Password</label>
+                  <PasswordInput
+                    id="oldPassword"
+                    value={passwordForm.oldPassword}
+                    onChange={(e) => setPasswordForm((prev) => ({ ...prev, oldPassword: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="newPassword">New Password</label>
+                  <PasswordInput
+                    id="newPassword"
+                    value={passwordForm.newPassword}
+                    onChange={(e) => setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))}
+                    required
+                  />
+                </div>
+              </div>
+              {passwordForm.newPassword && (
+                <ul className="password-requirements" aria-label="Password requirements">
+                  {passwordRequirements.map((requirement) => (
+                    <li
+                      key={requirement.label}
+                      className={requirement.valid ? "valid" : "invalid"}
+                    >
+                      {requirement.valid ? "✓" : "✕"} {requirement.label}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="confirmPassword">Confirm New Password</label>
+                  <PasswordInput
+                    id="confirmPassword"
+                    value={passwordForm.confirmPassword}
+                    onChange={(e) => setPasswordForm((prev) => ({ ...prev, confirmPassword: e.target.value }))}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="action-buttons">
+                <button
+                  className="save-btn"
+                  type="submit"
+                  disabled={isChangingPassword || !isPasswordValid}
+                >
+                  {isChangingPassword ? "Changing..." : "Change Password"}
+                </button>
+                <button
+                  className="cancel-btn"
+                  type="button"
+                  onClick={() => setShowPasswordForm(false)}
+                  disabled={isChangingPassword}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
           )}
         </div>
       </div>

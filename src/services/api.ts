@@ -42,7 +42,7 @@ async function apiCall<T = any>(
       url: endpoint,
       ...options,
     });
-    return response;
+    return response as unknown as ApiResponse<T>;
   } catch (error) {
     console.error(`API Error [${endpoint}]:`, error);
     throw error;
@@ -71,6 +71,11 @@ export const authAPI = {
       data: { email, password },
     }),
 
+  logout: async () =>
+    apiCall("/auth/logout", {
+      method: "POST",
+    }),
+
   // OTP for Password Reset
   getOTP: async (email: string) =>
     apiCall("/auth/getOTP", {
@@ -85,10 +90,10 @@ export const authAPI = {
     }),
 
   // Password Management
-  forgetPassword: async (email: string, password: string) =>
+  forgetPassword: async (resetToken: string, newPassword: string) =>
     apiCall("/auth/forgetPassword", {
       method: "POST",
-      data: { email, password },
+      data: { reset_token: resetToken, newPassword },
     }),
 
   changePassword: async (oldPassword: string, newPassword: string) =>
@@ -122,6 +127,11 @@ export const adminAPI = {
     apiCall("/admin/login", {
       method: "POST",
       data: { email, password },
+    }),
+
+  logout: async () =>
+    apiCall("/admin/logout", {
+      method: "POST",
     }),
 
   // Admin Password Change

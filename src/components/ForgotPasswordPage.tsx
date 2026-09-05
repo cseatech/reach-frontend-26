@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import PasswordInput from "./PasswordInput";
 import "../styles/forgot-password.css";
 
 const ForgotPasswordPage: React.FC = () => {
@@ -10,6 +11,13 @@ const ForgotPasswordPage: React.FC = () => {
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [step, setStep] = useState<"email" | "otp" | "password">("email");
+  const passwordRequirements = [
+    { label: "At least 8 characters", valid: newPassword.length >= 8 },
+    { label: "At least one uppercase letter", valid: /[A-Z]/.test(newPassword) },
+    { label: "At least one number", valid: /[0-9]/.test(newPassword) },
+    { label: "At least one special character", valid: /[^A-Za-z0-9]/.test(newPassword) },
+  ];
+  const isPasswordValid = passwordRequirements.every((requirement) => requirement.valid);
 
   const handleGetOTP = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,7 +37,10 @@ const ForgotPasswordPage: React.FC = () => {
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    await auth.resetPassword(email, newPassword);
+    if (!isPasswordValid) {
+      return;
+    }
+    await auth.resetPassword(newPassword);
     if (!auth.error) {
       setEmail("");
       setOtp("");
@@ -111,18 +122,29 @@ const ForgotPasswordPage: React.FC = () => {
           <form onSubmit={handleResetPassword} className="forgot-form">
             <div className="form-group">
               <label htmlFor="newPassword">New Password:</label>
-              <input
+              <PasswordInput
                 id="newPassword"
-                type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
                 placeholder="Enter new password"
               />
             </div>
+            {newPassword && (
+              <ul className="password-requirements" aria-label="Password requirements">
+                {passwordRequirements.map((requirement) => (
+                  <li
+                    key={requirement.label}
+                    className={requirement.valid ? "valid" : "invalid"}
+                  >
+                    {requirement.valid ? "✓" : "✕"} {requirement.label}
+                  </li>
+                ))}
+              </ul>
+            )}
             <button
               type="submit"
-              disabled={auth.isLoading}
+              disabled={auth.isLoading || !isPasswordValid}
               className="submit-btn"
             >
               {auth.isLoading ? "Resetting..." : "Reset Password"}

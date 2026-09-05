@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
 import { authAPI, adminAPI } from "../services/api";
 
 interface User {
@@ -11,6 +11,7 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  isInitialized: boolean;
   isLoading: boolean;
   error: string | null;
   // User auth
@@ -18,7 +19,7 @@ interface AuthContextType {
   loginUser: (email: string, password: string) => Promise<void>;
   getOTP: (email: string) => Promise<void>;
   verifyOTP: (email: string, otp: string) => Promise<void>;
-  resetPassword: (email: string, password: string) => Promise<void>;
+  resetPassword: (newPassword: string) => Promise<void>;
   changePasswordUser: (oldPassword: string, newPassword: string) => Promise<void>;
   getProfile: (ceaCode: string) => Promise<User>;
   updateProfile: (data: Record<string, any>) => Promise<void>;
@@ -38,6 +39,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
+  const [resetToken, setResetToken] = useState<string | null>(null);
 
   const clearError = useCallback(() => setError(null), []);
 
@@ -49,7 +52,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // User Registration
 
-
   // User Login
   const loginUser = useCallback(async (email: string, password: string) => {
     setIsLoading(true);
@@ -57,7 +59,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       const response = await authAPI.login(email, password);
       console.log("Login Response:", response);
-      const userData = response.user || response.data?.user || response.data || null;
+      const userData =  response.data?.user || null;
       console.log("Extracted User Data:", userData);
       if (userData) {
         setUser(userData);
@@ -89,7 +91,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setIsLoading(true);
     clearError();
     try {
-      await authAPI.verifyOTP(email, otp);
+      const response = await authAPI.verifyOTP(email, otp);
+      const token = response.data?.resetToken;
+      if (token) {
+        // throw new Error("Password reset token was not returned");
+        setResetToken(token);
+      }
       setIsLoading(false);
     } catch (err) {
       handleError(err);
@@ -98,17 +105,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // Reset Password
   const resetPassword = useCallback(
-    async (email: string, password: string) => {
+    async (newPassword: string) => {
       setIsLoading(true);
       clearError();
       try {
-        await authAPI.forgetPassword(email, password);
+        if (!resetToken) {
+          throw new Error("Password reset session has expired");
+        }
+        await authAPI.forgetPassword(resetToken, newPassword);
+        setResetToken(null);
         setIsLoading(false);
       } catch (err) {
         handleError(err);
       }
     },
-    [clearError]
+    [clearError, resetToken]
   );
 
   // Change Password (User)
@@ -121,6 +132,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setIsLoading(false);
       } catch (err) {
         handleError(err);
+        throw err;
       }
     },
     [clearError]
@@ -159,7 +171,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     clearError();
     try {
       const response = await adminAPI.login(email, password);
-      const userData = response.user || response.data?.user || response.data || null;
+      const userData = response.user || response.data?.user || null;
       if (userData) {
         setUser(userData);
       } else {
@@ -181,6 +193,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setIsLoading(false);
       } catch (err) {
         handleError(err);
+        throw err;
       }
     },
     [clearError]
@@ -191,27 +204,45 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setIsLoading(true);
     clearError();
     try {
-      const response = await authAPI.getCurrentUser();
-      const userData = response.user || response.data?.user || response.data || null;
-      if (userData) {
-        setUser(userData);
+      try {
+        const response = await authAPI.getCurrentUser();
+        const userData = response.user || response.data?.user || response.data || null;
+        if (userData) {
+          setUser(userData);
+        }
+      } catch {
+        const response = await adminAPI.getCurrentAdmin();
+        const userData = response.user || response.data?.user || response.data || null;
+        if (userData) {
+          setUser(userData);
+        }
       }
+    } catch {
+      setUser(null);
+    } finally {
       setIsLoading(false);
-    } catch (err) {
-      handleError(err);
+      setIsInitialized(true);
     }
   }, [clearError]);
 
+  useEffect(() => {
+    void fetchCurrentUser();
+  }, [fetchCurrentUser]);
+
   // Logout
   const logout = useCallback(() => {
+    const logoutRequest = user?.role === "admin" || user?.role === "superadmin"
+      ? adminAPI.logout()
+      : authAPI.logout();
     setUser(null);
+    void logoutRequest.catch(() => undefined);
     clearError();
-    // Cookie will be cleared by backend
-  }, [clearError]);
+  }, [clearError, user]);
 
   const value: AuthContextType = {
     user,
     isAuthenticated: !!user,
+    isInitialized,
     isLoading,
     error,
     loginUser,

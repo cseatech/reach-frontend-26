@@ -39,6 +39,23 @@
   transform: translateY(-2px);
 }
 
+.profile-logout-btn {
+  background: #c0392b;
+  border: 2px solid white;
+  color: white;
+  padding: 10px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.profile-logout-btn:hover {
+  background: #a93226;
+  transform: translateY(-2px);
+}
+
 .profile-card {
   max-width: 900px;
   margin: 0 auto;
@@ -228,6 +245,58 @@
   align-items: center;
   color: #c33;
   font-size: 14px;
+}
+
+.success-message,
+.error-message {
+  margin-bottom: 20px;
+}
+
+.success-message {
+  background: #effaf3;
+  border: 1px solid #b7e4c7;
+  border-radius: 6px;
+  padding: 12px 15px;
+  color: #237a3b;
+  font-size: 14px;
+}
+
+.password-form {
+  margin-top: 10px;
+}
+
+.password-requirements {
+  list-style: none;
+  margin: -8px 0 0;
+  padding: 0;
+  font-size: 13px;
+}
+
+.password-requirements li {
+  margin: 4px 0;
+}
+
+.password-requirements .valid {
+  color: #16803c;
+}
+
+.password-requirements .invalid {
+  color: #c0392b;
+}
+
+.show-password-btn {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #667eea;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.show-password-btn:hover {
+  text-decoration: underline;
 }
 
 .error-message .close-btn {

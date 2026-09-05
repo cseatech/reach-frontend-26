@@ -9,6 +9,10 @@ interface ProtectedRouteProps {
 const ProtectedRoute: FC<ProtectedRouteProps> = ({ children }) => {
   const auth = useAuth()
 
+  if (!auth.isInitialized) {
+    return null
+  }
+
   if (!auth.isAuthenticated || !auth.user) {
     return <Navigate to="/login" replace />
   }
