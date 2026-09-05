@@ -1,0 +1,16 @@
+[
+  {
+    "id": "sp-1",
+    "name": "Bonbloc",
+    "category": "Title Sponsor",
+    "logo": "/sponsors/bonbloc.png",
+    "website": "https://bonbloc.com"
+  },
+  {
+    "id": "sp-2",
+    "name": "Sri Kaliswari",
+    "category": "Associate Sponsor",
+    "logo": "/sponsors/srikaliswari.png",
+    "website": "https://kaliswari.com"
+  }
+]

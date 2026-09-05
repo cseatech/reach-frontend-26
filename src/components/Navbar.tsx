@@ -1,22 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, ArrowRight, LogIn, User, LogOut } from 'lucide-react';
+import { ArrowRight, LogIn, User, LogOut } from 'lucide-react';
 import { CseaCloudLogo } from './Logos';
+
+export type AppView = 'home' | 'events' | 'workshops' | 'auth';
 
 interface NavbarProps {
   onOpenRegister: () => void;
   onOpenLogin?: () => void;
   currentUser?: { name: string; email: string; passId?: string } | null;
   onLogout?: () => void;
+  currentView: AppView;
+  onNavigate: (view: AppView, sectionId?: string) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
-  onOpenRegister,
-  onOpenLogin,
   currentUser,
   onLogout,
+  currentView,
+  onNavigate,
 }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
 
   useEffect(() => {
@@ -27,141 +32,155 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Track active section on scroll when on home view
+  useEffect(() => {
+    if (currentView !== 'home') return;
+
+    const sections = ['hero', 'about', 'sponsors', 'contact'];
+    const handleScrollSpy = () => {
+      // If near the bottom of the page, activate contact
+      const isAtBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 50;
+      if (isAtBottom) {
+        setActiveSection('contact');
+        return;
+      }
+
+      const navThreshold = 180;
+      let current = 'home';
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= navThreshold) {
+            current = id === 'hero' ? 'home' : id;
+          }
+        }
+      }
+      setActiveSection(current);
+    };
+
+    window.addEventListener('scroll', handleScrollSpy, { passive: true });
+    handleScrollSpy();
+    return () => window.removeEventListener('scroll', handleScrollSpy);
+  }, [currentView]);
+
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [mobileMenuOpen]);
+
   const navLinks = [
-    { label: 'HOME', href: '#hero', id: 'home' },
-    { label: 'ABOUT', href: '#about', id: 'about' },
-    { label: 'EVENTS', href: '#events', id: 'events' },
-    { label: 'TIMELINE', href: '#schedule', id: 'schedule' },
-    { label: 'TEAM', href: '#team', id: 'team' },
-    { label: 'SPONSORS', href: '#sponsors', id: 'sponsors' },
-    { label: 'CONTACT', href: '#contact', id: 'contact' },
+    { label: 'HOME', view: 'home' as const, id: 'hero', num: '01' },
+    { label: 'ABOUT', view: 'home' as const, id: 'about', num: '02' },
+    { label: 'EVENTS', view: 'events' as const, id: 'events', num: '03' },
+    { label: 'WORKSHOPS', view: 'workshops' as const, id: 'workshops', num: '04' },
+    { label: 'SPONSORS', view: 'home' as const, id: 'sponsors', num: '05' },
+    { label: 'CONTACT', view: 'home' as const, id: 'contact', num: '06' },
   ];
 
+  const handleToggleMobile = () => {
+    if (mobileMenuOpen) {
+      setMobileMenuVisible(false);
+      setTimeout(() => setMobileMenuOpen(false), 400);
+    } else {
+      setMobileMenuOpen(true);
+      requestAnimationFrame(() => requestAnimationFrame(() => setMobileMenuVisible(true)));
+    }
+  };
+
+  const handleLinkClick = (link: { label: string; view: AppView; id: string }) => {
+    setMobileMenuVisible(false);
+    setTimeout(() => setMobileMenuOpen(false), 400);
+    if (link.view === 'home') {
+      setActiveSection(link.id === 'hero' ? 'home' : link.id);
+      onNavigate('home', link.id);
+    } else {
+      setActiveSection(link.id);
+      onNavigate(link.view);
+    }
+  };
+
+  const isLinkActive = (link: { label: string; view: AppView; id: string }) => {
+    if (currentView === 'home') {
+      if (link.view !== 'home') return false;
+      return activeSection === (link.id === 'hero' ? 'home' : link.id);
+    }
+    return currentView === link.view;
+  };
+
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 font-inter ${
-        scrolled
-          ? 'py-3 bg-[#020916]/85 backdrop-blur-xl border-b border-cyan-500/20 shadow-[0_10px_30px_rgba(0,10,30,0.6)]'
-          : 'py-5 bg-transparent'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-        {/* Brand / Logo (Matching reference image) */}
-        <a href="#hero" className="flex items-center group focus:outline-none">
-          <CseaCloudLogo className="h-10 sm:h-12" />
-        </a>
+    <>
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 font-inter ${
+          scrolled
+            ? 'py-3 bg-[#020916]/85 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,10,30,0.6)]'
+            : 'py-5 bg-transparent'
+        }`}
+        style={{
+          borderBottom: scrolled ? '1px solid rgba(0,240,255,0.2)' : '1px solid transparent',
+          transition: 'padding 0.5s ease, background-color 0.5s ease, box-shadow 0.5s ease, border-color 0.5s ease'
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+          {/* Brand / Logo */}
+          <button
+            onClick={() => {
+              setActiveSection('home');
+              onNavigate('home', 'hero');
+            }}
+            className="flex items-center group focus:outline-none cursor-pointer bg-transparent border-none p-0 relative z-50"
+          >
+            <CseaCloudLogo className="h-10 sm:h-12" />
+          </button>
 
-        {/* Desktop Nav Links */}
-        <nav className="hidden lg:flex items-center gap-7 font-inter">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              onClick={() => setActiveSection(link.id)}
-              className={`text-xs font-semibold tracking-wider uppercase transition-all relative py-1 ${
-                activeSection === link.id
-                  ? 'text-cyan-400 font-bold'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              {link.label}
-              {activeSection === link.id && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-cyan-400 rounded-full shadow-[0_0_8px_#00f0ff]" />
-              )}
-            </a>
-          ))}
-        </nav>
-
-        {/* Action Controls */}
-        <div className="hidden md:flex items-center gap-3">
-          {currentUser ? (
-            <div className="flex items-center gap-2 bg-cyan-950/80 px-3.5 py-1.5 rounded-full border border-cyan-400/50 text-cyan-300 font-inter text-xs">
-              <User className="w-4 h-4 text-cyan-400" />
-              <span className="font-semibold">{currentUser.name}</span>
-              {onLogout && (
+          {/* Desktop Nav Links */}
+          <nav className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-7 font-inter">
+            {navLinks.map((link) => {
+              const active = isLinkActive(link);
+              return (
                 <button
-                  onClick={onLogout}
-                  className="ml-1 text-slate-400 hover:text-cyan-300 cursor-pointer p-0.5"
-                  title="Logout"
+                  key={link.label}
+                  onClick={() => handleLinkClick(link)}
+                  className={`text-xs font-semibold tracking-wider uppercase transition-all relative py-1 cursor-pointer bg-transparent border-none ${
+                    active
+                      ? 'text-cyan-400 font-bold'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
                 >
-                  <LogOut className="w-3.5 h-3.5" />
+                  {link.label}
+                  {active && (
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-cyan-400 rounded-full shadow-[0_0_8px_#00f0ff]" />
+                  )}
                 </button>
-              )}
-            </div>
-          ) : (
-            <button
-              onClick={onOpenLogin}
-              className="btn-pill-outline px-5 py-2.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer"
-            >
-              <LogIn className="w-4 h-4 text-cyan-400" />
-              <span>LOGIN</span>
-            </button>
-          )}
+              );
+            })}
+          </nav>
 
-          {/* Pill Button REGISTER NOW → */}
-          <button
-            onClick={onOpenRegister}
-            className="btn-pill-glow px-6 py-2.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer shadow-[0_0_20px_rgba(0,240,255,0.3)] hover:scale-105 transition-all"
-          >
-            <span>REGISTER NOW</span>
-            <ArrowRight className="w-4 h-4 text-cyan-300" />
-          </button>
-        </div>
-
-        {/* Mobile Hamburger Button */}
-        <div className="flex lg:hidden items-center">
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-xl aquatic-card text-cyan-300 focus:outline-none"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#020b18]/95 backdrop-blur-2xl border-b border-cyan-500/30 px-6 py-6 transition-all font-inter">
-          <div className="flex flex-col gap-4">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => {
-                  setActiveSection(link.id);
-                  setMobileMenuOpen(false);
-                }}
-                className="text-sm font-semibold tracking-wider text-slate-200 hover:text-cyan-400 py-1"
-              >
-                {link.label}
-              </a>
-            ))}
-
+          {/* Action Controls (Desktop) */}
+          <div className="hidden md:flex items-center gap-3">
             {currentUser ? (
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-cyan-950/80 border border-cyan-400/40 text-cyan-300 text-xs">
-                <span className="font-bold flex items-center gap-2">
-                  <User className="w-4 h-4 text-cyan-400" />
-                  {currentUser.name}
-                </span>
+              <div className="flex items-center gap-2 bg-cyan-950/80 px-3.5 py-1.5 rounded-full border border-cyan-400/50 text-cyan-300 font-inter text-xs">
+                <User className="w-4 h-4 text-cyan-400" />
+                <span className="font-semibold">{currentUser.name}</span>
                 {onLogout && (
                   <button
-                    onClick={() => {
-                      onLogout();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="text-xs text-cyan-400 font-bold uppercase"
+                    onClick={onLogout}
+                    className="ml-1 text-slate-400 hover:text-cyan-300 cursor-pointer p-0.5"
+                    title="Logout"
                   >
-                    LOGOUT
+                    <LogOut className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
             ) : (
               <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenLogin?.();
-                }}
-                className="w-full py-3 rounded-full btn-pill-outline font-outfit font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2"
+                onClick={() => onNavigate('auth')}
+                className="btn-pill-outline px-5 py-2.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer"
               >
                 <LogIn className="w-4 h-4 text-cyan-400" />
                 <span>LOGIN</span>
@@ -169,11 +188,150 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
 
             <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenRegister();
-              }}
-              className="mt-1 w-full py-3 rounded-full btn-pill-glow font-outfit font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2"
+              onClick={() => onNavigate('auth')}
+              className="btn-pill-glow px-6 py-2.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer shadow-[0_0_20px_rgba(0,240,255,0.3)] hover:scale-105 transition-all"
+            >
+              <span>REGISTER NOW</span>
+              <ArrowRight className="w-4 h-4 text-cyan-300" />
+            </button>
+          </div>
+
+          {/* Animated Hamburger Button */}
+          <button
+            onClick={handleToggleMobile}
+            className="flex lg:hidden relative z-50 w-10 h-10 items-center justify-center focus:outline-none cursor-pointer bg-transparent border-none"
+            aria-label="Toggle menu"
+          >
+            <div className="w-6 h-5 flex flex-col justify-between">
+              <span
+                className="block h-0.5 bg-cyan-400 rounded-full shadow-[0_0_6px_#00f0ff]"
+                style={{
+                  transformOrigin: 'center',
+                  transform: mobileMenuVisible ? 'translateY(9px) rotate(45deg)' : 'none',
+                  transition: 'transform 0.35s cubic-bezier(0.4,0,0.2,1)'
+                }}
+              />
+              <span
+                className="block h-0.5 bg-cyan-300 rounded-full"
+                style={{
+                  opacity: mobileMenuVisible ? 0 : 1,
+                  transform: mobileMenuVisible ? 'scaleX(0)' : 'scaleX(1)',
+                  transition: 'opacity 0.25s ease, transform 0.25s ease'
+                }}
+              />
+              <span
+                className="block h-0.5 bg-cyan-400 rounded-full shadow-[0_0_6px_#00f0ff]"
+                style={{
+                  transformOrigin: 'center',
+                  transform: mobileMenuVisible ? 'translateY(-9px) rotate(-45deg)' : 'none',
+                  transition: 'transform 0.35s cubic-bezier(0.4,0,0.2,1)'
+                }}
+              />
+            </div>
+          </button>
+        </div>
+      </header>
+
+      {/* Full-screen Mobile Overlay */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-30 lg:hidden flex flex-col"
+          style={{
+            background: 'rgba(1, 6, 18, 0.97)',
+            backdropFilter: 'blur(24px)',
+            WebkitBackdropFilter: 'blur(24px)',
+            opacity: mobileMenuVisible ? 1 : 0,
+            transition: 'opacity 0.4s ease'
+          }}
+        >
+          {/* Subtle grid overlay */}
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,240,255,0.02)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,240,255,0.02)_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none" />
+
+          {/* Radial glow at center */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,240,255,0.07)_0%,_transparent_65%)] pointer-events-none" />
+
+          {/* Nav Links – vertically centered */}
+          <div className="flex flex-col items-center justify-center flex-1 gap-0 px-8 pt-20">
+            {navLinks.map((link, i) => {
+              const active = isLinkActive(link);
+              return (
+                <button
+                  key={link.label}
+                  onClick={() => handleLinkClick(link)}
+                  className="w-full flex items-center gap-5 py-5 cursor-pointer bg-transparent border-none group"
+                  style={{
+                    borderBottom: '1px solid rgba(0,240,255,0.08)',
+                    opacity: mobileMenuVisible ? 1 : 0,
+                    transform: mobileMenuVisible ? 'translateX(0)' : 'translateX(-30px)',
+                    transition: `opacity 0.4s ease ${i * 0.06 + 0.1}s, transform 0.4s ease ${i * 0.06 + 0.1}s`
+                  }}
+                >
+                  {/* Number badge */}
+                  <span
+                    className="font-inter text-[11px] font-bold tabular-nums flex-shrink-0 w-6"
+                    style={{ color: active ? '#00f0ff' : 'rgba(0,240,255,0.28)' }}
+                  >
+                    {link.num}
+                  </span>
+
+                  {/* Link label */}
+                  <span
+                    className={`font-outfit font-extrabold text-2xl tracking-widest uppercase transition-colors duration-200 ${
+                      active ? 'text-cyan-400' : 'text-white group-hover:text-cyan-400'
+                    }`}
+                  >
+                    {link.label}
+                  </span>
+
+                  {/* Active dot */}
+                  {active && (
+                    <span className="ml-auto w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_10px_#00f0ff] flex-shrink-0" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Bottom Action Buttons */}
+          <div
+            className="px-8 pb-12 flex flex-col gap-3"
+            style={{
+              opacity: mobileMenuVisible ? 1 : 0,
+              transform: mobileMenuVisible ? 'translateY(0)' : 'translateY(20px)',
+              transition: 'opacity 0.4s ease 0.5s, transform 0.4s ease 0.5s'
+            }}
+          >
+            {/* Glowing divider */}
+            <div className="w-full h-px mb-2" style={{ background: 'linear-gradient(to right, transparent, rgba(0,240,255,0.35), transparent)' }} />
+
+            {currentUser ? (
+              <div className="flex items-center justify-between p-4 rounded-2xl bg-cyan-950/50 border border-cyan-400/25 text-cyan-300 text-sm">
+                <span className="font-bold flex items-center gap-2">
+                  <User className="w-4 h-4 text-cyan-400" />
+                  {currentUser.name}
+                </span>
+                {onLogout && (
+                  <button
+                    onClick={() => { onLogout(); setMobileMenuOpen(false); }}
+                    className="text-xs text-cyan-400 font-bold uppercase tracking-wider hover:text-white transition-colors"
+                  >
+                    LOGOUT
+                  </button>
+                )}
+              </div>
+            ) : (
+              <button
+                onClick={() => { setMobileMenuOpen(false); onNavigate('auth'); }}
+                className="w-full py-3.5 rounded-full btn-pill-outline font-outfit font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2"
+              >
+                <LogIn className="w-4 h-4 text-cyan-400" />
+                <span>LOGIN</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => { setMobileMenuOpen(false); onNavigate('auth'); }}
+              className="w-full py-3.5 rounded-full btn-pill-glow font-outfit font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(0,240,255,0.25)]"
             >
               <span>REGISTER NOW</span>
               <ArrowRight className="w-4 h-4 text-cyan-300" />
@@ -181,7 +339,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 };
+
+
 

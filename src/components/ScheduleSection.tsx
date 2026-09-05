@@ -20,7 +20,7 @@ export const ScheduleSection: React.FC = () => {
   };
 
   return (
-    <section id="schedule" className="relative py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
+    <section id="schedule" className="relative py-12 lg:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
       {/* Zone Badge */}
       <div className="flex justify-center mb-6">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full zone-badge-abyss text-xs font-mono shadow-md">
@@ -29,13 +29,21 @@ export const ScheduleSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-12">
-        <h2 className="font-outfit text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-          HYDRO-TIMELINE <span className="text-cyan-400">SCHEDULE</span>
+      {/* Section Title at Top */}
+      <div className="text-center max-w-3xl mx-auto mb-6">
+        <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
+          SCHEDULE
         </h2>
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+      </div>
+
+      {/* Sub-header */}
+      <div className="text-center max-w-3xl mx-auto mb-12">
+        <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          HYDRO-TIMELINE <span className="text-cyan-400">OVERVIEW</span>
+        </h3>
         <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-600 mx-auto my-4 rounded-full" />
-        <p className="text-slate-300 text-base sm:text-lg font-light">
+        <p className="text-slate-300 text-base sm:text-lg font-light text-justify">
           Plan your 2-day deep dive across events, workshops, hackathons, and ceremonies.
         </p>
       </div>

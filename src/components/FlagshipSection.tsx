@@ -8,7 +8,7 @@ interface FlagshipSectionProps {
 
 export const FlagshipSection: React.FC<FlagshipSectionProps> = ({ onOpenRegister }) => {
   return (
-    <section className="relative py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
+    <section id="flagships" className="relative py-12 lg:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
       {/* Zone Indicator */}
       <div className="flex justify-center mb-6">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full zone-badge-abyss text-xs font-mono shadow-md">
@@ -17,13 +17,21 @@ export const FlagshipSection: React.FC<FlagshipSectionProps> = ({ onOpenRegister
         </div>
       </div>
 
-      {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-16">
-        <h2 className="font-outfit text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-          NATIONAL <span className="bg-gradient-to-r from-cyan-300 via-teal-300 to-blue-400 bg-clip-text text-transparent">FLAGSHIP CONCLAVES</span>
+      {/* Section Title at Top */}
+      <div className="text-center max-w-3xl mx-auto mb-6">
+        <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
+          FLAGSHIPS
         </h2>
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+      </div>
+
+      {/* Sub-header */}
+      <div className="text-center max-w-3xl mx-auto mb-16">
+        <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          NATIONAL <span className="bg-gradient-to-r from-cyan-300 via-teal-300 to-blue-400 bg-clip-text text-transparent">FLAGSHIP CONCLAVES</span>
+        </h3>
         <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto my-4 rounded-full" />
-        <p className="text-slate-300 text-base sm:text-lg">
+        <p className="text-slate-300 text-base sm:text-lg text-justify">
           High-stakes technical battles designed for elite software builders and research scholars.
         </p>
       </div>

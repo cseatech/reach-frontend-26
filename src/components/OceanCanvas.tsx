@@ -131,34 +131,58 @@ export const OceanCanvas: React.FC = () => {
     };
 
     const handleClick = (e: MouseEvent) => {
+      const isMobile = width < 768;
       waterRipples.push({
         x: e.clientX,
         y: e.clientY,
-        radius: 5,
-        maxRadius: 95,
-        opacity: 0.85,
+        radius: 3,
+        maxRadius: isMobile ? 20 : 32,
+        opacity: 0.6,
       });
 
-      for (let i = 0; i < 20; i++) {
+      const burstCount = isMobile ? 5 : 8;
+      for (let i = 0; i < burstCount; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = Math.random() * 4 + 1.5;
+        const speed = Math.random() * 2 + 1;
         trailParticles.push({
           x: e.clientX,
           y: e.clientY,
-          radius: Math.random() * 3 + 1.5,
+          radius: Math.random() * 1.5 + 0.8,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          opacity: 0.9,
+          opacity: 0.7,
           hue: Math.random() > 0.5 ? 190 : 210,
           life: 0,
-          maxLife: 35,
+          maxLife: 20,
         });
       }
+    };
+
+    const handleTouch = (e: TouchEvent) => {
+      if (e.touches.length > 0) {
+        const touch = e.touches[0];
+        targetMouseX = touch.clientX;
+        targetMouseY = touch.clientY;
+
+        const target = document.elementFromPoint(touch.clientX, touch.clientY) as HTMLElement | null;
+        if (target && (target.tagName === 'BUTTON' || target.tagName === 'A' || target.tagName === 'INPUT' || target.closest('button') || target.closest('a'))) {
+          isHoveringInteractive = true;
+        } else {
+          isHoveringInteractive = false;
+        }
+      }
+    };
+
+    const handleTouchEnd = () => {
+      isHoveringInteractive = false;
     };
 
     window.addEventListener('resize', handleResize);
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('click', handleClick);
+    window.addEventListener('touchstart', handleTouch, { passive: true });
+    window.addEventListener('touchmove', handleTouch, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
 
     // Multi-Layered Floating Bioluminescent Background Particles (130 particles)
     const particleCount = Math.min(130, Math.floor(width / 11));
@@ -472,25 +496,37 @@ export const OceanCanvas: React.FC = () => {
 
       // Render Interactive Cursor Follower Aura Ring
       ctx.save();
-      const auraRadius = isHoveringInteractive ? 24 : 12;
-      const auraGradient = ctx.createRadialGradient(mouseX, mouseY, 0, mouseX, mouseY, auraRadius * 2.5);
-      auraGradient.addColorStop(0, `rgba(0, 240, 255, ${isHoveringInteractive ? 0.45 : 0.25})`);
-      auraGradient.addColorStop(0.5, `rgba(0, 180, 216, ${isHoveringInteractive ? 0.2 : 0.08})`);
+      const isMobile = width < 768;
+      const baseRadius = isMobile ? 3 : 4.5;
+      const hoverRadius = isMobile ? 4.5 : 6.5;
+      const auraRadius = isHoveringInteractive ? hoverRadius : baseRadius;
+      const glowScale = isMobile ? 1.25 : 1.35;
+
+      const auraGradient = ctx.createRadialGradient(mouseX, mouseY, 0, mouseX, mouseY, auraRadius * glowScale);
+      auraGradient.addColorStop(0, `rgba(0, 240, 255, ${isHoveringInteractive ? 0.3 : 0.15})`);
+      auraGradient.addColorStop(0.5, `rgba(0, 180, 216, ${isHoveringInteractive ? 0.1 : 0.03})`);
       auraGradient.addColorStop(1, 'transparent');
 
       ctx.beginPath();
-      ctx.arc(mouseX, mouseY, auraRadius * 2.5, 0, Math.PI * 2);
+      ctx.arc(mouseX, mouseY, auraRadius * glowScale, 0, Math.PI * 2);
       ctx.fillStyle = auraGradient;
       ctx.fill();
 
       // Sharp Core Ring Pointer
       ctx.beginPath();
       ctx.arc(mouseX, mouseY, auraRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(0, 240, 255, ${isHoveringInteractive ? 0.9 : 0.5})`;
-      ctx.lineWidth = isHoveringInteractive ? 2 : 1;
+      ctx.strokeStyle = `rgba(0, 240, 255, ${isHoveringInteractive ? 0.85 : 0.5})`;
+      ctx.lineWidth = 1;
       ctx.shadowColor = '#00f0ff';
-      ctx.shadowBlur = isHoveringInteractive ? 18 : 8;
+      ctx.shadowBlur = isHoveringInteractive ? (isMobile ? 4 : 6) : (isMobile ? 2 : 3);
       ctx.stroke();
+
+      // Subtle Center Point Dot
+      ctx.beginPath();
+      ctx.arc(mouseX, mouseY, isMobile ? 1 : 1.4, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0, 240, 255, ${isHoveringInteractive ? 0.9 : 0.6})`;
+      ctx.fill();
+
       ctx.restore();
 
       animationFrameId = requestAnimationFrame(render);
@@ -502,6 +538,9 @@ export const OceanCanvas: React.FC = () => {
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('click', handleClick);
+      window.removeEventListener('touchstart', handleTouch);
+      window.removeEventListener('touchmove', handleTouch);
+      window.removeEventListener('touchend', handleTouchEnd);
       cancelAnimationFrame(animationFrameId);
     };
   }, []);

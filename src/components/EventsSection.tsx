@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Code, Bug, Box, Swords, FileText, ArrowRight, X, Calendar } from 'lucide-react';
+import { Code, Terminal, Brain, Gamepad2, Users as UsersIcon, ArrowRight, X, IndianRupee } from 'lucide-react';
 import { SYNC_DATA } from '../data/syncData';
 import type { EventItem } from '../data/syncData';
 
@@ -7,111 +7,67 @@ interface EventsSectionProps {
   onSelectEventForRegister: (eventId: string) => void;
 }
 
+const ICON_MAP: Record<string, React.ReactNode> = {
+  Code: <Code className="w-8 h-8 text-cyan-400" />,
+  Terminal: <Terminal className="w-8 h-8 text-teal-400" />,
+  Brain: <Brain className="w-8 h-8 text-purple-400" />,
+  Gamepad2: <Gamepad2 className="w-8 h-8 text-cyan-400" />,
+  Users: <UsersIcon className="w-8 h-8 text-indigo-400" />,
+};
+
 export const EventsSection: React.FC<EventsSectionProps> = ({ onSelectEventForRegister }) => {
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
-  // Exact 5 Featured Events from reference image
-  const featuredEvents = [
-    {
-      id: 'code-odyssey',
-      name: 'CODEWAVE',
-      category: 'Coding Competition',
-      day: 'Day 1',
-      icon: <Code className="w-8 h-8 text-cyan-400" />,
-      glowColor: 'shadow-[0_0_25px_rgba(0,240,255,0.35)] border-cyan-400/40',
-      data: SYNC_DATA.events.find(e => e.id === 'code-odyssey') || SYNC_DATA.events[0]
-    },
-    {
-      id: 'bug-hunt',
-      name: 'DEBUGATHON',
-      category: 'Debugging Challenge',
-      day: 'Day 2',
-      icon: <Bug className="w-8 h-8 text-teal-400" />,
-      glowColor: 'shadow-[0_0_25px_rgba(45,212,191,0.35)] border-teal-400/40',
-      data: SYNC_DATA.events.find(e => e.id === 'bug-hunt') || SYNC_DATA.events[3]
-    },
-    {
-      id: 'ui-matrix',
-      name: 'TECHNEXUS',
-      category: 'Technical Symposium',
-      day: 'Day 2',
-      icon: <Box className="w-8 h-8 text-purple-400" />,
-      glowColor: 'shadow-[0_0_25px_rgba(168,85,247,0.35)] border-purple-400/40',
-      data: SYNC_DATA.events.find(e => e.id === 'ui-matrix') || SYNC_DATA.events[1]
-    },
-    {
-      id: 'game-o-mania',
-      name: 'BYTE BATTLE',
-      category: 'Gaming Tournament',
-      day: 'Day 3',
-      icon: <Swords className="w-8 h-8 text-cyan-400" />,
-      glowColor: 'shadow-[0_0_25px_rgba(0,240,255,0.35)] border-cyan-400/40',
-      data: SYNC_DATA.events.find(e => e.id === 'game-o-mania') || SYNC_DATA.events[6]
-    },
-    {
-      id: 'novus-paper-presentation',
-      name: 'PAPER PRESENTATION',
-      category: 'Research & Ideas',
-      day: 'Day 3',
-      icon: <FileText className="w-8 h-8 text-indigo-400" />,
-      glowColor: 'shadow-[0_0_25px_rgba(129,140,248,0.35)] border-indigo-400/40',
-      data: SYNC_DATA.events[0]
-    }
-  ];
-
   return (
-    <section id="events" className="relative py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
-      {/* Header (Matching reference image) */}
+    <section id="events" className="relative py-12 lg:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
+      {/* Section Title at Top */}
+      <div className="text-center max-w-3xl mx-auto mb-6">
+        <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
+          EVENTS
+        </h2>
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+      </div>
+
+      {/* Sub-header */}
       <div className="text-center max-w-3xl mx-auto mb-16">
         <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-2">
           OUR EVENTS
         </p>
-        <h2 className="font-outfit text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+        <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
           Experience. Learn. Compete.
-        </h2>
+        </h3>
       </div>
 
-      {/* 5 Event Cards Grid in a Row (Matching reference image) */}
+      {/* Event Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-12">
-        {featuredEvents.map((ev) => (
+        {SYNC_DATA.events.map((ev) => (
           <div
-            key={ev.name}
-            onClick={() => setSelectedEvent(ev.data)}
-            className="aquatic-card p-6 rounded-2xl border aquatic-card-hover text-center flex flex-col items-center justify-between cursor-pointer group min-h-[260px]"
+            key={ev.id}
+            onClick={() => setSelectedEvent(ev)}
+            className="aquatic-card p-6 rounded-2xl border border-cyan-400/30 aquatic-card-hover text-center flex flex-col items-center justify-between cursor-pointer group min-h-[260px]"
           >
             {/* Circular Glowing Icon Badge */}
-            <div className={`p-5 rounded-2xl bg-cyan-950/80 border ${ev.glowColor} mb-6 group-hover:scale-110 transition-transform duration-300`}>
-              {ev.icon}
+            <div className="p-5 rounded-2xl bg-cyan-950/80 border border-cyan-400/40 shadow-[0_0_25px_rgba(0,240,255,0.35)] mb-6 group-hover:scale-110 transition-transform duration-300">
+              {ICON_MAP[ev.icon] ?? <Code className="w-8 h-8 text-cyan-400" />}
             </div>
 
             {/* Title & Category */}
             <div>
               <h3 className="font-outfit text-base font-bold text-white group-hover:text-cyan-300 transition-colors uppercase tracking-wider mb-1">
-                {ev.name}
+                {ev.title}
               </h3>
               <p className="text-slate-400 text-xs font-light mb-3">
-                {ev.category}
+                {ev.teamSize}
               </p>
             </div>
 
-            {/* Day Badge */}
+            {/* Fee Badge */}
             <div className="flex items-center gap-1 text-[11px] font-mono text-slate-300 bg-cyan-950/40 px-3 py-1 rounded-full border border-cyan-500/20">
-              <Calendar className="w-3 h-3 text-cyan-400" />
-              <span>{ev.day}</span>
+              <IndianRupee className="w-3 h-3 text-cyan-400" />
+              <span>{ev.prizes}</span>
             </div>
           </div>
         ))}
-      </div>
-
-      {/* View All Events Pill Button (Matching reference image) */}
-      <div className="flex justify-center">
-        <button
-          onClick={() => setSelectedEvent(SYNC_DATA.events[0])}
-          className="btn-pill-outline px-8 py-3 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer"
-        >
-          <span>VIEW ALL EVENTS</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
       </div>
 
       {/* Event Details Modal */}
@@ -134,7 +90,7 @@ export const EventsSection: React.FC<EventsSectionProps> = ({ onSelectEventForRe
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6 text-xs font-mono">
               <div className="bg-cyan-950/60 p-3 rounded-xl border border-cyan-500/20">
-                <span className="text-slate-400 text-[10px] block">PRIZE POOL</span>
+                <span className="text-slate-400 text-[10px] block">ENTRY FEE</span>
                 <span className="text-cyan-300 font-bold text-sm">{selectedEvent.prizes}</span>
               </div>
               <div className="bg-cyan-950/60 p-3 rounded-xl border border-cyan-500/20">
@@ -148,10 +104,26 @@ export const EventsSection: React.FC<EventsSectionProps> = ({ onSelectEventForRe
             </div>
 
             <div className="mb-6">
-              <h4 className="font-jakarta text-xs font-bold text-white uppercase tracking-wider mb-2">RULES & GUIDELINES</h4>
-              <ul className="space-y-1 text-xs text-slate-300 list-disc pl-5 font-light">
-                {selectedEvent.rules.map((rule, idx) => (
-                  <li key={idx}>{rule}</li>
+              <h4 className="font-jakarta text-xs font-bold text-white uppercase tracking-wider mb-2">TIMING</h4>
+              <p className="text-xs text-slate-300 font-light">{selectedEvent.timing}</p>
+            </div>
+
+            {selectedEvent.rounds.length > 0 && (
+              <div className="mb-6">
+                <h4 className="font-jakarta text-xs font-bold text-white uppercase tracking-wider mb-2">ROUNDS</h4>
+                <ul className="space-y-1 text-xs text-slate-300 list-disc pl-5 font-light">
+                  {selectedEvent.rounds.map((round, idx) => (
+                    <li key={idx}>{round}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="mb-6">
+              <h4 className="font-jakarta text-xs font-bold text-white uppercase tracking-wider mb-2">CONTACTS</h4>
+              <ul className="space-y-1 text-xs text-slate-300 font-light">
+                {selectedEvent.coordinators.map((c, idx) => (
+                  <li key={idx}>{c.name}: {c.phone}</li>
                 ))}
               </ul>
             </div>

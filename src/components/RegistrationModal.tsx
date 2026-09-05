@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Ticket, CheckCircle2, Sparkles, Printer, ShieldCheck, User, Mail, Phone } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { SYNC_DATA } from '../data/syncData';
@@ -28,27 +28,22 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   });
 
   const [selectedEvents, setSelectedEvents] = useState<string[]>(
-    preselectedEventId ? [preselectedEventId] : ['code-odyssey']
+    preselectedEventId ? [preselectedEventId] : ['hello-world']
   );
-  const [selectedWorkshops, setSelectedWorkshops] = useState<string[]>([]);
   const [generatedPassId, setGeneratedPassId] = useState('');
+  const [prevPreselected, setPrevPreselected] = useState(preselectedEventId);
 
-  useEffect(() => {
+  if (preselectedEventId !== prevPreselected) {
+    setPrevPreselected(preselectedEventId);
     if (preselectedEventId && !selectedEvents.includes(preselectedEventId)) {
-      setSelectedEvents((prev) => [...prev, preselectedEventId]);
+      setSelectedEvents([...selectedEvents, preselectedEventId]);
     }
-  }, [preselectedEventId]);
+  }
 
   if (!isOpen) return null;
 
   const handleEventToggle = (id: string) => {
     setSelectedEvents((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const handleWorkshopToggle = (id: string) => {
-    setSelectedWorkshops((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
@@ -62,7 +57,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
     // Generate unique subaquatic pass ID
     const randomNum = Math.floor(1000 + Math.random() * 9000);
-    const passId = `SYNC-2026-ABYSS-${randomNum}`;
+    const passId = `SYNC-25-ABYSS-${randomNum}`;
     setGeneratedPassId(passId);
 
     // Audio sonar ping & Confetti
@@ -104,7 +99,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                   CSEA CEG ANNA UNIVERSITY
                 </span>
                 <h3 className="font-syne text-2xl font-extrabold text-white">
-                  SUBAQUATIC PASS REGISTRATION
+                  REGISTRATION
                 </h3>
               </div>
             </div>
@@ -121,7 +116,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Varshini K"
+                      placeholder="Enter you name"
                       value={formData.fullName}
                       onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                       className="w-full pl-10 pr-3 py-2.5 bg-cyan-950/40 border border-cyan-500/30 rounded-xl text-xs font-mono text-cyan-100 focus:border-cyan-400 focus:outline-none"
@@ -138,7 +133,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     <input
                       type="email"
                       required
-                      placeholder="varshini@example.com"
+                      placeholder="Enter your Email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       className="w-full pl-10 pr-3 py-2.5 bg-cyan-950/40 border border-cyan-500/30 rounded-xl text-xs font-mono text-cyan-100 focus:border-cyan-400 focus:outline-none"
@@ -155,7 +150,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     <input
                       type="tel"
                       required
-                      placeholder="+91 98765 43210"
+                      placeholder="Enter your mobile number"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       className="w-full pl-10 pr-3 py-2.5 bg-cyan-950/40 border border-cyan-500/30 rounded-xl text-xs font-mono text-cyan-100 focus:border-cyan-400 focus:outline-none"
@@ -173,9 +168,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     className="w-full px-3 py-2.5 bg-cyan-950/80 border border-cyan-500/30 rounded-xl text-xs font-mono text-cyan-100 focus:border-cyan-400 focus:outline-none"
                   >
                     <option value="College of Engineering Guindy (CEG)">College of Engineering Guindy (CEG)</option>
-                    <option value="MIT Campus, Anna University">MIT Campus, Anna University</option>
-                    <option value="AC Tech Campus, Anna University">AC Tech Campus, Anna University</option>
-                    <option value="Other Institution">Other Institution (Specify Below)</option>
                   </select>
                 </div>
 
@@ -266,48 +258,13 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                 </div>
               </div>
 
-              {/* Workshop Selection */}
-              <div>
-                <label className="text-xs font-mono text-purple-300 block mb-2 font-bold">
-                  SELECT HANDS-ON WORKSHOPS (OPTIONAL):
-                </label>
-                <div className="grid grid-cols-1 gap-2">
-                  {SYNC_DATA.workshops.map((ws) => {
-                    const isChecked = selectedWorkshops.includes(ws.id);
-                    return (
-                      <div
-                        key={ws.id}
-                        onClick={() => handleWorkshopToggle(ws.id)}
-                        className={`p-2.5 rounded-xl border text-xs font-mono flex items-center justify-between cursor-pointer transition-all ${
-                          isChecked
-                            ? 'bg-purple-950/90 border-purple-400 text-purple-200'
-                            : 'bg-purple-950/20 border-purple-500/20 text-slate-400 hover:border-purple-500/40'
-                        }`}
-                      >
-                        <div>
-                          <span className="font-bold text-white block">{ws.title}</span>
-                          <span className="text-[10px] text-slate-400">{ws.date} • {ws.fee}</span>
-                        </div>
-                        <div
-                          className={`w-4 h-4 rounded border flex items-center justify-center ${
-                            isChecked ? 'bg-purple-400 border-purple-400 text-black' : 'border-slate-600'
-                          }`}
-                        >
-                          {isChecked && <CheckCircle2 className="w-3.5 h-3.5" />}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
               {/* Submit */}
               <button
                 type="submit"
                 className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 via-teal-400 to-blue-600 text-black font-syne font-extrabold text-sm tracking-wider uppercase shadow-[0_0_30px_rgba(0,240,255,0.5)] hover:shadow-[0_0_45px_rgba(0,240,255,0.8)] transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>GENERATE SUBAQUATIC ENTRY PASS</span>
+                <span>GENERATE ENTRY PASS</span>
               </button>
             </form>
           </div>
@@ -320,7 +277,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
             </div>
 
             <h3 className="font-syne text-2xl sm:text-3xl font-extrabold text-white mb-6">
-              YOUR SUBAQUATIC ENTRY PASS
+              YOUR ENTRY PASS
             </h3>
 
             {/* Ticket Card Component */}
@@ -334,7 +291,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     CSEA • DEPT OF CSE • CEG ANNA UNIVERSITY
                   </span>
                   <h4 className="font-syne text-2xl font-black text-white">
-                    SYNC <span className="text-cyan-400">2026</span>
+                    SYNC <span className="text-cyan-400">'26</span>
                   </h4>
                 </div>
 
@@ -361,7 +318,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                 </div>
                 <div>
                   <span className="text-slate-400 text-[10px] block">DATE & VENUE</span>
-                  <span className="text-cyan-300 block font-bold">MARCH 27-28 • CEG CAMPUS</span>
+                  <span className="text-cyan-300 block font-bold">OCT 25-26 • CEG CAMPUS</span>
                 </div>
               </div>
 
@@ -374,14 +331,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                     return (
                       <span key={id} className="text-[10px] font-mono text-cyan-300 bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-500/30">
                         {ev ? ev.title : id}
-                      </span>
-                    );
-                  })}
-                  {selectedWorkshops.map((id) => {
-                    const ws = SYNC_DATA.workshops.find((w) => w.id === id);
-                    return (
-                      <span key={id} className="text-[10px] font-mono text-purple-300 bg-purple-950/80 px-2 py-0.5 rounded border border-purple-500/30">
-                        Workshop: {ws ? ws.title : id}
                       </span>
                     );
                   })}

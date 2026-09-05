@@ -4,7 +4,7 @@ import { SYNC_DATA } from '../data/syncData';
 
 export const TeamSection: React.FC = () => {
   return (
-    <section id="team" className="relative py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-outfit">
+    <section id="team" className="relative py-12 lg:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-outfit">
       {/* Zone Indicator */}
       <div className="flex justify-center mb-6">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full zone-badge-abyss text-xs font-mono shadow-md">

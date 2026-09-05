@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronRight, Waves, Compass, Volume2, VolumeX, ShieldCheck, Activity, Cpu } from 'lucide-react';
+import { ChevronRight, Waves, Compass, ShieldCheck, Activity, Cpu } from 'lucide-react';
 import { CseaCloudLogo } from './Logos';
 import { oceanAudio } from '../utils/audioSynth';
 
@@ -11,22 +11,13 @@ export const OpeningAnimation: React.FC<OpeningAnimationProps> = ({ onComplete }
   const [progress, setProgress] = useState(0);
   const [depthMeter, setDepthMeter] = useState(0);
   const [fading, setFading] = useState(false);
-  const [isAudioMuted, setIsAudioMuted] = useState(false);
 
-  const getTelemetryStage = (prog: number) => {
-    if (prog < 20) return { stage: "01", label: "INITIALIZING HYDRO-SONAR RADAR MATRIX..." };
-    if (prog < 42) return { stage: "02", label: "CALIBRATING DEEP SEA CAUSTICS & BEAMS..." };
-    if (prog < 68) return { stage: "03", label: "SYNCHRONIZING BIOLUMINESCENT CORE..." };
-    if (prog < 88) return { stage: "04", label: "LINKING ANNA UNIV CEG CYBER SYSTEM..." };
-    return { stage: "05", label: "ABYSS TARGET DEPTH REACHED • 3850M" };
-  };
+
 
   useEffect(() => {
     // Try auto-starting ambient sound if allowed
     try {
-      if (!isAudioMuted) {
-        oceanAudio.startOceanAmbient();
-      }
+      oceanAudio.startOceanAmbient();
     } catch {
       /* ignore audio autoplay policies */
     }
@@ -60,12 +51,9 @@ export const OpeningAnimation: React.FC<OpeningAnimationProps> = ({ onComplete }
       clearInterval(interval);
       try { oceanAudio.stopOceanAmbient(); } catch { /* ignore */ }
     };
-  }, [onComplete, isAudioMuted]);
+  }, [onComplete]);
 
-  const handleToggleAudio = () => {
-    const active = oceanAudio.toggle();
-    setIsAudioMuted(!active);
-  };
+
 
   const handleEnterNow = () => {
     try { oceanAudio.playSonarPing(); } catch { /* ignore */ }
@@ -73,7 +61,6 @@ export const OpeningAnimation: React.FC<OpeningAnimationProps> = ({ onComplete }
     setTimeout(onComplete, 400);
   };
 
-  const stageInfo = getTelemetryStage(progress);
 
   return (
     <div
@@ -102,15 +89,7 @@ export const OpeningAnimation: React.FC<OpeningAnimationProps> = ({ onComplete }
         <span className="text-slate-400">SUBSEA DEEP DIVE MODULE</span>
       </div>
 
-      {/* Sound Audio Toggle Button */}
-      <button
-        onClick={handleToggleAudio}
-        className="absolute top-6 right-6 sm:top-20 sm:right-6 z-20 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/80 border border-cyan-400/40 text-cyan-300 font-inter text-xs hover:border-cyan-400 hover:scale-105 transition-all shadow-[0_0_15px_rgba(0,240,255,0.2)] cursor-pointer"
-        title="Toggle Sonar Audio"
-      >
-        {isAudioMuted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4 text-cyan-400 animate-pulse" />}
-        <span className="hidden xs:inline font-medium">{isAudioMuted ? 'MUTE' : 'SONAR AUDIO'}</span>
-      </button>
+
 
       {/* Outer Hydro Sonar Radar Viewport */}
       <div className="relative w-80 h-80 sm:w-[26rem] sm:h-[26rem] rounded-full border border-cyan-400/50 flex items-center justify-center shadow-[0_0_150px_rgba(0,240,255,0.45)] bg-[#020b1c]/90 backdrop-blur-3xl mb-6">
@@ -167,7 +146,7 @@ export const OpeningAnimation: React.FC<OpeningAnimationProps> = ({ onComplete }
           </div>
 
           <p className="font-outfit text-[11px] tracking-[0.25em] text-cyan-200 uppercase mb-3 font-bold">
-            NATIONAL SYMPOSIUM 2026
+            CSE SYMPOSIUM 2025
           </p>
 
           {/* Dynamic Depth Counter HUD in Outfit */}
@@ -193,30 +172,21 @@ export const OpeningAnimation: React.FC<OpeningAnimationProps> = ({ onComplete }
       </div>
 
       {/* Cyber Progress Telemetry Bar & Controls */}
-      <div className="w-full max-w-md px-6 relative z-10 text-center">
+      <div className="w-full max-w-md px-6 relative z-10 text-center flex flex-col items-center gap-4 mt-2 flex-shrink-0">
         {/* Progress Bar Container */}
-        <div className="w-full h-3 bg-slate-950/90 rounded-full border border-cyan-400/60 p-0.5 overflow-hidden shadow-[0_0_30px_rgba(0,240,255,0.4)] mb-3">
+        <div className="w-full h-3 bg-slate-950/90 rounded-full border border-cyan-400/60 p-0.5 overflow-hidden shadow-[0_0_30px_rgba(0,240,255,0.4)]">
           <div
             className="h-full bg-gradient-to-r from-cyan-400 via-teal-300 to-blue-400 rounded-full transition-all duration-100 shadow-[0_0_20px_#00f0ff]"
             style={{ width: `${progress}%` }}
           />
         </div>
 
-        {/* Telemetry Stage & Percentage */}
-        <div className="flex items-center justify-between font-inter text-xs text-slate-200 bg-cyan-950/60 px-3.5 py-2 rounded-xl border border-cyan-500/30">
-          <span className="text-cyan-300 flex items-center gap-2 font-medium tracking-wide">
-            <span className="px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-300 font-bold text-[11px]">
-              {stageInfo.stage}
-            </span>
-            <span className="truncate max-w-[210px] sm:max-w-[280px] text-xs">{stageInfo.label}</span>
-          </span>
-          <span className="text-cyan-400 font-outfit font-bold text-sm">{progress}%</span>
-        </div>
+
 
         {/* Impressive ENTER ABYSS NOW Button */}
         <button
           onClick={handleEnterNow}
-          className="mt-6 btn-pill-glow px-9 py-3.5 rounded-full font-outfit font-bold text-xs tracking-[0.18em] uppercase flex items-center justify-center gap-2 cursor-pointer mx-auto shadow-[0_0_35px_rgba(0,240,255,0.5)] hover:scale-105 transition-all group"
+          className="btn-pill-glow px-9 py-3.5 rounded-full font-outfit font-bold text-xs tracking-[0.18em] uppercase flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_35px_rgba(0,240,255,0.5)] hover:scale-105 transition-all group flex-shrink-0"
         >
           <span>ENTER ABYSS NOW</span>
           <ChevronRight className="w-4 h-4 text-cyan-300 group-hover:translate-x-1 transition-transform" />
@@ -224,8 +194,8 @@ export const OpeningAnimation: React.FC<OpeningAnimationProps> = ({ onComplete }
       </div>
 
       {/* Footer Tagline */}
-      <p className="absolute bottom-4 font-inter text-[11px] text-slate-400 tracking-[0.15em] uppercase flex items-center gap-2 font-medium">
-        <Activity className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+      <p className="relative mt-8 mb-4 w-full px-4 font-inter text-[11px] text-slate-400 tracking-[0.15em] uppercase flex items-center justify-center text-center gap-2 font-medium flex-shrink-0">
+        <Activity className="w-3.5 h-3.5 text-cyan-400 animate-pulse flex-shrink-0" />
         <span>DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING • CEG</span>
       </p>
     </div>

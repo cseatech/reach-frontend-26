@@ -5,12 +5,14 @@
     --font-outfit: 'Outfit', sans-serif;
     --font-inter: 'Inter', sans-serif;
     --font-jakarta: 'Plus Jakarta Sans', sans-serif;
+    --font-syne: 'Syne', sans-serif;
   }
 }
 
 .font-outfit { font-family: var(--font-outfit); }
 .font-inter { font-family: var(--font-inter); }
 .font-jakarta { font-family: var(--font-jakarta); }
+.font-syne { font-family: var(--font-syne); }
 .font-syncopate { font-family: var(--font-outfit); }
 .font-space { font-family: var(--font-inter); }
 .font-orbitron { font-family: var(--font-outfit); }
