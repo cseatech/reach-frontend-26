@@ -21,14 +21,6 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
           <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
         </div>
 
-        {/* Sub-header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-2 text-center">
-            Supporting Innovation Across the Deep
-          </p>
-          {/* <div className="w-20 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent mx-auto mt-3 rounded-full shadow-[0_0_12px_#00f0ff]" /> */}
-        </div>
-
         <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-10">
           {sponsorsData.map((sp) => (
             <a
@@ -130,11 +122,13 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
 
 
         {/* Bottom Footer */}
-        <footer id="contact" className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-jakarta text-slate-400">
-          <p>© 2026 CSEA-CEG. All Rights Reserved.</p>
+        <footer id="contact" className="relative pt-4 pb-4 flex flex-col sm:flex-row items-center justify-center sm:justify-end gap-4 text-xs font-jakarta text-slate-400">
+          <p className="text-center sm:absolute sm:left-1/2 sm:-translate-x-1/2 whitespace-nowrap">
+            © 2026 CSEA-CEG. All Rights Reserved.
+          </p>
 
           {/* Social SVGs */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 sm:ml-auto">
             {/* Instagram */}
             <a href="https://www.instagram.com/csea_ceg/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors">
               <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current stroke-2">

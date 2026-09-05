@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Code } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import developersData from '../data/developers.json';
 
@@ -134,10 +134,6 @@ export const DevelopersSection: React.FC = () => {
 
       {/* Section Header */}
       <div className="text-center max-w-2xl mx-auto mb-14">
-        <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-2 flex items-center justify-center gap-1.5 font-inter">
-          <Code className="w-3.5 h-3.5" />
-          <span>TECH CREW</span>
-        </p>
         <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
           DEVELOPERS
         </h2>
@@ -172,8 +168,8 @@ export const DevelopersSection: React.FC = () => {
                   }
                 }}
                 className={`absolute w-[290px] sm:w-[340px] aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/30 shadow-[0_15px_40px_rgba(0,10,30,0.7)] flex flex-col items-center text-center cursor-pointer transition-colors duration-300 ${isCenter
-                    ? 'border-cyan-400/60 shadow-[0_0_40px_rgba(0,240,255,0.3)] bg-[#040f22]/90'
-                    : 'hover:border-cyan-500/50 bg-[#030914]/70'
+                  ? 'border-cyan-400/60 shadow-[0_0_40px_rgba(0,240,255,0.3)] bg-[#040f22]/90'
+                  : 'hover:border-cyan-500/50 bg-[#030914]/70'
                   }`}
               >
                 {/* Photo Card */}

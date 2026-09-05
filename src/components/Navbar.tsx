@@ -107,7 +107,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* Desktop Nav Links */}
-          <nav className="hidden lg:flex items-center gap-7 font-inter">
+          <nav className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-7 font-inter">
             {navLinks.map((link) => {
               const active = isLinkActive(link);
               return (

@@ -33,7 +33,8 @@ function Home() {
       if (sectionId) {
         const el = document.getElementById(sectionId);
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth' });
+          const y = el.getBoundingClientRect().top + window.scrollY - 80; // 80px offset for fixed navbar
+          window.scrollTo({ top: y, behavior: 'smooth' });
         } else {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }

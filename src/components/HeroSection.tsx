@@ -8,7 +8,7 @@ interface HeroSectionProps {
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenRegister }) => {
   return (
-    <section id="hero" className="relative min-h-screen pt-32 pb-4 flex flex-col justify-center items-center font-inter overflow-hidden">
+    <section id="hero" className="relative min-h-screen pt-16 pb-4 flex flex-col justify-center items-center font-inter overflow-hidden">
       <div className="max-w-5xl mx-auto px-4 text-center relative z-10 flex flex-col items-center">
         {/* CSEA Logo */}
         <div className="flex items-center justify-center mb-8 filter drop-shadow-[0_0_25px_rgba(0,240,255,0.5)]">
