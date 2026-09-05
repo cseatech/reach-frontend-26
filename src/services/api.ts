@@ -52,16 +52,16 @@ async function apiCall<T = any>(
 // ── AUTH ENDPOINTS ──
 export const authAPI = {
   // User Registration
-  initiateRegistration: async (email: string) =>
+  initiateRegistration: async (registrationData: Record<string, unknown>) =>
     apiCall("/register/initiate", {
       method: "POST",
-      data: { email },
+      data: registrationData,
     }),
 
-  verifyRegistration: async (email: string, otp: string, password: string) =>
+  verifyRegistration: async (email: string, otp: string) =>
     apiCall("/register/verify", {
       method: "POST",
-      data: { email, otp, password },
+      data: { email, otp },
     }),
 
   // User Login

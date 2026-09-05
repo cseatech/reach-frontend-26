@@ -427,13 +427,21 @@ const ProfilePage: React.FC = () => {
                     onChange={(e) => setPasswordForm((prev) => ({ ...prev, confirmPassword: e.target.value }))}
                     required
                   />
+                  {passwordForm.confirmPassword && passwordForm.newPassword !== passwordForm.confirmPassword && (
+                    <span className="live-error-message" style={{ color: "#c0392b", fontSize: "13px", marginTop: "4px" }}>
+                      New password and confirm new password do not match
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="action-buttons">
                 <button
                   className="save-btn"
                   type="submit"
-                  disabled={isChangingPassword || !isPasswordValid}
+                  disabled={isChangingPassword || (passwordForm.confirmPassword==='' || passwordForm.newPassword !== passwordForm.confirmPassword || passwordForm.newPassword==='' ||
+                  passwordForm.oldPassword===''
+
+                  ) || !isPasswordValid }
                 >
                   {isChangingPassword ? "Changing..." : "Change Password"}
                 </button>

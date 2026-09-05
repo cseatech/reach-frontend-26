@@ -7,12 +7,27 @@ import "../styles/login.css";
 const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const auth = useAuth();
-  const [email, setEmail] = useState("");
-  const [cseaCode, setCseaCode] = useState("");
-  const [step, setStep] = useState<"email" | "otp" | "password">("email");
+  const [step, setStep] = useState<"details" | "otp">("details");
   const [otp, setOtp] = useState("");
-  const [password, setPassword] = useState("");
+  const [registrationData, setRegistrationData] = useState({
+    register_number: "",
+    full_name: "",
+    email: "",
+    phone: "",
+    college: "",
+    department: "",
+    year: 1,
+    gender: "Male",
+    password: "",
+  });
   const [confirmPassword, setConfirmPassword] = useState("");
+  const passwordRequirements = [
+    { label: "At least 8 characters", valid: registrationData.password.length >= 8 },
+    { label: "At least one uppercase letter", valid: /[A-Z]/.test(registrationData.password) },
+    { label: "At least one number", valid: /[0-9]/.test(registrationData.password) },
+    { label: "At least one special character", valid: /[^A-Za-z0-9]/.test(registrationData.password) },
+  ];
+  const isPasswordValid = passwordRequirements.every((requirement) => requirement.valid);
 
   // Redirect to home when user is authenticated after registration
   useEffect(() => {
@@ -23,29 +38,47 @@ const RegisterPage: React.FC = () => {
 
   const handleInitiateRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
-    await auth.registerUser(email, cseaCode);
-    if (!auth.error) {
+    if (!isPasswordValid || registrationData.password !== confirmPassword) {
+      auth.setError(
+        registrationData.password !== confirmPassword
+          ? "Passwords do not match"
+          : "Password does not meet all requirements",
+      );
+      return;
+    }
+    try {
+      await auth.registerUser(registrationData);
       setStep("otp");
+    } catch {
+      return;
     }
   };
 
   const handleVerifyRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password !== confirmPassword) {
+    if (registrationData.password !== confirmPassword) {
       auth.setError("Passwords do not match");
       return;
     }
-    await auth.verifyRegisterUser(email, otp, password);
-    // Navigation will be handled by useEffect above if registration succeeds
-    // Fields are cleared via setStep below
-    if (!auth.error) {
-      setEmail("");
-      setCseaCode("");
+    try {
+      await auth.verifyRegisterUser(registrationData.email, otp);
+      setRegistrationData({
+        register_number: "",
+        full_name: "",
+        email: "",
+        phone: "",
+        college: "",
+        department: "",
+        year: 1,
+        gender: "Male",
+        password: "",
+      });
       setOtp("");
-      setPassword("");
       setConfirmPassword("");
-      setStep("email");
-      // Navigation happens automatically via useEffect
+      setStep("details");
+      navigate("/login", { replace: true });
+    } catch {
+      return;
     }
   };
 
@@ -67,35 +100,84 @@ const RegisterPage: React.FC = () => {
           </div>
         )}
 
-        {step === "email" && (
+        {step === "details" && (
           <form onSubmit={handleInitiateRegistration} className="login-form">
             <div className="form-group">
-              <label htmlFor="email">Email:</label>
+              <label htmlFor="register_number">Register Number:</label>
               <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                id="register_number"
+                value={registrationData.register_number}
+                onChange={(e) => setRegistrationData((prev) => ({ ...prev, register_number: e.target.value }))}
                 required
-                placeholder="Enter your email"
+                placeholder="Enter your register number"
               />
             </div>
-
             <div className="form-group">
-              <label htmlFor="csea-code">CSEA Code:</label>
+              <label htmlFor="full_name">Full Name:</label>
               <input
-                id="csea-code"
-                type="text"
-                value={cseaCode}
-                onChange={(e) => setCseaCode(e.target.value)}
+                id="full_name"
+                value={registrationData.full_name}
+                onChange={(e) => setRegistrationData((prev) => ({ ...prev, full_name: e.target.value }))}
                 required
-                placeholder="Enter your CSEA code"
+                placeholder="Enter your full name"
               />
+            </div>
+            <div className="form-group">
+              <label htmlFor="email">Email:</label>
+              <input id="email" type="email" value={registrationData.email} onChange={(e) => setRegistrationData((prev) => ({ ...prev, email: e.target.value }))} required placeholder="Enter your email" />
+            </div>
+            <div className="form-group">
+              <label htmlFor="phone">Phone:</label>
+              <input id="phone" type="tel" value={registrationData.phone} onChange={(e) => setRegistrationData((prev) => ({ ...prev, phone: e.target.value }))} required placeholder="Enter your phone number" />
+            </div>
+            <div className="form-group">
+              <label htmlFor="college">College:</label>
+              <input id="college" value={registrationData.college} onChange={(e) => setRegistrationData((prev) => ({ ...prev, college: e.target.value }))} required placeholder="Enter your college" />
+            </div>
+            <div className="form-group">
+              <label htmlFor="department">Department:</label>
+              <input id="department" value={registrationData.department} onChange={(e) => setRegistrationData((prev) => ({ ...prev, department: e.target.value }))} required placeholder="Enter your department" />
+            </div>
+            <div className="form-group">
+              <label htmlFor="year">Year:</label>
+              <select id="year" value={registrationData.year} onChange={(e) => setRegistrationData((prev) => ({ ...prev, year: Number(e.target.value) }))} required>
+                <option value={1}>1st Year</option>
+                <option value={2}>2nd Year</option>
+                <option value={3}>3rd Year</option>
+                <option value={4}>4th Year</option>
+                <option value={5}>5th Year</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label htmlFor="gender">Gender:</label>
+              <select id="gender" value={registrationData.gender} onChange={(e) => setRegistrationData((prev) => ({ ...prev, gender: e.target.value }))} required>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label htmlFor="password">Password:</label>
+              <PasswordInput id="password" value={registrationData.password} onChange={(e) => setRegistrationData((prev) => ({ ...prev, password: e.target.value }))} required placeholder="Enter your password" />
+            </div>
+            {registrationData.password && (
+              <ul className="password-requirements" aria-label="Password requirements">
+                {passwordRequirements.map((requirement) => <li key={requirement.label} className={requirement.valid ? "valid" : "invalid"}>{requirement.valid ? "✓" : "✕"} {requirement.label}</li>)}
+              </ul>
+            )}
+            <div className="form-group">
+              <label htmlFor="confirm-password">Confirm Password:</label>
+              <PasswordInput id="confirm-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required placeholder="Confirm your password" />
+              {confirmPassword && registrationData.password !== confirmPassword && (
+                <span className="live-error-message" style={{ color: "#c0392b", fontSize: "13px", marginTop: "4px" }}>
+                  New password and confirm new password do not match
+                </span>
+              )}
             </div>
 
             <button
               type="submit"
-              disabled={auth.isLoading}
+              disabled={auth.isLoading || !isPasswordValid || registrationData.password !== confirmPassword}
               className="login-btn"
             >
               {auth.isLoading ? "Registering..." : "Register"}
@@ -106,7 +188,7 @@ const RegisterPage: React.FC = () => {
         {step === "otp" && (
           <form onSubmit={handleVerifyRegistration} className="login-form">
             <div className="form-group">
-              <label htmlFor="otp">OTP:</label>
+              <label htmlFor="otp">OTP sent to {registrationData.email}:</label>
               <input
                 id="otp"
                 type="text"
@@ -114,28 +196,6 @@ const RegisterPage: React.FC = () => {
                 onChange={(e) => setOtp(e.target.value)}
                 required
                 placeholder="Enter OTP sent to your email"
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="password">Password:</label>
-              <PasswordInput
-                id="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                placeholder="Enter your password"
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="confirm-password">Confirm Password:</label>
-              <PasswordInput
-                id="confirm-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                placeholder="Confirm your password"
               />
             </div>
 

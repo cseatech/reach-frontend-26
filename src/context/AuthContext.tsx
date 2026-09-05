@@ -15,7 +15,8 @@ interface AuthContextType {
   isLoading: boolean;
   error: string | null;
   // User auth
-  
+  registerUser: (registrationData: Record<string, unknown>) => Promise<void>;
+  verifyRegisterUser: (email: string, otp: string) => Promise<void>;
   loginUser: (email: string, password: string) => Promise<void>;
   getOTP: (email: string) => Promise<void>;
   verifyOTP: (email: string, otp: string) => Promise<void>;
@@ -51,6 +52,29 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   // User Registration
+  const registerUser = useCallback(async (registrationData: Record<string, unknown>) => {
+    setIsLoading(true);
+    clearError();
+    try {
+      await authAPI.initiateRegistration(registrationData);
+      setIsLoading(false);
+    } catch (err) {
+      handleError(err);
+      throw err;
+    }
+  }, [clearError]);
+
+  const verifyRegisterUser = useCallback(async (email: string, otp: string) => {
+    setIsLoading(true);
+    clearError();
+    try {
+      await authAPI.verifyRegistration(email, otp);
+      setIsLoading(false);
+    } catch (err) {
+      handleError(err);
+      throw err;
+    }
+  }, [clearError]);
 
   // User Login
   const loginUser = useCallback(async (email: string, password: string) => {
@@ -245,6 +269,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     isInitialized,
     isLoading,
     error,
+    registerUser,
+    verifyRegisterUser,
     loginUser,
     getOTP,
     verifyOTP,
