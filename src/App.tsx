@@ -73,10 +73,32 @@ function Home() {
   );
 }
 
-// Wrapper for the individual pages to ensure they have the right background color
-function PageWrapper({ children }: { children: React.ReactNode }) {
+// Wrapper for the individual pages — includes the same OceanCanvas + Navbar as the landing page
+function PageWrapper({ children, currentView, onNavigate }: {
+  children: React.ReactNode;
+  currentView?: string;
+  onNavigate?: (view: AppView, sectionId?: string) => void;
+}) {
+  const navigate = useNavigate();
+  const handleNavigate = onNavigate ?? ((view: AppView) => {
+    if (view === 'events') navigate('/events');
+    else if (view === 'workshops') navigate('/workshops');
+    else if (view === 'auth') navigate('/auth');
+    else navigate('/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
   return (
     <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black">
+      <OceanCanvas />
+      <Navbar
+        onOpenRegister={() => handleNavigate('auth')}
+        onOpenLogin={() => handleNavigate('auth')}
+        currentUser={null}
+        onLogout={() => {}}
+        currentView={(currentView ?? 'home') as AppView}
+        onNavigate={handleNavigate}
+      />
       <main className="relative z-10">
         {children}
       </main>
@@ -87,7 +109,7 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
 function EventsRoute() {
   const navigate = useNavigate();
   return (
-    <PageWrapper>
+    <PageWrapper currentView="events">
       <EventsPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
     </PageWrapper>
   );
@@ -96,7 +118,7 @@ function EventsRoute() {
 function WorkshopsRoute() {
   const navigate = useNavigate();
   return (
-    <PageWrapper>
+    <PageWrapper currentView="workshops">
       <WorkshopsPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
     </PageWrapper>
   );
@@ -105,7 +127,7 @@ function WorkshopsRoute() {
 function AuthRoute() {
   const navigate = useNavigate();
   return (
-    <PageWrapper>
+    <PageWrapper currentView="auth">
       <AuthPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
     </PageWrapper>
   );
