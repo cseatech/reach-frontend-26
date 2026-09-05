@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { Eye } from "lucide-react";
 import "../styles/password-input.css";
 
 interface PasswordInputProps {
@@ -47,7 +48,7 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
         aria-label="Show password for 2 seconds"
         title="Show password for 2 seconds"
       >
-        <span className="password-eye-icon" aria-hidden="true" />
+        <Eye size={18} strokeWidth={2}  />
       </button>
     </div>
   );
