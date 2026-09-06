@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 import { OceanCanvas } from './components/OceanCanvas';
 import { OpeningAnimation } from './components/OpeningAnimation';
 import { Navbar, type AppView } from './components/Navbar';
@@ -16,7 +17,7 @@ function Home() {
     return !sessionStorage.getItem('hasSeenOpening');
   });
   const [currentUser, setCurrentUser] = useState<{ name: string; email: string; passId?: string } | null>(null);
-  
+
   const navigate = useNavigate();
 
   const handleNavigate = (view: AppView, sectionId?: string) => {
@@ -52,7 +53,7 @@ function Home() {
     <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black">
       {showOpening && <OpeningAnimation onComplete={handleOpeningComplete} />}
       <OceanCanvas />
-      
+
       <Navbar
         onOpenRegister={() => handleNavigate('auth')}
         onOpenLogin={() => handleNavigate('auth')}
@@ -87,7 +88,10 @@ function EventsRoute() {
   const navigate = useNavigate();
   return (
     <PageWrapper>
-      <EventsPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
+      <EventsPage
+        onBackToHome={() => { navigate('/'); window.scrollTo(0, 0); }}
+        onOpenAuth={() => { navigate('/auth'); window.scrollTo(0, 0); }}
+      />
     </PageWrapper>
   );
 }
@@ -96,7 +100,7 @@ function WorkshopsRoute() {
   const navigate = useNavigate();
   return (
     <PageWrapper>
-      <WorkshopsPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
+      <WorkshopsPage onBackToHome={() => { navigate('/'); window.scrollTo(0, 0); }} />
     </PageWrapper>
   );
 }
@@ -105,23 +109,24 @@ function AuthRoute() {
   const navigate = useNavigate();
   return (
     <PageWrapper>
-      <AuthPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
+      <AuthPage onBackToHome={() => { navigate('/'); window.scrollTo(0, 0); }} />
     </PageWrapper>
   );
 }
 
 export function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/events" element={<EventsRoute />} />
-        <Route path="/workshops" element={<WorkshopsRoute />} />
-        <Route path="/auth" element={<AuthRoute />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/events" element={<EventsRoute />} />
+          <Route path="/workshops" element={<WorkshopsRoute />} />
+          <Route path="/auth" element={<AuthRoute />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 
 export default App;
-
