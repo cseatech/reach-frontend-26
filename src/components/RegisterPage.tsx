@@ -17,9 +17,17 @@ import {
   Check,
   X,
   Loader2,
+  Clock,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { env } from "../config/env";
 import PasswordInput from "./PasswordInput";
+
+const formatTime = (seconds: number) => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+};
 
 const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
@@ -38,6 +46,7 @@ const RegisterPage: React.FC = () => {
     password: "",
   });
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [timeLeft, setTimeLeft] = useState(env.otpTimerSeconds);
   const passwordRequirements = [
     { label: "At least 8 characters", valid: registrationData.password.length >= 8 },
     { label: "At least one uppercase letter", valid: /[A-Z]/.test(registrationData.password) },
@@ -45,6 +54,29 @@ const RegisterPage: React.FC = () => {
     { label: "At least one special character", valid: /[^A-Za-z0-9]/.test(registrationData.password) },
   ];
   const isPasswordValid = passwordRequirements.every((requirement) => requirement.valid);
+
+  // Countdown timer for OTP step
+  useEffect(() => {
+    if (step !== "otp") {
+      return;
+    }
+
+    setTimeLeft(env.otpTimerSeconds);
+    const interval = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setStep("details");
+          setOtp("");
+          auth.setError("OTP has expired. Please initiate registration again.");
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [step]);
 
   // Redirect to home when user is authenticated after registration
   useEffect(() => {
@@ -163,7 +195,7 @@ const RegisterPage: React.FC = () => {
             )}
           </div>
           <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-1">
-            SYNC &apos;26 REGISTRATION
+            SYNC&apos;26 REGISTRATION
           </p>
           <h1 className="font-outfit text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
             {step === "details" ? "CREATE ACCOUNT" : "VERIFY EMAIL"}
@@ -473,7 +505,20 @@ const RegisterPage: React.FC = () => {
 
         {step === "otp" && (
           <form onSubmit={handleVerifyRegistration} className="space-y-6 max-w-md mx-auto">
-            <div className="space-y-2 text-center">
+            <div className="space-y-3 text-center">
+              <div
+                className={`inline-flex items-center gap-2 text-xs font-mono px-3.5 py-1.5 rounded-full border mb-1 transition-all ${
+                  timeLeft <= 60
+                    ? "bg-red-950/60 border-red-500/40 text-red-400 animate-pulse"
+                    : "bg-cyan-950/60 border-cyan-500/30 text-cyan-400"
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>
+                  OTP expires in <strong className="text-white">{formatTime(timeLeft)}</strong>
+                </span>
+              </div>
+
               <label
                 htmlFor="otp"
                 className="text-xs font-mono font-medium uppercase tracking-wider text-cyan-300/80 block"

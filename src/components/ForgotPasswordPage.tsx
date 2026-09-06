@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -11,9 +11,17 @@ import {
   Check,
   X,
   Loader2,
+  Clock,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { env } from "../config/env";
 import PasswordInput from "./PasswordInput";
+
+const formatTime = (seconds: number) => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+};
 
 const ForgotPasswordPage: React.FC = () => {
   const navigate = useNavigate();
@@ -22,6 +30,7 @@ const ForgotPasswordPage: React.FC = () => {
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [step, setStep] = useState<"email" | "otp" | "password">("email");
+  const [timeLeft, setTimeLeft] = useState(env.otpTimerSeconds);
   const passwordRequirements = [
     { label: "At least 8 characters", valid: newPassword.length >= 8 },
     { label: "At least one uppercase letter", valid: /[A-Z]/.test(newPassword) },
@@ -29,6 +38,29 @@ const ForgotPasswordPage: React.FC = () => {
     { label: "At least one special character", valid: /[^A-Za-z0-9]/.test(newPassword) },
   ];
   const isPasswordValid = passwordRequirements.every((requirement) => requirement.valid);
+
+  // Countdown timer for OTP step
+  useEffect(() => {
+    if (step !== "otp") {
+      return;
+    }
+
+    setTimeLeft(env.otpTimerSeconds);
+    const interval = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setStep("email");
+          setOtp("");
+          auth.setError("OTP has expired. Please request a new verification OTP.");
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [step]);
 
   const handleGetOTP = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,7 +169,7 @@ const ForgotPasswordPage: React.FC = () => {
               ? "Enter your registered email address to receive a verification OTP."
               : step === "otp"
               ? `Enter the OTP sent to ${email}`
-              : "Set a strong, new password for your Sync '26 account."}
+              : "Set a strong, new password for your SYNC'26 account."}
           </p>
         </div>
 
@@ -199,7 +231,20 @@ const ForgotPasswordPage: React.FC = () => {
 
         {step === "otp" && (
           <form onSubmit={handleVerifyOTP} className="space-y-6">
-            <div className="space-y-2 text-center">
+            <div className="space-y-3 text-center">
+              <div
+                className={`inline-flex items-center gap-2 text-xs font-mono px-3.5 py-1.5 rounded-full border mb-1 transition-all ${
+                  timeLeft <= 60
+                    ? "bg-red-950/60 border-red-500/40 text-red-400 animate-pulse"
+                    : "bg-cyan-950/60 border-cyan-500/30 text-cyan-400"
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>
+                  OTP expires in <strong className="text-white">{formatTime(timeLeft)}</strong>
+                </span>
+              </div>
+
               <label
                 htmlFor="otp"
                 className="text-xs font-mono font-medium uppercase tracking-wider text-cyan-300/80 block"

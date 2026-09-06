@@ -83,7 +83,7 @@ export interface DepthZoneItem {
 }
 
 export const SYNC_DATA = {
-  title: "SYNC '26",
+  title: "SYNC'26",
   tagline: "Harmonizing Innovation Across the Digital Deep",
   department: "Department of Computer Science & Engineering",
   institution: "College of Engineering Guindy (CEG), Anna University",
