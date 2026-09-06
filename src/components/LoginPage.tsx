@@ -163,7 +163,6 @@ const LoginPage: React.FC = () => {
               >
                 <Lock className="w-3.5 h-3.5 text-cyan-400" /> Password
               </label>
-              
             </div>
             <PasswordInput
               id="password"
