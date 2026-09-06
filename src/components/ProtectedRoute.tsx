@@ -14,7 +14,7 @@ const ProtectedRoute: FC<ProtectedRouteProps> = ({ children }) => {
   }
 
   if (!auth.isAuthenticated || !auth.user) {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/" replace />
   }
 
   return <>{children}</>
