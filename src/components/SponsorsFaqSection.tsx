@@ -5,7 +5,7 @@ import contactsData from '../data/contacts.json';
 import { DevelopersSection } from './DevelopersSection';
 
 interface SponsorsFaqSectionProps {
-  onOpenRegister: () => void;
+  onOpenRegister?: () => void;
 }
 
 export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRegister }) => {
@@ -69,13 +69,15 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
             <p className="text-slate-300 text-sm font-light mb-8">
               Join us at SYNC and make waves together.
             </p>
-            <button
-              onClick={onOpenRegister}
-              className="btn-pill-glow px-8 py-3.5 rounded-full font-jakarta font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer flex-shrink-0"
-            >
-              <span>REGISTER NOW</span>
-              <ArrowRight className="w-4 h-4 text-cyan-300" />
-            </button>
+            {onOpenRegister && (
+              <button
+                onClick={onOpenRegister}
+                className="btn-pill-glow px-8 py-3.5 rounded-full font-jakarta font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer flex-shrink-0"
+              >
+                <span>REGISTER NOW</span>
+                <ArrowRight className="w-4 h-4 text-cyan-300" />
+              </button>
+            )}
           </div>
         </div>
       </div>

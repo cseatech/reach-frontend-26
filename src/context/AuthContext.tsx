@@ -182,10 +182,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     clearError();
     try {
       const response = await authAPI.updateProfile(data);
-      setUser(response.user || null);
+      const updatedData =
+        response.user ||
+        response.data?.user ||
+        response.data?.profile ||
+        response.data ||
+        data;
+      setUser((prevUser) => (prevUser ? { ...prevUser, ...updatedData } : updatedData));
       setIsLoading(false);
     } catch (err) {
       handleError(err);
+      throw err;
     }
   }, [clearError]);
 
