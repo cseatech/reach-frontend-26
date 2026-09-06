@@ -15,7 +15,7 @@ const PublicRoute: FC<PublicRouteProps> = ({ children }) => {
 
   // If user is already authenticated, redirect to home
   if (auth.isAuthenticated && auth.user) {
-    return <Navigate to="/home" replace />
+    return <Navigate to="/" replace />
   }
 
   return <>{children}</>
