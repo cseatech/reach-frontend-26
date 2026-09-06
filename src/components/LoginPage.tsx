@@ -94,7 +94,7 @@ const LoginPage: React.FC = () => {
         <div className="text-center mb-8">
           
           <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-1">
-            SYNC &apos;26
+            SYNC&apos;26
           </p>
           <h1 className="font-outfit text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
             {isAdminMode ? "ADMIN LOGIN" : "USER LOGIN"}

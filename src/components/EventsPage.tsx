@@ -26,7 +26,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ onBackToHome }) => {
         </div>
 
         <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-2">
-          SYNC &apos;26
+          SYNC&apos;26
         </p>
 
         <h1 className="font-outfit text-4xl sm:text-6xl font-black text-white tracking-tight uppercase mb-4">

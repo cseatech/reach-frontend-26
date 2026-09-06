@@ -195,7 +195,7 @@ const RegisterPage: React.FC = () => {
             )}
           </div>
           <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-1">
-            SYNC &apos;26 REGISTRATION
+            SYNC&apos;26 REGISTRATION
           </p>
           <h1 className="font-outfit text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
             {step === "details" ? "CREATE ACCOUNT" : "VERIFY EMAIL"}
