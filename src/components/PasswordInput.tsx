@@ -1,6 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Eye } from "lucide-react";
-import "../styles/password-input.css";
+import { Eye, EyeOff } from "lucide-react";
 
 interface PasswordInputProps {
   id: string;
@@ -8,6 +7,7 @@ interface PasswordInputProps {
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   placeholder?: string;
   required?: boolean;
+  className?: string;
 }
 
 const PasswordInput: React.FC<PasswordInputProps> = ({
@@ -16,23 +16,26 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
   onChange,
   placeholder,
   required = false,
+  className = "",
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const visibilityTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showPassword = () => {
-    if (visibilityTimer.current) {
-      clearTimeout(visibilityTimer.current);
-    }
-
-    setIsVisible(true);
-    visibilityTimer.current = setTimeout(() => {
+  const togglePassword = () => {
+    if (isVisible) {
+      if (visibilityTimer.current) clearTimeout(visibilityTimer.current);
       setIsVisible(false);
-    }, 2000);
+    } else {
+      setIsVisible(true);
+      if (visibilityTimer.current) clearTimeout(visibilityTimer.current);
+      visibilityTimer.current = setTimeout(() => {
+        setIsVisible(false);
+      }, 2500);
+    }
   };
 
   return (
-    <div className="password-input-wrapper">
+    <div className="relative w-full flex items-center">
       <input
         id={id}
         type={isVisible ? "text" : "password"}
@@ -40,15 +43,19 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
         onChange={onChange}
         placeholder={placeholder}
         required={required}
+        className={
+          className ||
+          "w-full bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 pr-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-inter shadow-inner"
+        }
       />
       <button
         type="button"
-        className="password-visibility-btn"
-        onClick={showPassword}
-        aria-label="Show password for 2 seconds"
-        title="Show password for 2 seconds"
+        className="absolute right-3 p-1.5 text-slate-400 hover:text-cyan-400 transition-colors cursor-pointer"
+        onClick={togglePassword}
+        aria-label={isVisible ? "Hide password" : "Show password"}
+        title={isVisible ? "Hide password" : "Show password"}
       >
-        <Eye size={18} strokeWidth={2}  />
+        {isVisible ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>
     </div>
   );

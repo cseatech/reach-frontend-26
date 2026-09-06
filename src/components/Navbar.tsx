@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, LogIn, User, LogOut } from 'lucide-react';
 import { CseaCloudLogo } from './Logos';
-
+import {useNavigate} from 'react-router-dom';
 export type AppView = 'home' | 'events' | 'workshops' | 'auth';
 
 interface NavbarProps {
@@ -19,6 +19,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentView,
   onNavigate,
 }) => {
+  const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
@@ -162,24 +163,31 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           {/* Action Controls (Desktop) */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2.5">
             {currentUser ? (
-              <div className="flex items-center gap-2 bg-cyan-950/80 px-3.5 py-1.5 rounded-full border border-cyan-400/50 text-cyan-300 font-inter text-xs">
-                <User className="w-4 h-4 text-cyan-400" />
-                <span className="font-semibold">{currentUser.name}</span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => navigate('/profile')}
+                  className="flex items-center gap-2 bg-cyan-950/70 hover:bg-cyan-900/60 px-3.5 py-1.5 rounded-full border border-cyan-400/40 hover:border-cyan-400 text-cyan-300 hover:text-white font-inter text-xs font-semibold tracking-wide transition-all shadow-[0_0_12px_rgba(0,240,255,0.15)] cursor-pointer"
+                  title="View Profile"
+                >
+                  <User className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="max-w-[130px] truncate">{currentUser.name}</span>
+                </button>
                 {onLogout && (
                   <button
                     onClick={onLogout}
-                    className="ml-1 text-slate-400 hover:text-cyan-300 cursor-pointer p-0.5"
+                    className="px-3 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-1.5 cursor-pointer bg-red-950/50 hover:bg-red-900/60 border border-red-500/40 hover:border-red-400 text-red-300 hover:text-white transition-all shadow-[0_0_12px_rgba(239,68,68,0.2)]"
                     title="Logout"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
+                    <LogOut className="w-3.5 h-3.5 text-red-400" />
+                    <span>LOGOUT</span>
                   </button>
                 )}
               </div>
             ) : (
               <button
-                onClick={() => onNavigate('auth')}
+                onClick={() => navigate('/login')}
                 className="btn-pill-outline px-5 py-2.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer"
               >
                 <LogIn className="w-4 h-4 text-cyan-400" />
@@ -187,13 +195,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
-            <button
-              onClick={() => onNavigate('auth')}
-              className="btn-pill-glow px-6 py-2.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer shadow-[0_0_20px_rgba(0,240,255,0.3)] hover:scale-105 transition-all"
-            >
-              <span>REGISTER NOW</span>
-              <ArrowRight className="w-4 h-4 text-cyan-300" />
-            </button>
+            {!currentUser && (
+              <button
+                onClick={() => navigate('/register')}
+                className="btn-pill-glow px-6 py-2.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer shadow-[0_0_20px_rgba(0,240,255,0.3)] hover:scale-105 transition-all"
+              >
+                <span>REGISTER NOW</span>
+                <ArrowRight className="w-4 h-4 text-cyan-300" />
+              </button>
+            )}
           </div>
 
           {/* Animated Hamburger Button */}
@@ -249,7 +259,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Radial glow at center */}
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,240,255,0.07)_0%,_transparent_65%)] pointer-events-none" />
-
           {/* Nav Links – vertically centered */}
           <div className="flex flex-col items-center justify-center flex-1 gap-0 px-8 pt-20">
             {navLinks.map((link, i) => {
@@ -305,37 +314,72 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="w-full h-px mb-2" style={{ background: 'linear-gradient(to right, transparent, rgba(0,240,255,0.35), transparent)' }} />
 
             {currentUser ? (
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-cyan-950/50 border border-cyan-400/25 text-cyan-300 text-sm">
-                <span className="font-bold flex items-center gap-2">
-                  <User className="w-4 h-4 text-cyan-400" />
-                  {currentUser.name}
-                </span>
+              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-cyan-950/50 border border-cyan-400/30 text-cyan-300 text-sm">
+                <button
+                  type="button"
+                  className="font-bold flex items-center gap-2.5 text-left cursor-pointer hover:text-white transition-colors bg-transparent border-none p-0"
+                  onClick={() => {
+                    setMobileMenuVisible(false);
+                    setTimeout(() => setMobileMenuOpen(false), 400);
+                    navigate('/profile');
+                  }}
+                >
+                  <div className="w-8 h-8 rounded-full bg-cyan-950 border border-cyan-400/40 flex items-center justify-center shrink-0">
+                    <User className="w-4 h-4 text-cyan-400" />
+                  </div>
+                  <div>
+                    <p className="text-white text-xs font-bold leading-tight truncate max-w-[150px]">
+                      {currentUser.name}
+                    </p>
+                    <p className="text-[10px] text-cyan-400 font-mono tracking-wider">
+                      VIEW PROFILE
+                    </p>
+                  </div>
+                </button>
+
                 {onLogout && (
                   <button
-                    onClick={() => { onLogout(); setMobileMenuOpen(false); }}
-                    className="text-xs text-cyan-400 font-bold uppercase tracking-wider hover:text-white transition-colors"
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuVisible(false);
+                      setTimeout(() => setMobileMenuOpen(false), 400);
+                      onLogout();
+                    }}
+                    className="px-3 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-1.5 cursor-pointer bg-red-950/50 hover:bg-red-900/60 border border-red-500/40 text-red-300 hover:text-white transition-all shadow-[0_0_10px_rgba(239,68,68,0.2)]"
+                    title="Logout"
                   >
-                    LOGOUT
+                    <LogOut className="w-3.5 h-3.5 text-red-400" />
+                    <span>LOGOUT</span>
                   </button>
                 )}
               </div>
             ) : (
               <button
-                onClick={() => { setMobileMenuOpen(false); onNavigate('auth'); }}
-                className="w-full py-3.5 rounded-full btn-pill-outline font-outfit font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2"
+                onClick={() => {
+                  setMobileMenuVisible(false);
+                  setTimeout(() => setMobileMenuOpen(false), 400);
+                  navigate('/login');
+                }}
+                className="w-full py-3.5 rounded-full btn-pill-outline font-outfit font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2 cursor-pointer"
               >
                 <LogIn className="w-4 h-4 text-cyan-400" />
                 <span>LOGIN</span>
               </button>
             )}
 
-            <button
-              onClick={() => { setMobileMenuOpen(false); onNavigate('auth'); }}
-              className="w-full py-3.5 rounded-full btn-pill-glow font-outfit font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(0,240,255,0.25)]"
-            >
-              <span>REGISTER NOW</span>
-              <ArrowRight className="w-4 h-4 text-cyan-300" />
-            </button>
+            {!currentUser && (
+              <button
+                onClick={() => {
+                  setMobileMenuVisible(false);
+                  setTimeout(() => setMobileMenuOpen(false), 400);
+                  navigate('/register');
+                }}
+                className="w-full py-3.5 rounded-full btn-pill-glow font-outfit font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(0,240,255,0.25)] cursor-pointer"
+              >
+                <span>REGISTER NOW</span>
+                <ArrowRight className="w-4 h-4 text-cyan-300" />
+              </button>
+            )}
           </div>
         </div>
       )}

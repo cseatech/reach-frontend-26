@@ -3,7 +3,7 @@ import { ArrowRight, ChevronDown } from 'lucide-react';
 import { CseaCloudLogo } from './Logos';
 
 interface HeroSectionProps {
-  onOpenRegister: () => void;
+  onOpenRegister?: () => void;
   onExploreMore?: () => void;
 }
 
@@ -46,13 +46,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenRegister, onExpl
 
         {/* Action Buttons */}
         <div className="flex flex-col items-center gap-4 mt-4">
-          <button
-            onClick={onOpenRegister}
-            className="btn-pill-glow px-9 py-3.5 rounded-full font-outfit font-bold text-xs sm:text-sm tracking-[0.18em] uppercase flex items-center gap-3 cursor-pointer shadow-[0_0_35px_rgba(0,240,255,0.5)] hover:scale-105 transition-transform"
-          >
-            <span>REGISTER NOW</span>
-            <ArrowRight className="w-4 h-4 text-cyan-300" />
-          </button>
+          {onOpenRegister && (
+            <button
+              onClick={onOpenRegister}
+              className="btn-pill-glow px-9 py-3.5 rounded-full font-outfit font-bold text-xs sm:text-sm tracking-[0.18em] uppercase flex items-center gap-3 cursor-pointer shadow-[0_0_35px_rgba(0,240,255,0.5)] hover:scale-105 transition-transform"
+            >
+              <span>REGISTER NOW</span>
+              <ArrowRight className="w-4 h-4 text-cyan-300" />
+            </button>
+          )}
 
           <a
             href="#about"

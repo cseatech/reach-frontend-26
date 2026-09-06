@@ -552,17 +552,23 @@ export const AuthProvider: React.FC<{
 
       try {
         const response =
-          await authAPI.getProfile(
-            ceaCode
+          await authAPI.getProfile(ceaCode);
+
+        const profile =
+          response.user ||
+          response.data?.user ||
+          response.data?.profile ||
+          response.data;
+
+        if (!profile) {
+          throw new Error(
+            "Profile data was not returned"
           );
+        }
 
         setIsLoading(false);
 
-        return (
-          response.user ||
-          response.data ||
-          response.data?.user
-        );
+        return profile;
       } catch (err) {
         handleError(err);
         throw err;
@@ -584,26 +590,37 @@ export const AuthProvider: React.FC<{
 
       try {
         const response =
-          await authAPI.updateProfile(
-            data
-          );
+          await authAPI.updateProfile(data);
 
-        const updatedUser =
+        const updatedData =
           response.user ||
           response.data?.user ||
+          response.data?.profile ||
           response.data ||
-          null;
+          data;
 
-        if (updatedUser) {
-          setUser(updatedUser);
+        setUser((prevUser) =>
+          prevUser
+            ? {
+                ...prevUser,
+                ...updatedData,
+              }
+            : updatedData
+        );
 
+        if (updatedData.role) {
           const normalizedRole =
             normalizeRole(
-              updatedUser.role,
-              updatedUser.privileged
+              updatedData.role,
+              updatedData.privileged
             );
 
           setRoleState(normalizedRole);
+
+          localStorage.setItem(
+            "sync_user_role",
+            normalizedRole
+          );
         }
 
         setIsLoading(false);
@@ -615,7 +632,7 @@ export const AuthProvider: React.FC<{
     [clearError, handleError]
   );
 
-  /* =======================================================
+    /* =======================================================
      ADMIN LOGIN
      ======================================================= */
 
@@ -628,11 +645,10 @@ export const AuthProvider: React.FC<{
       clearError();
 
       try {
-        const response =
-          await adminAPI.login(
-            email,
-            password
-          );
+        const response = await adminAPI.login(
+          email,
+          password
+        );
 
         const userData =
           response.user ||
@@ -648,11 +664,10 @@ export const AuthProvider: React.FC<{
 
         setUser(userData);
 
-        const normalizedRole =
-          normalizeRole(
-            userData.role || "admin",
-            userData.privileged
-          );
+        const normalizedRole = normalizeRole(
+          userData.role || "admin",
+          userData.privileged
+        );
 
         setRoleState(normalizedRole);
 
