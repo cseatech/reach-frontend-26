@@ -54,21 +54,21 @@ const ProfilePage: React.FC = () => {
 
   // Editable fields
   const [formData, setFormData] = useState({
-    full_name: "",
-    phone: "",
-    college: "",
-    department: "",
-    year: 1,
-    gender: "Male",
+    full_name: auth?.user?.full_name || "",
+    phone: auth?.user?.phone || "",
+    college: auth?.user?.college || "",
+    department: auth?.user?.department || "",
+    year: auth?.user?.year || 1,
+    gender: auth?.user?.gender || "Male",
   });
 
   // Read-only fields
   const [readOnlyData] = useState({
-    csea_code: "",
-    register_number: "",
-    email: "",
+    csea_code: auth?.user?.csea_code || "",
+    register_number: auth?.user?.register_number || "",
+    email: auth?.user?.email || "",
   });
-
+  console.log(auth.user);
   useEffect(() => {
     if (auth.user) {
       setFormData({
@@ -87,7 +87,10 @@ const ProfilePage: React.FC = () => {
         email: auth.user.email || "",
       });
     }
-  }, [auth.user]);
+  }, [auth,auth.user,auth.isLoading]);
+  
+
+    
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -148,18 +151,10 @@ const ProfilePage: React.FC = () => {
 
     setIsChangingPassword(true);
     try {
-      if (auth.user?.role === "admin" || auth.user?.role === "superadmin") {
-        await auth.changePasswordAdmin(
-          passwordForm.oldPassword,
-          passwordForm.newPassword,
-        );
-      } else {
         await auth.changePasswordUser(
           passwordForm.oldPassword,
           passwordForm.newPassword,
         );
-      }
-
       setPasswordForm({ oldPassword: "", newPassword: "", confirmPassword: "" });
       setShowPasswordForm(false);
       setPasswordMessage({ type: "success", text: "Password changed successfully" });
@@ -558,7 +553,9 @@ const ProfilePage: React.FC = () => {
         )}
 
         {/* Section 3: Security & Password Change */}
-        <div className="space-y-4 pt-2">
+        {
+          !isAdmin && (
+            <div className="space-y-4 pt-2">
           <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
             <div className="flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-cyan-400" />
@@ -734,6 +731,8 @@ const ProfilePage: React.FC = () => {
             </form>
           )}
         </div>
+          )
+        }
       </div>
     </div>
   );

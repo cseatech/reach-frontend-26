@@ -182,43 +182,14 @@ interface AuthContextType {
   ) => Promise<void>;
 
   getOTP: (email: string) => Promise<void>;
-
-  verifyOTP: (
-    email: string,
-    otp: string
-  ) => Promise<void>;
-
-  resetPassword: (
-    newPassword: string
-  ) => Promise<void>;
-
-  changePasswordUser: (
-    oldPassword: string,
-    newPassword: string
-  ) => Promise<void>;
-
-  getProfile: (
-    ceaCode: string
-  ) => Promise<User>;
-
-  updateProfile: (
-    data: Record<string, any>
-  ) => Promise<void>;
-
-  /* ---------- Admin authentication ---------- */
-
-  loginAdmin: (
-    email: string,
-    password: string
-  ) => Promise<void>;
-
-  changePasswordAdmin: (
-    oldPassword: string,
-    newPassword: string
-  ) => Promise<void>;
-
-  /* ---------- Common ---------- */
-
+  verifyOTP: (email: string, otp: string) => Promise<void>;
+  resetPassword: (newPassword: string) => Promise<void>;
+  changePasswordUser: (oldPassword: string, newPassword: string) => Promise<void>;
+  getProfile: (ceaCode: string) => Promise<User>;
+  updateProfile: (data: Record<string, any>) => Promise<void>;
+  // Admin auth
+  loginAdmin: (email: string, password: string) => Promise<void>;
+  // Common
   logout: () => void;
   fetchCurrentUser: () => Promise<void>;
   clearError: () => void;
@@ -689,28 +660,6 @@ export const AuthProvider: React.FC<{
      CHANGE ADMIN PASSWORD
      ======================================================= */
 
-  const changePasswordAdmin = useCallback(
-    async (
-      oldPassword: string,
-      newPassword: string
-    ) => {
-      setIsLoading(true);
-      clearError();
-
-      try {
-        await adminAPI.changePassword(
-          oldPassword,
-          newPassword
-        );
-
-        setIsLoading(false);
-      } catch (err) {
-        handleError(err);
-        throw err;
-      }
-    },
-    [clearError, handleError]
-  );
 
   /* =======================================================
      FETCH CURRENT USER
@@ -957,9 +906,6 @@ export const AuthProvider: React.FC<{
 
     /* Admin authentication */
     loginAdmin,
-    changePasswordAdmin,
-
-    /* Common */
     logout,
     fetchCurrentUser,
     clearError,

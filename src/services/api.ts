@@ -134,13 +134,6 @@ export const adminAPI = {
       method: "POST",
     }),
 
-  // Admin Password Change
-  changePassword: async (oldPassword: string, newPassword: string) =>
-    apiCall("/admin/changePassword", {
-      method: "POST",
-      data: { oldPassword, newPassword },
-    }),
-
   // Get Current Admin
   getCurrentAdmin: async () =>
     apiCall("/admin/me", {
