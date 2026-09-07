@@ -26,7 +26,6 @@ interface AuthContextType {
   updateProfile: (data: Record<string, any>) => Promise<void>;
   // Admin auth
   loginAdmin: (email: string, password: string) => Promise<void>;
-  changePasswordAdmin: (oldPassword: string, newPassword: string) => Promise<void>;
   // Common
   logout: () => void;
   fetchCurrentUser: () => Promise<void>;
