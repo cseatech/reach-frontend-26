@@ -16,18 +16,18 @@ import {
     fetchEventAdmins,
     assignEventAdmin,
     removeEventAdmin,
-    ALL_SYSTEM_ADMINS,
+    fetchAllSystemAdmins,
 } from '../../api/eventsApi';
 import type {
     EventItem,
     AdminUser,
 } from '../../api/eventsApi';
 import { AdminEventView } from './AdminEventView';
-import { useAuth } from '../../context/AuthContext';
+
 
 export const SuperAdminEventView: React.FC = () => {
-    const { user } = useAuth();
     const [events, setEvents] = useState<EventItem[]>([]);
+    const [allSystemAdmins, setAllSystemAdmins] = useState<AdminUser[]>([]);
     const [loadingEvents, setLoadingEvents] = useState<boolean>(true);
     const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
@@ -45,7 +45,17 @@ export const SuperAdminEventView: React.FC = () => {
 
     useEffect(() => {
         loadAllEvents();
+        loadSystemAdmins();
     }, []);
+
+    const loadSystemAdmins = async () => {
+        try {
+            const adminsList = await fetchAllSystemAdmins();
+            setAllSystemAdmins(adminsList);
+        } catch (err) {
+            console.error('Error fetching system admins:', err);
+        }
+    };
 
     const loadAllEvents = async () => {
         setLoadingEvents(true);
@@ -67,7 +77,7 @@ export const SuperAdminEventView: React.FC = () => {
         setAdminsLoading(true);
         setSuperMessage(null);
         try {
-            const res = await fetchEventAdmins(event.event_id, user?.token);
+            const res = await fetchEventAdmins(event.event_id);
             setAssignedAdmins(res.admins || []);
         } catch (err) {
             console.error(err);
@@ -81,7 +91,7 @@ export const SuperAdminEventView: React.FC = () => {
         if (!selectedEvent) return;
         setSuperMessage(null);
         try {
-            const res = await assignEventAdmin(selectedEvent.event_id, adminId, user?.token);
+            const res = await assignEventAdmin(selectedEvent.event_id, adminId);
             if (res.success) {
                 setSuperMessage({ type: 'success', text: res.message || 'Admin assigned successfully.' });
                 handleSelectEvent(selectedEvent);
@@ -100,7 +110,7 @@ export const SuperAdminEventView: React.FC = () => {
 
         setSuperMessage(null);
         try {
-            const res = await removeEventAdmin(selectedEvent.event_id, adminId, user?.token);
+            const res = await removeEventAdmin(selectedEvent.event_id, adminId);
             if (res.success) {
                 setSuperMessage({ type: 'success', text: res.message || 'Admin access revoked.' });
                 handleSelectEvent(selectedEvent);
@@ -148,7 +158,7 @@ export const SuperAdminEventView: React.FC = () => {
 
     const filteredAssignedAdmins = getFilteredAdmins(assignedAdmins);
     const assignedAdminIds = assignedAdmins.map((a) => a.admin_id);
-    const unassignedAdmins = ALL_SYSTEM_ADMINS.filter((a) => !assignedAdminIds.includes(a.admin_id));
+    const unassignedAdmins = allSystemAdmins.filter((a) => !assignedAdminIds.includes(a.admin_id));
     const filteredUnassignedAdmins = getFilteredAdmins(unassignedAdmins);
 
     const clearAdminSearches = () => {
@@ -178,8 +188,8 @@ export const SuperAdminEventView: React.FC = () => {
                         <button
                             onClick={() => setSuperMode('admin-assignment')}
                             className={`px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-assignment'
-                                    ? 'bg-purple-500 text-black shadow-[0_0_15px_rgba(168,85,247,0.4)]'
-                                    : 'text-slate-300 hover:text-white'
+                                ? 'bg-purple-500 text-black shadow-[0_0_15px_rgba(168,85,247,0.4)]'
+                                : 'text-slate-300 hover:text-white'
                                 }`}
                         >
                             ADMIN ASSIGNMENT
@@ -187,8 +197,8 @@ export const SuperAdminEventView: React.FC = () => {
                         <button
                             onClick={() => setSuperMode('admin-features')}
                             className={`px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-features'
-                                    ? 'bg-purple-500 text-black shadow-[0_0_15px_rgba(168,85,247,0.4)]'
-                                    : 'text-slate-300 hover:text-white'
+                                ? 'bg-purple-500 text-black shadow-[0_0_15px_rgba(168,85,247,0.4)]'
+                                : 'text-slate-300 hover:text-white'
                                 }`}
                         >
                             ADMIN PARTICIPANTS VIEW
@@ -205,8 +215,8 @@ export const SuperAdminEventView: React.FC = () => {
                     {superMessage && (
                         <div
                             className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] ${superMessage.type === 'success'
-                                    ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
-                                    : 'bg-rose-950/80 border-rose-400 text-rose-200'
+                                ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
+                                : 'bg-rose-950/80 border-rose-400 text-rose-200'
                                 }`}
                         >
                             <div className="flex items-center gap-2">
@@ -243,8 +253,8 @@ export const SuperAdminEventView: React.FC = () => {
                                                 key={ev.event_id}
                                                 onClick={() => handleSelectEvent(ev)}
                                                 className={`p-4 rounded-2xl border transition-all cursor-pointer ${isSelected
-                                                        ? 'bg-purple-950/90 border-purple-400 shadow-[0_0_25px_rgba(168,85,247,0.3)]'
-                                                        : 'aquatic-card border-purple-500/20 hover:border-purple-400/50'
+                                                    ? 'bg-purple-950/90 border-purple-400 shadow-[0_0_25px_rgba(168,85,247,0.3)]'
+                                                    : 'aquatic-card border-purple-500/20 hover:border-purple-400/50'
                                                     }`}
                                             >
                                                 <div className="flex items-center justify-between mb-1">

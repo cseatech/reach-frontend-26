@@ -59,8 +59,12 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
         setSelectedEventId(eventId);
         setDetailLoading(true);
         try {
+            console.log("in open handler", eventId);
+
             const data = await fetchEventDetails(eventId);
+            console.log(data);
             setEventDetail(data);
+
         } catch (err: any) {
             console.error(err);
         } finally {
@@ -380,7 +384,11 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
                                     </div>
                                     <div className="col-span-2 sm:col-span-1">
                                         <span className="text-slate-400 text-[10px] block">CONTACT</span>
-                                        <span className="text-cyan-300 text-xs truncate block">{eventDetail.contact || 'CSEA Team'}</span>
+                                        {
+                                            Object.keys(eventDetail.contact).map((key, _) =>
+                                                <span className="text-cyan-300 text-xs truncate block">{key} : {eventDetail.contact[key]}</span>
+                                            )
+                                        }
                                     </div>
                                 </div>
 
