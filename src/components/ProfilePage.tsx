@@ -220,7 +220,7 @@ const ProfilePage: React.FC = () => {
                 </span>
               </div>
               <h1 className="font-outfit text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">
-                {formData.full_name || auth.user.email}
+                {auth.user.name || formData.full_name}
               </h1>
               <p className="text-slate-400 text-xs sm:text-sm font-light">
                 {auth.user.email}

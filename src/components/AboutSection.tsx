@@ -15,11 +15,44 @@ export const AboutSection: React.FC<AboutSectionProps> = () => {
         <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
       </div>
 
-      {/* About CSEA & About SYNC */}
+      {/* About SYNC & About CSEA */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-stretch mb-20">
-        {/* Left Side: About CSEA */}
+
+        {/* Left Side: About SYNC */}
+        <div className="lg:col-span-7">
+          <div className="relative h-full p-8 rounded-3xl aquatic-card border border-cyan-500/25 flex flex-col justify-center overflow-hidden">
+
+            {/* Decorative underwater background */}
+            <div className="absolute right-0 bottom-0 opacity-15 pointer-events-none translate-x-6 translate-y-6">
+              <img
+                src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=500&q=80"
+                alt=""
+                className="w-48 h-48 object-cover rounded-full filter contrast-200"
+              />
+            </div>
+
+            <p className="text-base sm:text-lg font-bold tracking-widest text-cyan-400 uppercase mb-6 text-center relative z-10">
+              ABOUT SYNC
+            </p>
+
+            <div className="relative z-10">
+              {SYNC_DATA.aboutSYNC.split('\n\n').map((para, idx) => (
+                <p
+                  key={idx}
+                  className="text-slate-300 text-sm sm:text-base leading-relaxed mb-4 font-light last:mb-0 text-justify"
+                >
+                  {para}
+                </p>
+              ))}
+            </div>
+
+          </div>
+        </div>
+
+        {/* Right Side: About CSEA */}
         <div className="lg:col-span-5 relative">
           <div className="relative h-full p-8 rounded-3xl aquatic-card border border-cyan-500/20 overflow-hidden flex flex-col justify-center">
+
             <div className="absolute right-0 bottom-0 opacity-15 pointer-events-none translate-x-6 translate-y-6">
               <img
                 src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=500&q=80"
@@ -39,19 +72,6 @@ export const AboutSection: React.FC<AboutSectionProps> = () => {
           </div>
         </div>
 
-        {/* Right Side: About SYNC */}
-        <div className="lg:col-span-7">
-          <div className="h-full p-8 rounded-3xl aquatic-card border border-cyan-500/25 flex flex-col justify-center">
-            <p className="text-base sm:text-lg font-bold tracking-widest text-cyan-400 uppercase mb-6 text-center">
-              ABOUT SYNC
-            </p>
-            {SYNC_DATA.aboutSYNC.split('\n\n').map((para, idx) => (
-              <p key={idx} className="text-slate-300 text-sm sm:text-base leading-relaxed mb-4 font-light last:mb-0 text-justify">
-                {para}
-              </p>
-            ))}
-          </div>
-        </div>
       </div>
 
       {/* Waveform Audio Line & Pulse Sonar Indicator */}
