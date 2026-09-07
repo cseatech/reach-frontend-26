@@ -214,21 +214,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, [clearError]);
 
-  // Change Password (Admin)
-  const changePasswordAdmin = useCallback(
-    async (oldPassword: string, newPassword: string) => {
-      setIsLoading(true);
-      clearError();
-      try {
-        await adminAPI.changePassword(oldPassword, newPassword);
-        setIsLoading(false);
-      } catch (err) {
-        handleError(err);
-        throw err;
-      }
-    },
-    [clearError]
-  );
 
   // Fetch Current User
   const fetchCurrentUser = useCallback(async () => {
@@ -286,7 +271,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     getProfile,
     updateProfile,
     loginAdmin,
-    changePasswordAdmin,
     logout,
     fetchCurrentUser,
     clearError,

@@ -558,7 +558,9 @@ const ProfilePage: React.FC = () => {
         )}
 
         {/* Section 3: Security & Password Change */}
-        <div className="space-y-4 pt-2">
+        {
+          !isAdmin && (
+            <div className="space-y-4 pt-2">
           <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
             <div className="flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-cyan-400" />
@@ -734,6 +736,8 @@ const ProfilePage: React.FC = () => {
             </form>
           )}
         </div>
+          )
+        }
       </div>
     </div>
   );
