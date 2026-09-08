@@ -7,11 +7,11 @@ import { env } from "../config/env";
 const API_BASE_URL = env.apiUrl;
 
 export interface EventRound {
-    round_number?: number;
-    title?: string;
-    description?: string;
-    timing?: string;
-    venue?: string;
+    round_num: number;
+    date?: string | null;
+    start_time?: string | null;
+    end_time?: string | null;
+    venue?: string | null;
 }
 
 export interface EventItem {

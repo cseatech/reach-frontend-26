@@ -12,7 +12,6 @@ import {
     AlertTriangle,
     CheckCircle2,
     RefreshCw,
-    Trophy,
     Filter,
 } from 'lucide-react';
 import {
