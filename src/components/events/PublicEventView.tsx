@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
     Search,
-    UserCheck,
     ChevronRight,
     Sparkles,
     Trophy,
@@ -15,11 +14,9 @@ import {
 import {
     fetchAllEvents,
     fetchEventDetails,
-    fetchParticipantEvents,
 } from '../../api/eventsApi';
 import type {
     EventItem,
-    ParticipantEventsResponse,
 } from '../../api/eventsApi';
 
 interface PublicEventViewProps {
@@ -37,12 +34,6 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
     const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
     const [eventDetail, setEventDetail] = useState<EventItem | null>(null);
     const [detailLoading, setDetailLoading] = useState<boolean>(false);
-
-    // Participant CSEA code lookup
-    const [cseaInput, setCseaInput] = useState<string>('');
-    const [participantData, setParticipantData] = useState<ParticipantEventsResponse | null>(null);
-    const [participantLoading, setParticipantLoading] = useState<boolean>(false);
-    const [participantError, setParticipantError] = useState<string | null>(null);
 
     useEffect(() => {
         loadEvents();
@@ -72,21 +63,6 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
         }
     };
 
-    const handleLookupParticipant = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!cseaInput.trim()) return;
-        setParticipantLoading(true);
-        setParticipantError(null);
-        try {
-            const data = await fetchParticipantEvents(cseaInput.trim());
-            setParticipantData(data);
-        } catch (err: any) {
-            setParticipantError(err.message || 'Could not find profile for this CSEA code.');
-            setParticipantData(null);
-        } finally {
-            setParticipantLoading(false);
-        }
-    };
 
     const filteredEvents = events.filter((ev) => {
         const matchesFilter = filterType === 'all' || ev.event_type.toLowerCase() === filterType.toLowerCase();
@@ -128,117 +104,6 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
                     </div>
                 ))}
             </div>
-
-            {/* CSEA Code Participant Lookup Card (Only for Logged-In Users) */}
-            {isLoggedIn && (
-                <div className="max-w-xl mx-auto mb-10 bg-cyan-950/60 p-4 sm:p-5 rounded-2xl border border-cyan-500/40 shadow-[0_0_25px_rgba(0,240,255,0.12)]">
-                    <h4 className="font-outfit text-xs font-bold text-cyan-300 uppercase tracking-wider mb-2.5 flex items-center justify-center gap-2">
-                        <UserCheck className="w-4 h-4 text-cyan-400" />
-                        <span>CHECK MY REGISTERED EVENTS</span>
-                    </h4>
-                    <form onSubmit={handleLookupParticipant} className="flex gap-2">
-                        <input
-                            type="text"
-                            value={cseaInput}
-                            onChange={(e) => setCseaInput(e.target.value)}
-                            placeholder="Enter CSEA Code (e.g. CSEA-2026-001)"
-                            className="flex-1 px-3.5 py-2.5 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 shadow-inner"
-                        />
-                        <button
-                            type="submit"
-                            disabled={participantLoading}
-                            className="btn-pill-glow px-5 py-2.5 rounded-xl text-xs font-bold font-outfit uppercase cursor-pointer hover:scale-105 transition-all flex items-center justify-center"
-                        >
-                            {participantLoading ? '...' : 'LOOKUP'}
-                        </button>
-                    </form>
-                </div>
-            )}
-
-            {/* Participant Profile Modal / Result Panel */}
-            {participantData && (
-                <div className="aquatic-card p-6 sm:p-8 rounded-3xl border-2 border-cyan-400 shadow-[0_0_50px_rgba(0,240,255,0.25)] relative">
-                    <button
-                        onClick={() => setParticipantData(null)}
-                        className="absolute top-6 right-6 p-2 rounded-xl bg-cyan-950/80 border border-cyan-500/40 text-slate-300 hover:text-white cursor-pointer"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
-
-                    <div className="flex items-center gap-3 mb-6">
-                        <div className="w-12 h-12 rounded-2xl bg-cyan-950 border border-cyan-400/50 flex items-center justify-center text-cyan-400 shadow-[0_0_20px_rgba(0,240,255,0.3)]">
-                            <UserCheck className="w-6 h-6" />
-                        </div>
-                        <div>
-                            <span className="text-[10px] font-mono text-cyan-400 tracking-widest block uppercase">
-                                PARTICIPANT VERIFIED PROFILE
-                            </span>
-                            <h3 className="font-outfit text-xl sm:text-2xl font-bold text-white">
-                                {participantData.participant.full_name}
-                            </h3>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-cyan-950/50 p-4 rounded-2xl border border-cyan-500/30 font-mono text-xs mb-6">
-                        <div>
-                            <span className="text-slate-400 text-[10px] block">CSEA CODE</span>
-                            <span className="text-cyan-300 font-bold text-sm block">{participantData.participant.csea_code}</span>
-                        </div>
-                        <div>
-                            <span className="text-slate-400 text-[10px] block">REGISTER NUMBER</span>
-                            <span className="text-white font-bold block">{participantData.participant.register_number}</span>
-                        </div>
-                        <div>
-                            <span className="text-slate-400 text-[10px] block">DEPARTMENT / YEAR</span>
-                            <span className="text-cyan-200 block">{participantData.participant.department} ({participantData.participant.year})</span>
-                        </div>
-                        <div>
-                            <span className="text-slate-400 text-[10px] block">COLLEGE</span>
-                            <span className="text-slate-200 block truncate">{participantData.participant.college}</span>
-                        </div>
-                    </div>
-
-                    <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider mb-3">
-                        REGISTERED EVENTS ({participantData.registered_events.length})
-                    </h4>
-
-                    {participantData.registered_events.length === 0 ? (
-                        <p className="text-slate-400 text-xs italic">No events registered yet.</p>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {participantData.registered_events.map((ev) => (
-                                <div
-                                    key={ev.event_id}
-                                    onClick={() => handleOpenEventDetail(ev.event_id)}
-                                    className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/30 hover:border-cyan-400 transition-all cursor-pointer flex items-center justify-between group"
-                                >
-                                    <div>
-                                        <span className="text-[10px] font-mono text-cyan-400 uppercase">{ev.event_type}</span>
-                                        <h5 className="font-outfit font-bold text-white text-base group-hover:text-cyan-300 transition-colors">
-                                            {ev.event_name}
-                                        </h5>
-                                        {ev.prize && (
-                                            <span className="text-xs text-amber-400 font-mono font-semibold flex items-center gap-1 mt-1">
-                                                <Trophy className="w-3.5 h-3.5" /> Prize: {ev.prize}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <ChevronRight className="w-5 h-5 text-cyan-400 group-hover:translate-x-1 transition-transform" />
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            )}
-
-            {participantError && (
-                <div className="p-4 rounded-2xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs font-mono flex items-center justify-between">
-                    <span>{participantError}</span>
-                    <button onClick={() => setParticipantError(null)} className="text-rose-400 hover:text-white">
-                        <X className="w-4 h-4" />
-                    </button>
-                </div>
-            )}
 
             {/* Filter Tabs & Search Filter */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">

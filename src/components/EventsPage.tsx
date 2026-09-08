@@ -47,11 +47,13 @@ export const EventsPage: React.FC<EventsPageProps> = ({
     user?.role === 'superadmin' ||
     (user?.role === 'admin' && Boolean(user?.privileged));
 
+  const isStaffRole = isLoggedIn && (effectiveRole === 'admin' || effectiveRole === 'superadmin');
+
   return (
     <div className="flex-1 pt-28 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-inter flex flex-col space-y-8">
 
       {/* Top Header Navigation Bar */}
-      <div className={`flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${isLoggedIn ? 'border-b border-cyan-500/20 pb-6' : 'border-b border-cyan-500/20 pb-6 lg:hidden'}`}>
+      <div className={`flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${isStaffRole ? 'border-b border-cyan-500/20 pb-6' : 'border-b border-cyan-500/20 pb-6 lg:hidden'}`}>
 
         {/* Back Button */}
         <button
@@ -62,8 +64,8 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           <span>BACK TO HOME</span>
         </button>
 
-        {/* Authenticated Role Status Badge */}
-        {isLoggedIn && (
+        {/* Authenticated Role Status Badge (Only shown for Admin & Super Admin) */}
+        {isStaffRole && (
           <div className="flex items-center gap-2">
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-cyan-950/90 border border-cyan-500/40 text-[11px] font-mono text-cyan-300 shadow-[0_0_15px_rgba(0,240,255,0.2)]">
               <Key className="w-3.5 h-3.5 text-cyan-400" />

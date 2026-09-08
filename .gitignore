@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# TypeScript emitted artifacts in src
+src/**/*.js
+src/**/*.d.ts
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
