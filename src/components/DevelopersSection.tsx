@@ -125,7 +125,7 @@ export const DevelopersSection: React.FC = () => {
   return (
     <section
       id="developers"
-      className="relative py-12 lg:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-jakarta select-none"
+      className="relative py-12 lg:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-jakarta select-none scroll-mt-24"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -137,7 +137,7 @@ export const DevelopersSection: React.FC = () => {
         <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
           DEVELOPERS
         </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
       </div>
 
       {/* Main Carousel Container with Integrated Side Arrow Pointers */}

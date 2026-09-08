@@ -96,10 +96,10 @@ export const SYNC_DATA = {
 
   depthZones: [
     { depth: "0m - 200m", zone: "Sunlight Zone", label: "Hero & Intro", color: "from-cyan-400 to-blue-500" },
-    { depth: "200m - 1000m", zone: "Twilight Zone", label: "About & Vision", color: "from-blue-500 to-indigo-600" },
-    { depth: "1000m - 3000m", zone: "Midnight Zone", label: "Events Catalogue", color: "from-indigo-600 to-purple-700" },
-    { depth: "3000m - 6000m", zone: "Abyssal Zone", label: "Flagships & Workshops", color: "from-purple-700 to-fuchsia-800" },
-    { depth: "6000m+", zone: "Hadal Trench", label: "Timeline, Crew & Pass", color: "from-fuchsia-900 to-slate-950" },
+    { depth: "200m - 1000m", zone: "Twilight Zone", label: "About & Vision", color: "from-blue-500 to-sky-600" },
+    { depth: "1000m - 3000m", zone: "Midnight Zone", label: "Events Catalogue", color: "from-blue-600 to-cyan-700" },
+    { depth: "3000m - 6000m", zone: "Abyssal Zone", label: "Flagships & Workshops", color: "from-cyan-700 to-blue-800" },
+    { depth: "6000m+", zone: "Hadal Trench", label: "Timeline, Crew & Pass", color: "from-blue-900 to-slate-950" },
   ] as DepthZoneItem[],
 
   events: [

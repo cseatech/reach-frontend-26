@@ -22,7 +22,7 @@ export const WorkshopsSection: React.FC<WorkshopsSectionProps> = ({ onOpenRegist
         <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
           WORKSHOPS
         </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
       </div>
 
       {/* Sub-header */}
@@ -30,7 +30,7 @@ export const WorkshopsSection: React.FC<WorkshopsSectionProps> = ({ onOpenRegist
         <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
           HANDS-ON <span className="text-cyan-400">SESSIONS</span>
         </h3>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-600 mx-auto my-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-600 mx-auto my-4 rounded-full" />
         <p className="text-slate-300 text-base sm:text-lg font-light text-justify">
           Master next-generation tech skills led by CEG Alumni, Industry Leads, and Senior Researchers. Verified certificates included.
         </p>
@@ -78,7 +78,7 @@ export const WorkshopsSection: React.FC<WorkshopsSectionProps> = ({ onOpenRegist
                   <span className="truncate">{ws.date}</span>
                 </div>
                 <div className="flex items-center gap-1.5 bg-cyan-950/40 p-2.5 rounded-xl border border-cyan-500/20">
-                  <MapPin className="w-4 h-4 text-purple-400 flex-shrink-0" />
+                  <MapPin className="w-4 h-4 text-cyan-400 flex-shrink-0" />
                   <span className="truncate">{ws.venue}</span>
                 </div>
               </div>
@@ -98,14 +98,14 @@ export const WorkshopsSection: React.FC<WorkshopsSectionProps> = ({ onOpenRegist
 
               {/* Perks */}
               <div className="mb-8">
-                <h4 className="text-xs font-mono text-purple-300 font-bold uppercase mb-2">CERTIFICATION & PERKS:</h4>
+                <h4 className="text-xs font-mono text-cyan-300 font-bold uppercase mb-2">CERTIFICATION & PERKS:</h4>
                 <div className="flex flex-wrap gap-2">
                   {ws.perks.map((perk) => (
                     <span
                       key={perk}
-                      className="text-[11px] font-mono text-cyan-200 bg-purple-950/40 px-2.5 py-1 rounded-lg border border-purple-500/30 flex items-center gap-1"
+                      className="text-[11px] font-mono text-cyan-200 bg-cyan-950/40 px-2.5 py-1 rounded-lg border border-cyan-500/30 flex items-center gap-1"
                     >
-                      <Award className="w-3 h-3 text-purple-400" />
+                      <Award className="w-3 h-3 text-cyan-400" />
                       <span>{perk}</span>
                     </span>
                   ))}

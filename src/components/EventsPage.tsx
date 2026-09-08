@@ -55,15 +55,15 @@ export const EventsPage: React.FC<EventsPageProps> = ({
   const activeRoleView = isLoggedIn ? activeTab : 'public';
 
   return (
-    <div className="min-h-screen pt-28 pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter flex flex-col space-y-8">
+    <div className="flex-1 pt-28 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-inter flex flex-col space-y-8">
 
       {/* Top Header Navigation Bar */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-cyan-500/20 pb-6">
+      <div className={`flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${isLoggedIn ? 'border-b border-cyan-500/20 pb-6' : 'border-b border-cyan-500/20 pb-6 lg:hidden'}`}>
 
         {/* Back Button */}
         <button
           onClick={onBackToHome}
-          className="btn-pill-outline px-5 py-2.5 rounded-full text-xs font-bold font-outfit tracking-wider uppercase flex items-center gap-2 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_15px_rgba(0,240,255,0.15)]"
+          className="lg:hidden btn-pill-outline px-5 py-2.5 rounded-full text-xs font-bold font-outfit tracking-wider uppercase flex items-center gap-2 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_15px_rgba(0,240,255,0.15)]"
         >
           <ArrowLeft className="w-4 h-4 text-cyan-400" />
           <span>BACK TO HOME</span>
@@ -125,9 +125,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 onClick={() => handleTabSwitch('superadmin')}
                 className={`flex-1 md:flex-none px-4 py-2 rounded-full text-xs font-outfit font-extrabold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                   activeRoleView === 'superadmin'
-                    ? 'bg-purple-500 text-black shadow-[0_0_15px_rgba(168,85,247,0.4)]'
+                    ? 'bg-blue-500 text-black shadow-[0_0_15px_rgba(0,119,190,0.4)]'
                     : canAccessSuperAdmin
-                      ? 'text-purple-300 hover:text-white'
+                      ? 'text-blue-300 hover:text-white'
                       : 'text-slate-500 opacity-60'
                 }`}
               >

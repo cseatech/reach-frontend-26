@@ -94,51 +94,62 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
 
     return (
         <div className="space-y-12 font-inter">
-            {/* Search & CSEA Code Lookup Header Box */}
-            <div className="aquatic-card p-6 sm:p-8 rounded-3xl border border-cyan-500/30 shadow-[0_0_40px_rgba(0,240,255,0.15)] relative overflow-hidden">
-                <div className="absolute -right-10 -top-10 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    <div className="space-y-2">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-400/40 text-cyan-300 text-xs font-mono">
-                            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                            <span>SYNC &apos;26 PUBLIC EVENT PORTAL</span>
-                        </div>
-                        <h2 className="font-outfit text-2xl sm:text-4xl font-extrabold text-white uppercase tracking-tight">
-                            EXPLORE SYMPOSIUM EVENTS
-                        </h2>
-                        <p className="text-slate-400 text-xs sm:text-sm max-w-xl">
-                            Browse technical, non-technical, and flagship events. Log in to register for tracks and form teams.
-                        </p>
-                    </div>
-
-                    {/* CSEA Code Participant Lookup Card (Only for Logged-In Users) */}
-                    {isLoggedIn && (
-                        <div className="bg-cyan-950/60 p-4 sm:p-5 rounded-2xl border border-cyan-500/40 w-full lg:w-96 shadow-[0_0_20px_rgba(0,240,255,0.1)]">
-                            <h4 className="font-outfit text-xs font-bold text-cyan-300 uppercase tracking-wider mb-2 flex items-center gap-2">
-                                <UserCheck className="w-4 h-4 text-cyan-400" />
-                                <span>CHECK MY REGISTERED EVENTS</span>
-                            </h4>
-                            <form onSubmit={handleLookupParticipant} className="flex gap-2">
-                                <input
-                                    type="text"
-                                    value={cseaInput}
-                                    onChange={(e) => setCseaInput(e.target.value)}
-                                    placeholder="Enter CSEA Code (e.g. CSEA-2026-001)"
-                                    className="flex-1 px-3.5 py-2.5 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500"
-                                />
-                                <button
-                                    type="submit"
-                                    disabled={participantLoading}
-                                    className="btn-pill-glow px-4 py-2.5 rounded-xl text-xs font-bold font-outfit uppercase cursor-pointer hover:scale-105 transition-all flex items-center justify-center"
-                                >
-                                    {participantLoading ? '...' : 'LOOKUP'}
-                                </button>
-                            </form>
-                        </div>
-                    )}
+            {/* Hero Header matching WorkshopsPage style */}
+            <div className="text-center mb-12">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-xs font-mono text-cyan-400 mb-6 shadow-[0_0_15px_rgba(0,240,255,0.15)]">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                    <span>MESOPELAGIC ZONE [200M – 1000M] · EVENTS</span>
                 </div>
+
+                <h1 className="font-outfit text-5xl sm:text-7xl font-black text-white tracking-tight uppercase mb-4 aquatic-glow-text">
+                    EVENTS
+                </h1>
+                <div className="w-28 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto rounded-full mb-6" />
+                <p className="text-slate-300 text-sm sm:text-base font-light max-w-2xl mx-auto leading-relaxed">
+                    Explore cutting-edge technical battles, non-technical showdowns, and flagship competitions.
+                    Compete with top minds, win cash prizes, and earn verified recognition from CSEA-CEG.
+                </p>
             </div>
+
+            {/* Stats Bar matching WorkshopsPage style */}
+            <div className="grid grid-cols-3 gap-4 mb-12 max-w-2xl mx-auto">
+                {[
+                    { label: 'Total Events', value: `${events.length > 0 ? events.length : 12}+` },
+                    { label: 'Event Tracks', value: '3 Tracks' },
+                    { label: 'Prize Pool', value: '₹50K+' },
+                ].map(({ label, value }) => (
+                    <div key={label} className="text-center aquatic-card rounded-2xl py-4 px-2 border border-cyan-500/20 shadow-[0_4px_20px_rgba(0,10,30,0.5)]">
+                        <p className="font-outfit text-2xl sm:text-3xl font-black text-cyan-400">{value}</p>
+                        <p className="text-[10px] font-mono text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
+                    </div>
+                ))}
+            </div>
+
+            {/* CSEA Code Participant Lookup Card (Only for Logged-In Users) */}
+            {isLoggedIn && (
+                <div className="max-w-xl mx-auto mb-10 bg-cyan-950/60 p-4 sm:p-5 rounded-2xl border border-cyan-500/40 shadow-[0_0_25px_rgba(0,240,255,0.12)]">
+                    <h4 className="font-outfit text-xs font-bold text-cyan-300 uppercase tracking-wider mb-2.5 flex items-center justify-center gap-2">
+                        <UserCheck className="w-4 h-4 text-cyan-400" />
+                        <span>CHECK MY REGISTERED EVENTS</span>
+                    </h4>
+                    <form onSubmit={handleLookupParticipant} className="flex gap-2">
+                        <input
+                            type="text"
+                            value={cseaInput}
+                            onChange={(e) => setCseaInput(e.target.value)}
+                            placeholder="Enter CSEA Code (e.g. CSEA-2026-001)"
+                            className="flex-1 px-3.5 py-2.5 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 shadow-inner"
+                        />
+                        <button
+                            type="submit"
+                            disabled={participantLoading}
+                            className="btn-pill-glow px-5 py-2.5 rounded-xl text-xs font-bold font-outfit uppercase cursor-pointer hover:scale-105 transition-all flex items-center justify-center"
+                        >
+                            {participantLoading ? '...' : 'LOOKUP'}
+                        </button>
+                    </form>
+                </div>
+            )}
 
             {/* Participant Profile Modal / Result Panel */}
             {participantData && (

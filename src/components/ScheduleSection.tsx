@@ -11,7 +11,7 @@ export const ScheduleSection: React.FC = () => {
   const getCategoryColor = (cat: ScheduleItem['category']) => {
     switch (cat) {
       case 'Tech': return 'bg-cyan-950/80 text-cyan-300 border-cyan-500/40';
-      case 'Non-Tech': return 'bg-purple-950/80 text-purple-300 border-purple-500/40';
+      case 'Non-Tech': return 'bg-blue-950/80 text-blue-300 border-blue-500/40';
       case 'Workshop': return 'bg-sky-950/80 text-sky-300 border-sky-500/40';
       case 'Flagship': return 'bg-teal-950/80 text-teal-300 border-teal-500/40';
       case 'Ceremony': return 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40';
@@ -34,7 +34,7 @@ export const ScheduleSection: React.FC = () => {
         <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
           SCHEDULE
         </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
       </div>
 
       {/* Sub-header */}
@@ -42,7 +42,7 @@ export const ScheduleSection: React.FC = () => {
         <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
           HYDRO-TIMELINE <span className="text-cyan-400">OVERVIEW</span>
         </h3>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-600 mx-auto my-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-600 mx-auto my-4 rounded-full" />
         <p className="text-slate-300 text-base sm:text-lg font-light text-justify">
           Plan your 2-day deep dive across events, workshops, hackathons, and ceremonies.
         </p>
@@ -65,7 +65,7 @@ export const ScheduleSection: React.FC = () => {
           onClick={() => setActiveDay(2)}
           className={`px-8 py-3.5 rounded-2xl font-outfit font-extrabold text-sm uppercase tracking-wider transition-all cursor-pointer ${
             activeDay === 2
-              ? 'bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white shadow-[0_0_30px_rgba(168,85,247,0.5)]'
+              ? 'bg-gradient-to-r from-cyan-400 to-blue-600 text-black shadow-[0_0_30px_rgba(0,240,255,0.5)]'
               : 'aquatic-card text-slate-300 hover:text-white'
           }`}
         >

@@ -1,8 +1,9 @@
 import React from 'react';
-import { ArrowRight, Mail } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import sponsorsData from '../data/sponsors.json';
 import contactsData from '../data/contacts.json';
 import { DevelopersSection } from './DevelopersSection';
+import { Footer } from './Footer';
 
 interface SponsorsFaqSectionProps {
   onOpenRegister?: () => void;
@@ -12,13 +13,13 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
   return (
     <div className="relative font-jakarta">
       {/* Sponsors Section */}
-      <section id="sponsors" className="relative pt-12 lg:pt-16 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <section id="sponsors" className="relative pt-12 lg:pt-16 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-24">
         {/* Section Title at Top */}
         <div className="text-center max-w-3xl mx-auto mb-6">
           <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
             SPONSORS & PARTNERS
           </h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+          <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
         </div>
 
         <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-10">
@@ -91,7 +92,7 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
             <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
               CONTACT US
             </h2>
-            <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+            <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
           </div>
 
           {/* Sub-header */}
@@ -124,37 +125,7 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
 
 
         {/* Bottom Footer */}
-        <footer className="relative pt-4 pb-4 flex flex-col sm:flex-row items-center justify-center sm:justify-end gap-4 text-xs font-jakarta text-slate-400">
-          <p className="text-center sm:absolute sm:left-1/2 sm:-translate-x-1/2 whitespace-nowrap">
-            © 2026 CSEA-CEG. All Rights Reserved.
-          </p>
-
-          {/* Social SVGs */}
-          <div className="flex items-center gap-4 sm:ml-auto">
-            {/* Instagram */}
-            <a href="https://www.instagram.com/csea_ceg/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors">
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current stroke-2">
-                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-              </svg>
-            </a>
-
-            {/* LinkedIn */}
-            <a href="https://www.linkedin.com/company/csea-ceg/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-cyan-400 transition-colors">
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current stroke-2">
-                <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-                <rect x="2" y="9" width="4" height="12" />
-                <circle cx="4" cy="4" r="2" />
-              </svg>
-            </a>
-
-            {/* Mail */}
-            <a href="mailto:sync26@cseaceg.org.in" className="text-slate-400 hover:text-cyan-400 transition-colors">
-              <Mail className="w-4 h-4" />
-            </a>
-          </div>
-        </footer>
+        <Footer className="border-t-0 px-0 pt-4 pb-4" />
       </section>
     </div>
   );

@@ -159,11 +159,11 @@ export const SuperAdminEventView: React.FC = () => {
     return (
         <div className="space-y-8 font-inter">
             {/* Superadmin Header Banner */}
-            <div className="aquatic-card p-6 sm:p-8 rounded-3xl border-2 border-purple-500/40 shadow-[0_0_50px_rgba(168,85,247,0.2)]">
+            <div className="aquatic-card p-6 sm:p-8 rounded-3xl border-2 border-blue-500/40 shadow-[0_0_50px_rgba(0,119,190,0.2)]">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="space-y-1">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/90 border border-purple-400/50 text-purple-300 text-xs font-mono">
-                            <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-950/90 border border-blue-400/50 text-blue-300 text-xs font-mono">
+                            <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                             <span>SUPER ADMIN PRIVILEGED CONTROL CONSOLE</span>
                         </div>
                         <h2 className="font-outfit text-2xl sm:text-4xl font-extrabold text-white uppercase tracking-tight">
@@ -174,11 +174,11 @@ export const SuperAdminEventView: React.FC = () => {
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2 bg-purple-950 p-1 rounded-2xl border border-purple-500/40">
+                    <div className="flex items-center gap-2 bg-blue-950 p-1 rounded-2xl border border-blue-500/40">
                         <button
                             onClick={() => setSuperMode('admin-assignment')}
                             className={`px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-assignment'
-                                    ? 'bg-purple-500 text-black shadow-[0_0_15px_rgba(168,85,247,0.4)]'
+                                    ? 'bg-blue-500 text-black shadow-[0_0_15px_rgba(0,119,190,0.4)]'
                                     : 'text-slate-300 hover:text-white'
                                 }`}
                         >
@@ -187,7 +187,7 @@ export const SuperAdminEventView: React.FC = () => {
                         <button
                             onClick={() => setSuperMode('admin-features')}
                             className={`px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-features'
-                                    ? 'bg-purple-500 text-black shadow-[0_0_15px_rgba(168,85,247,0.4)]'
+                                    ? 'bg-blue-500 text-black shadow-[0_0_15px_rgba(0,119,190,0.4)]'
                                     : 'text-slate-300 hover:text-white'
                                 }`}
                         >
@@ -227,13 +227,13 @@ export const SuperAdminEventView: React.FC = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                         {/* Left: Events List */}
                         <div className="lg:col-span-4 space-y-4">
-                            <h3 className="font-outfit text-sm font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
-                                <Calendar className="w-4 h-4 text-purple-400" />
+                            <h3 className="font-outfit text-sm font-bold text-blue-300 uppercase tracking-wider flex items-center gap-2">
+                                <Calendar className="w-4 h-4 text-blue-400" />
                                 <span>ALL SYSTEM EVENTS ({events.length})</span>
                             </h3>
 
                             {loadingEvents ? (
-                                <div className="py-12 text-center text-purple-400 font-mono text-xs">Loading Events...</div>
+                                <div className="py-12 text-center text-blue-400 font-mono text-xs">Loading Events...</div>
                             ) : (
                                 <div className="space-y-3">
                                     {events.map((ev) => {
@@ -243,12 +243,12 @@ export const SuperAdminEventView: React.FC = () => {
                                                 key={ev.event_id}
                                                 onClick={() => handleSelectEvent(ev)}
                                                 className={`p-4 rounded-2xl border transition-all cursor-pointer ${isSelected
-                                                        ? 'bg-purple-950/90 border-purple-400 shadow-[0_0_25px_rgba(168,85,247,0.3)]'
-                                                        : 'aquatic-card border-purple-500/20 hover:border-purple-400/50'
+                                                        ? 'bg-blue-950/90 border-blue-400 shadow-[0_0_25px_rgba(0,119,190,0.3)]'
+                                                        : 'aquatic-card border-blue-500/20 hover:border-blue-400/50'
                                                     }`}
                                             >
                                                 <div className="flex items-center justify-between mb-1">
-                                                    <span className="text-[10px] font-mono text-purple-400 uppercase font-bold">
+                                                    <span className="text-[10px] font-mono text-blue-400 uppercase font-bold">
                                                         EVENT #{ev.event_id} • {ev.event_type}
                                                     </span>
                                                 </div>
@@ -267,11 +267,11 @@ export const SuperAdminEventView: React.FC = () => {
                                     Select an event to view and assign admins.
                                 </div>
                             ) : (
-                                <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-purple-500/30 space-y-8">
+                                <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-blue-500/30 space-y-8">
                                     {/* Event Title Header */}
-                                    <div className="flex items-center justify-between border-b border-purple-500/20 pb-4">
+                                    <div className="flex items-center justify-between border-b border-blue-500/20 pb-4">
                                         <div>
-                                            <span className="text-[10px] font-mono text-purple-400 tracking-widest block uppercase">
+                                            <span className="text-[10px] font-mono text-blue-400 tracking-widest block uppercase">
                                                 SUPERADMIN EVENT CONTROL
                                             </span>
                                             <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white uppercase">
@@ -280,7 +280,7 @@ export const SuperAdminEventView: React.FC = () => {
                                         </div>
                                         <button
                                             onClick={() => handleSelectEvent(selectedEvent)}
-                                            className="p-2 rounded-xl bg-purple-950 border border-purple-400/40 text-purple-300 hover:text-white cursor-pointer"
+                                            className="p-2 rounded-xl bg-blue-950 border border-blue-400/40 text-blue-300 hover:text-white cursor-pointer"
                                             title="Refresh admins"
                                         >
                                             <RefreshCw className="w-4 h-4" />
@@ -288,16 +288,16 @@ export const SuperAdminEventView: React.FC = () => {
                                     </div>
 
                                     {/* ── SEARCH BARS FOR SUPER ADMIN (CSEA Code / Admin ID & Name) ── */}
-                                    <div className="bg-purple-950/40 p-4 rounded-2xl border border-purple-500/30 space-y-3">
+                                    <div className="bg-blue-950/40 p-4 rounded-2xl border border-blue-500/30 space-y-3">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-xs font-outfit font-bold text-purple-300 uppercase tracking-wider flex items-center gap-1.5">
-                                                <Filter className="w-4 h-4 text-purple-400" />
+                                            <span className="text-xs font-outfit font-bold text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
+                                                <Filter className="w-4 h-4 text-blue-400" />
                                                 <span>SEARCH ADMINS (UNION SEARCH: CSEA CODE / ID ➔ NAME)</span>
                                             </span>
                                             {(searchAdminCseaQuery || searchAdminNameQuery) && (
                                                 <button
                                                     onClick={clearAdminSearches}
-                                                    className="text-[11px] font-mono text-purple-300 hover:text-white underline cursor-pointer"
+                                                    className="text-[11px] font-mono text-blue-300 hover:text-white underline cursor-pointer"
                                                 >
                                                     CLEAR FILTERS
                                                 </button>
@@ -307,25 +307,25 @@ export const SuperAdminEventView: React.FC = () => {
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                             {/* Search Bar 1: CSEA Code / Admin ID */}
                                             <div className="relative">
-                                                <Search className="w-4 h-4 text-purple-400 absolute left-3 top-3" />
+                                                <Search className="w-4 h-4 text-blue-400 absolute left-3 top-3" />
                                                 <input
                                                     type="text"
                                                     value={searchAdminCseaQuery}
                                                     onChange={(e) => setSearchAdminCseaQuery(e.target.value)}
                                                     placeholder="1st: Search CSEA Code / Admin ID..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#0d021a] border border-purple-500/30 rounded-xl text-xs font-mono text-white focus:border-purple-400 focus:outline-none placeholder:text-slate-500"
+                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-blue-500/30 rounded-xl text-xs font-mono text-white focus:border-blue-400 focus:outline-none placeholder:text-slate-500"
                                                 />
                                             </div>
 
                                             {/* Search Bar 2: Name / Email */}
                                             <div className="relative">
-                                                <Search className="w-4 h-4 text-purple-400 absolute left-3 top-3" />
+                                                <Search className="w-4 h-4 text-blue-400 absolute left-3 top-3" />
                                                 <input
                                                     type="text"
                                                     value={searchAdminNameQuery}
                                                     onChange={(e) => setSearchAdminNameQuery(e.target.value)}
                                                     placeholder="2nd: Search Admin Name / Email..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#0d021a] border border-purple-500/30 rounded-xl text-xs font-mono text-white focus:border-purple-400 focus:outline-none placeholder:text-slate-500"
+                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-blue-500/30 rounded-xl text-xs font-mono text-white focus:border-blue-400 focus:outline-none placeholder:text-slate-500"
                                                 />
                                             </div>
                                         </div>
@@ -334,16 +334,16 @@ export const SuperAdminEventView: React.FC = () => {
                                     {/* Section 1: Assigned Admins */}
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
-                                            <h4 className="font-outfit text-sm font-bold text-purple-300 uppercase tracking-wider flex items-center gap-2">
-                                                <Users className="w-4 h-4 text-purple-400" />
+                                            <h4 className="font-outfit text-sm font-bold text-blue-300 uppercase tracking-wider flex items-center gap-2">
+                                                <Users className="w-4 h-4 text-blue-400" />
                                                 <span>ASSIGNED ADMINS ({filteredAssignedAdmins.length})</span>
                                             </h4>
                                         </div>
 
                                         {adminsLoading ? (
-                                            <div className="py-8 text-center text-purple-400 font-mono text-xs">Loading Assigned Admins...</div>
+                                            <div className="py-8 text-center text-blue-400 font-mono text-xs">Loading Assigned Admins...</div>
                                         ) : filteredAssignedAdmins.length === 0 ? (
-                                            <div className="p-6 rounded-2xl bg-purple-950/30 border border-purple-500/20 text-center text-slate-400 font-mono text-xs">
+                                            <div className="p-6 rounded-2xl bg-blue-950/30 border border-blue-500/20 text-center text-slate-400 font-mono text-xs">
                                                 No assigned admins found matching your criteria.
                                             </div>
                                         ) : (
@@ -351,18 +351,18 @@ export const SuperAdminEventView: React.FC = () => {
                                                 {filteredAssignedAdmins.map((adm) => (
                                                     <div
                                                         key={adm.admin_id}
-                                                        className="p-4 rounded-2xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-between space-x-3"
+                                                        className="p-4 rounded-2xl bg-blue-950/60 border border-blue-500/30 flex items-center justify-between space-x-3"
                                                     >
                                                         <div className="space-y-1">
                                                             <div className="font-outfit font-bold text-white text-sm flex items-center gap-1.5">
                                                                 {adm.name}
                                                                 {adm.privileged && (
-                                                                    <span className="text-[9px] font-mono bg-purple-500 text-black px-1.5 py-0.5 rounded font-extrabold">
+                                                                    <span className="text-[9px] font-mono bg-blue-500 text-black px-1.5 py-0.5 rounded font-extrabold">
                                                                         SUPER
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                            <div className="text-purple-300 text-xs font-mono">{adm.email}</div>
+                                                            <div className="text-blue-300 text-xs font-mono">{adm.email}</div>
                                                             <div className="text-slate-400 text-[10px] font-mono">
                                                                 ID: #{adm.admin_id} • Position: {adm.position || 'Admin'}
                                                             </div>
@@ -382,14 +382,14 @@ export const SuperAdminEventView: React.FC = () => {
                                     </div>
 
                                     {/* Section 2: Unassigned Admins Available to Assign */}
-                                    <div className="space-y-4 pt-6 border-t border-purple-500/20">
+                                    <div className="space-y-4 pt-6 border-t border-blue-500/20">
                                         <h4 className="font-outfit text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
                                             <UserPlus className="w-4 h-4 text-emerald-400" />
                                             <span>UNASSIGNED SYSTEM ADMINS ({filteredUnassignedAdmins.length})</span>
                                         </h4>
 
                                         {filteredUnassignedAdmins.length === 0 ? (
-                                            <div className="p-6 rounded-2xl bg-purple-950/20 text-center text-slate-400 font-mono text-xs">
+                                            <div className="p-6 rounded-2xl bg-blue-950/20 text-center text-slate-400 font-mono text-xs">
                                                 No unassigned system admins found matching your criteria.
                                             </div>
                                         ) : (
@@ -397,7 +397,7 @@ export const SuperAdminEventView: React.FC = () => {
                                                 {filteredUnassignedAdmins.map((adm) => (
                                                     <div
                                                         key={adm.admin_id}
-                                                        className="p-4 rounded-2xl bg-purple-950/20 border border-purple-500/15 flex items-center justify-between space-x-3"
+                                                        className="p-4 rounded-2xl bg-blue-950/20 border border-blue-500/15 flex items-center justify-between space-x-3"
                                                     >
                                                         <div className="space-y-1">
                                                             <div className="font-outfit font-bold text-white text-sm">{adm.name}</div>

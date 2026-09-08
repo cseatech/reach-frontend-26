@@ -27,7 +27,7 @@ export const EventHighlightsSection: React.FC<EventHighlightsSectionProps> = ({
   ];
 
   return (
-    <section id="event-highlights" className="relative pt-4 lg:pt-8 pb-12 lg:pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter">
+    <section id="event-highlights" className="relative pt-4 lg:pt-8 pb-12 lg:pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter scroll-mt-24">
       {/* Cyan Ambient Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-5xl h-80 bg-gradient-to-r from-cyan-500/10 via-blue-500/15 to-cyan-500/10 blur-3xl pointer-events-none -z-10 rounded-full" />
 
@@ -36,7 +36,7 @@ export const EventHighlightsSection: React.FC<EventHighlightsSectionProps> = ({
         <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
           EVENT HIGHLIGHTS
         </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
       </div>
 
       {/* 3 Highlight Cards matching aquatic glassmorphism theme */}

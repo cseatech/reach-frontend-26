@@ -54,7 +54,7 @@
     "seats": "50 Seats",
     "image": "/workshops/ws_cloud.jpg",
     "category": "Cloud & DevOps",
-    "color": "purple",
+    "color": "blue",
     "formLink": "#",
     "description": "A comprehensive hands-on lab bridging containerization theory with live production deployments. Participants will containerize apps, deploy on a local K8s cluster using Helm, wire up full CI/CD with GitHub Actions, and monitor with Prometheus + Grafana.",
     "topics": [
