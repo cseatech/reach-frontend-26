@@ -13,6 +13,7 @@ import {
     CheckCircle2,
     RefreshCw,
     Filter,
+    QrCode,
 } from 'lucide-react';
 import {
     fetchAdminAssignedEvents,
@@ -27,14 +28,18 @@ import type {
     ParticipantUser,
 } from '../../services/eventsApi';
 import { useAuth } from '../../context/AuthContext';
+import { QrScannerModal } from './QrScannerModal';
 
+// ── Mobile detection (once) ──────────────────────────────────────
+const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+// ── Main Component ───────────────────────────────────────────────
 export const AdminEventView: React.FC = () => {
     const { user } = useAuth();
     const [assignedEvents, setAssignedEvents] = useState<EventItem[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
-    // Participant list state for selected event
     const [participants, setParticipants] = useState<ParticipantUser[]>([]);
     const [rosterLoading, setRosterLoading] = useState<boolean>(false);
 
@@ -51,12 +56,15 @@ export const AdminEventView: React.FC = () => {
     const [removeTeamNoInput, setRemoveTeamNoInput] = useState<string>('');
     const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-    // Checklist & Team-up Search States (Search by CSEA Code)
+    // Checklist & Team-up Search States
     const [candidateCseaInput, setCandidateCseaInput] = useState<string>('');
     const [searchedCandidates, setSearchedCandidates] = useState<ParticipantUser[]>([]);
     const [candidateLoading, setCandidateLoading] = useState<boolean>(false);
     const [selectedChecklistCodes, setSelectedChecklistCodes] = useState<string[]>([]);
     const [teamUpLoading, setTeamUpLoading] = useState<boolean>(false);
+
+    // QR Scanner state: null=closed, 'roster'=filter CSEA, 'teamup'=candidate CSEA
+    const [scannerTarget, setScannerTarget] = useState<'roster' | 'teamup' | null>(null);
 
     useEffect(() => {
         loadAssignedEvents();
@@ -92,11 +100,39 @@ export const AdminEventView: React.FC = () => {
         }
     };
 
-    // ── 1. Participant & Team Removal Handlers ─────────────────
+    // ── QR scan handlers ─────────────────────────────────────────
+    const handleQrScan = (scannedCode: string) => {
+        if (scannerTarget === 'roster') {
+            setSearchCseaQuery(scannedCode);
+        } else if (scannerTarget === 'teamup') {
+            setCandidateCseaInput(scannedCode);
+            triggerCandidateSearch(scannedCode);
+        }
+        setScannerTarget(null);
+    };
+
+    const triggerCandidateSearch = async (cseaCode: string) => {
+        const code = cseaCode.trim();
+        if (!code) return;
+        setCandidateLoading(true);
+        setActionMessage(null);
+        try {
+            const profile = await fetchParticipantProfile(code);
+            if (!searchedCandidates.some((c) => c.csea_code === profile.csea_code)) {
+                setSearchedCandidates((prev) => [profile, ...prev]);
+            }
+            setCandidateCseaInput('');
+        } catch (err: any) {
+            setActionMessage({ type: 'error', text: err.message || 'Student not found.' });
+        } finally {
+            setCandidateLoading(false);
+        }
+    };
+
+    // ── Removal Handlers ─────────────────────────────────────────
     const handleRemoveParticipantByCsea = async (codeToRemove: string) => {
         if (!selectedEvent) return;
         if (!window.confirm(`Are you sure you want to remove participant ${codeToRemove}?`)) return;
-
         setActionMessage(null);
         try {
             const res = await removeEventParticipant(selectedEvent.event_id, codeToRemove);
@@ -114,7 +150,6 @@ export const AdminEventView: React.FC = () => {
     const handleRemoveTeamByNo = async (teamNo: number | string) => {
         if (!selectedEvent) return;
         if (!window.confirm(`Are you sure you want to remove entire Team #${teamNo}?`)) return;
-
         setActionMessage(null);
         try {
             const res = await removeEventTeam(selectedEvent.event_id, teamNo);
@@ -129,27 +164,10 @@ export const AdminEventView: React.FC = () => {
         }
     };
 
-    // ── 2. Checklist & Team Up Handlers ────────────────────────
+    // ── Team Up Handlers ─────────────────────────────────────────
     const handleSearchStudent = async (e: React.FormEvent) => {
         e.preventDefault();
-        const cseaCode = candidateCseaInput.trim();
-        if (!cseaCode) {
-            setActionMessage({ type: 'error', text: 'Please enter a CSEA Code to search.' });
-            return;
-        }
-        setCandidateLoading(true);
-        setActionMessage(null);
-        try {
-            const profile = await fetchParticipantProfile(cseaCode);
-            if (!searchedCandidates.some((c) => c.csea_code === profile.csea_code)) {
-                setSearchedCandidates((prev) => [profile, ...prev]);
-            }
-            setCandidateCseaInput('');
-        } catch (err: any) {
-            setActionMessage({ type: 'error', text: err.message || 'Student not found.' });
-        } finally {
-            setCandidateLoading(false);
-        }
+        await triggerCandidateSearch(candidateCseaInput);
     };
 
     const toggleChecklistCode = (cseaCode: string) => {
@@ -164,7 +182,6 @@ export const AdminEventView: React.FC = () => {
             setActionMessage({ type: 'error', text: 'Please select at least 1 student from the checklist to team up.' });
             return;
         }
-
         const maxAllowed = selectedEvent.max_team_size || 1;
         if (selectedChecklistCodes.length > maxAllowed) {
             setActionMessage({
@@ -173,7 +190,6 @@ export const AdminEventView: React.FC = () => {
             });
             return;
         }
-
         setTeamUpLoading(true);
         setActionMessage(null);
         try {
@@ -199,15 +215,11 @@ export const AdminEventView: React.FC = () => {
         }
     };
 
-    // UNION Search & Prioritized Ordering Logic:
-    // 1. CSEA Code matches first
-    // 2. Roll No matches second
-    // 3. Name matches third
+    // ── Filtering ────────────────────────────────────────────────
     const getFilteredParticipants = (): ParticipantUser[] => {
         const cseaQ = searchCseaQuery.trim().toLowerCase();
         const rollQ = searchRollQuery.trim().toLowerCase();
         const nameQ = searchNameQuery.trim().toLowerCase();
-
         if (!cseaQ && !rollQ && !nameQ) return participants;
 
         const cseaMatches: ParticipantUser[] = [];
@@ -223,7 +235,6 @@ export const AdminEventView: React.FC = () => {
                 }
             });
         }
-
         if (rollQ) {
             participants.forEach((p) => {
                 if (!seenCodes.has(p.csea_code) && p.register_number.toLowerCase().includes(rollQ)) {
@@ -232,7 +243,6 @@ export const AdminEventView: React.FC = () => {
                 }
             });
         }
-
         if (nameQ) {
             participants.forEach((p) => {
                 if (!seenCodes.has(p.csea_code) && p.full_name.toLowerCase().includes(nameQ)) {
@@ -241,13 +251,11 @@ export const AdminEventView: React.FC = () => {
                 }
             });
         }
-
         return [...cseaMatches, ...rollMatches, ...nameMatches];
     };
 
     const filteredParticipants = getFilteredParticipants();
 
-    // Group participants by team_no for team view
     const teamsMap: { [teamNo: number]: ParticipantUser[] } = {};
     filteredParticipants.forEach((p) => {
         const tNo = p.team_no || 0;
@@ -263,6 +271,14 @@ export const AdminEventView: React.FC = () => {
 
     return (
         <div className="space-y-8 font-inter">
+            {/* QR Scanner Modal */}
+            {scannerTarget && (
+                <QrScannerModal
+                    onScan={handleQrScan}
+                    onClose={() => setScannerTarget(null)}
+                />
+            )}
+
             {/* Header Banner */}
             <div className="aquatic-card p-6 sm:p-8 rounded-3xl border border-cyan-500/30 shadow-[0_0_40px_rgba(0,240,255,0.15)]">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -272,19 +288,17 @@ export const AdminEventView: React.FC = () => {
                             <span>EVENT ADMIN CONTROL DASHBOARD</span>
                         </div>
                         <h2 className="font-outfit text-2xl sm:text-4xl font-extrabold text-white uppercase tracking-tight">
-                            EVENT MANAGEMENT & ROSTER
+                            EVENT MANAGEMENT &amp; ROSTER
                         </h2>
                         <p className="text-slate-400 text-xs sm:text-sm">
                             Logged in as <span className="text-cyan-300 font-semibold">{user?.name || 'Admin'}</span>
                         </p>
                     </div>
-
                     <button
                         onClick={loadAssignedEvents}
                         className="btn-pill-outline px-4 py-2.5 rounded-full text-xs font-bold font-outfit uppercase flex items-center gap-2 cursor-pointer"
                     >
                         <RefreshCw className="w-4 h-4 text-cyan-400" />
-                        
                     </button>
                 </div>
             </div>
@@ -294,8 +308,7 @@ export const AdminEventView: React.FC = () => {
                 <div
                     className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] ${actionMessage.type === 'success'
                         ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
-                        : 'bg-rose-950/80 border-rose-400 text-rose-200'
-                        }`}
+                        : 'bg-rose-950/80 border-rose-400 text-rose-200'}`}
                 >
                     <div className="flex items-center gap-2">
                         {actionMessage.type === 'success' ? (
@@ -311,9 +324,9 @@ export const AdminEventView: React.FC = () => {
                 </div>
             )}
 
-            {/* Main Grid: Left Event Selector List, Right Event Control Panel */}
+            {/* Main Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                {/* Left Column: Assigned Events List */}
+                {/* Left Column: Event List */}
                 <div className="lg:col-span-4 space-y-4">
                     <h3 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-cyan-400" />
@@ -336,21 +349,13 @@ export const AdminEventView: React.FC = () => {
                                         onClick={() => handleSelectEvent(ev)}
                                         className={`p-4 rounded-2xl border transition-all cursor-pointer ${isSelected
                                             ? 'bg-cyan-950/90 border-cyan-400 shadow-[0_0_25px_rgba(0,240,255,0.25)]'
-                                            : 'aquatic-card border-cyan-500/20 hover:border-cyan-400/50'
-                                            }`}
+                                            : 'aquatic-card border-cyan-500/20 hover:border-cyan-400/50'}`}
                                     >
                                         <div className="flex items-center justify-between mb-1">
-                                            <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold">
-                                                {ev.event_type}
-                                            </span>
+                                            <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold">{ev.event_type}</span>
                                             <span className="text-[10px] font-mono text-slate-400">Max Team: {ev.max_team_size || 1}</span>
                                         </div>
                                         <h4 className="font-outfit font-bold text-white text-base">{ev.event_name}</h4>
-                                        {/* {ev.prize && (
-                                            <span className="text-[11px] font-mono text-amber-400 flex items-center gap-1 mt-1">
-                                                <Trophy className="w-3 h-3" /> {ev.prize}
-                                            </span>
-                                        )} */}
                                     </div>
                                 );
                             })}
@@ -358,7 +363,7 @@ export const AdminEventView: React.FC = () => {
                     )}
                 </div>
 
-                {/* Right Column: Selected Event Detail & Controls */}
+                {/* Right Column: Event Controls */}
                 <div className="lg:col-span-8 space-y-6">
                     {!selectedEvent ? (
                         <div className="aquatic-card rounded-3xl p-12 text-center text-slate-400 font-mono text-sm">
@@ -366,49 +371,39 @@ export const AdminEventView: React.FC = () => {
                         </div>
                     ) : (
                         <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/30 space-y-6">
-                            {/* Event Header Banner */}
+                            {/* Event Header */}
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-cyan-500/20 pb-4 gap-4">
                                 <div>
-                                    <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block">
-                                        EVENT CONTROL BOARD
-                                    </span>
-                                    <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white uppercase">
-                                        {selectedEvent.event_name}
-                                    </h3>
+                                    <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block">EVENT CONTROL BOARD</span>
+                                    <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white uppercase">{selectedEvent.event_name}</h3>
                                 </div>
-
-                                {/* Sub Tab Switcher */}
                                 <div className="flex items-center gap-2 p-1 bg-cyan-950 rounded-2xl border border-cyan-500/30">
                                     <button
                                         onClick={() => setAdminTab('roster')}
                                         className={`px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 ${adminTab === 'roster'
                                             ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
-                                            : 'text-slate-300 hover:text-white'
-                                            }`}
+                                            : 'text-slate-300 hover:text-white'}`}
                                     >
                                         <Users className="w-3.5 h-3.5" />
                                         <span>PARTICIPANTS ({participants.length})</span>
                                     </button>
-
                                     <button
                                         onClick={() => setAdminTab('teamup')}
                                         className={`px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 ${adminTab === 'teamup'
                                             ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
-                                            : 'text-slate-300 hover:text-white'
-                                            }`}
+                                            : 'text-slate-300 hover:text-white'}`}
                                     >
                                         <UserPlus className="w-3.5 h-3.5" />
-                                        <span>CHECKLIST & TEAM UP</span>
+                                        <span>CHECKLIST &amp; TEAM UP</span>
                                     </button>
                                 </div>
                             </div>
 
-                            {/* TAB 1: PARTICIPANTS ROSTER & DELETIONS */}
+                            {/* TAB 1: ROSTER */}
                             {adminTab === 'roster' && (
                                 <div className="space-y-6">
-                                    {/* Quick Action Tools Bar */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        {/* Remove single participant box */}
+                                        {/* Remove participant */}
                                         <div className="bg-cyan-950/60 p-4 rounded-2xl border border-rose-500/30 space-y-2">
                                             <label className="text-[11px] font-mono text-rose-300 font-bold block flex items-center gap-1.5">
                                                 <X className="w-4 h-4 text-rose-400 font-bold stroke-[3]" />
@@ -436,7 +431,7 @@ export const AdminEventView: React.FC = () => {
                                             </div>
                                         </div>
 
-                                        {/* Delete Team by Team No box */}
+                                        {/* Delete team */}
                                         <div className="bg-cyan-950/60 p-4 rounded-2xl border border-amber-500/30 space-y-2">
                                             <label className="text-[11px] font-mono text-amber-300 font-bold block flex items-center gap-1.5">
                                                 <Trash2 className="w-3.5 h-3.5 text-amber-400" />
@@ -465,12 +460,12 @@ export const AdminEventView: React.FC = () => {
                                         </div>
                                     </div>
 
-                                    {/* ── TRIPLE SEARCH BARS SECTION (UNION LOGIC) ──────────────── */}
+                                    {/* Search section with QR scan on CSEA field */}
                                     <div className="bg-cyan-950/40 p-4 rounded-2xl border border-cyan-500/30 space-y-3">
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs font-outfit font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
                                                 <Filter className="w-4 h-4 text-cyan-400" />
-                                                <span>SEARCH PARTICIPANTS (UNION SEARCH: CSEA CODE ➔ ROLL NO ➔ NAME)</span>
+                                                <span>SEARCH PARTICIPANTS (CSEA CODE ➔ ROLL NO ➔ NAME)</span>
                                             </span>
                                             {(searchCseaQuery || searchRollQuery || searchNameQuery) && (
                                                 <button
@@ -483,19 +478,31 @@ export const AdminEventView: React.FC = () => {
                                         </div>
 
                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                            {/* Search Bar 1: CSEA Code */}
-                                            <div className="relative">
-                                                <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
-                                                <input
-                                                    type="text"
-                                                    value={searchCseaQuery}
-                                                    onChange={(e) => setSearchCseaQuery(e.target.value)}
-                                                    placeholder="1st: Search CSEA Code..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500"
-                                                />
+                                            {/* CSEA Code + optional QR button */}
+                                            <div className="flex items-center gap-2">
+                                                <div className="relative flex-1">
+                                                    <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                                                    <input
+                                                        type="text"
+                                                        value={searchCseaQuery}
+                                                        onChange={(e) => setSearchCseaQuery(e.target.value)}
+                                                        placeholder="1st: Search CSEA Code..."
+                                                        className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500"
+                                                    />
+                                                </div>
+                                                {isMobile && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setScannerTarget('roster')}
+                                                        title="Scan QR Code"
+                                                        className="flex-shrink-0 p-2 rounded-xl bg-cyan-900/60 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-800 hover:text-white transition-all cursor-pointer"
+                                                    >
+                                                        <QrCode className="w-4 h-4" />
+                                                    </button>
+                                                )}
                                             </div>
 
-                                            {/* Search Bar 2: Roll No / Register No */}
+                                            {/* Roll No */}
                                             <div className="relative">
                                                 <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
                                                 <input
@@ -507,7 +514,7 @@ export const AdminEventView: React.FC = () => {
                                                 />
                                             </div>
 
-                                            {/* Search Bar 3: Name */}
+                                            {/* Name */}
                                             <div className="relative">
                                                 <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
                                                 <input
@@ -521,7 +528,7 @@ export const AdminEventView: React.FC = () => {
                                         </div>
                                     </div>
 
-                                    {/* Participants Roster Table / Cards */}
+                                    {/* Roster cards */}
                                     {rosterLoading ? (
                                         <div className="py-12 text-center text-cyan-400 font-mono text-xs">Loading Roster...</div>
                                     ) : filteredParticipants.length === 0 ? (
@@ -533,12 +540,8 @@ export const AdminEventView: React.FC = () => {
                                             {Object.keys(teamsMap).map((tNo) => {
                                                 const teamMembers = teamsMap[Number(tNo)];
                                                 if (teamMembers.length === 0) return null;
-
                                                 return (
-                                                    <div
-                                                        key={tNo}
-                                                        className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/25 space-y-3"
-                                                    >
+                                                    <div key={tNo} className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/25 space-y-3">
                                                         <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2">
                                                             <span className="font-mono text-xs font-bold text-cyan-300">
                                                                 TEAM #{tNo} ({teamMembers.length} member(s))
@@ -550,7 +553,6 @@ export const AdminEventView: React.FC = () => {
                                                                 <Trash2 className="w-3.5 h-3.5" /> Remove Team #{tNo}
                                                             </button>
                                                         </div>
-
                                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                             {teamMembers.map((p) => (
                                                                 <div
@@ -560,11 +562,8 @@ export const AdminEventView: React.FC = () => {
                                                                     <div>
                                                                         <div className="font-bold text-white text-sm">{p.full_name}</div>
                                                                         <div className="text-cyan-400 text-[11px]">{p.csea_code} • Roll: {p.register_number}</div>
-                                                                        <div className="text-slate-400 text-[10px]">
-                                                                            {p.department} ({p.year}) • {p.email}
-                                                                        </div>
+                                                                        <div className="text-slate-400 text-[10px]">{p.department} ({p.year}) • {p.email}</div>
                                                                     </div>
-
                                                                     <button
                                                                         onClick={() => handleRemoveParticipantByCsea(p.csea_code)}
                                                                         className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-rose-400 hover:text-white cursor-pointer ml-2 transition-all shadow-[0_0_15px_rgba(244,63,94,0.5)] hover:shadow-[0_0_22px_rgba(244,63,94,0.9)] flex items-center justify-center"
@@ -583,25 +582,36 @@ export const AdminEventView: React.FC = () => {
                                 </div>
                             )}
 
-                            {/* TAB 2: NON-PARTICIPATED STUDENTS SEARCH & CHECKLIST TEAM UP */}
+                            {/* TAB 2: TEAM UP */}
                             {adminTab === 'teamup' && (
                                 <div className="space-y-6">
-                                    {/* ── SEARCH BAR FOR TEAM UP CANDIDATES (CSEA CODE ONLY) ── */}
                                     <div className="p-4 rounded-2xl bg-cyan-950/60 border border-cyan-500/30 space-y-3">
                                         <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
                                             <Search className="w-4 h-4 text-cyan-400" />
                                             <span>SEARCH NON-PARTICIPATED STUDENT BY CSEA CODE</span>
                                         </h4>
                                         <form onSubmit={handleSearchStudent} className="flex flex-col sm:flex-row gap-3">
-                                            <div className="relative flex-1">
-                                                <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" />
-                                                <input
-                                                    type="text"
-                                                    value={candidateCseaInput}
-                                                    onChange={(e) => setCandidateCseaInput(e.target.value)}
-                                                    placeholder="Enter CSEA Code (e.g. CSEA-2026-005)"
-                                                    className="w-full pl-10 pr-3.5 py-2.5 bg-[#020d20] border border-cyan-500/40 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-400 placeholder:text-slate-500"
-                                                />
+                                            <div className="flex items-center gap-2 flex-1">
+                                                <div className="relative flex-1">
+                                                    <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" />
+                                                    <input
+                                                        type="text"
+                                                        value={candidateCseaInput}
+                                                        onChange={(e) => setCandidateCseaInput(e.target.value)}
+                                                        placeholder="Enter CSEA Code (e.g. CSEA-2026-005)"
+                                                        className="w-full pl-10 pr-3.5 py-2.5 bg-[#020d20] border border-cyan-500/40 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-400 placeholder:text-slate-500"
+                                                    />
+                                                </div>
+                                                {isMobile && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setScannerTarget('teamup')}
+                                                        title="Scan QR Code"
+                                                        className="flex-shrink-0 p-2.5 rounded-xl bg-cyan-900/60 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-800 hover:text-white transition-all cursor-pointer"
+                                                    >
+                                                        <QrCode className="w-4 h-4" />
+                                                    </button>
+                                                )}
                                             </div>
                                             <button
                                                 type="submit"
@@ -613,7 +623,7 @@ export const AdminEventView: React.FC = () => {
                                         </form>
                                     </div>
 
-                                    {/* Checklist Table */}
+                                    {/* Checklist */}
                                     <div>
                                         <div className="flex items-center justify-between mb-3">
                                             <h4 className="font-outfit text-xs font-bold text-slate-300 uppercase tracking-wider">
@@ -638,8 +648,7 @@ export const AdminEventView: React.FC = () => {
                                                             onClick={() => toggleChecklistCode(c.csea_code)}
                                                             className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-mono cursor-pointer transition-all ${isChecked
                                                                 ? 'bg-cyan-950 border-cyan-400 text-white shadow-[0_0_15px_rgba(0,240,255,0.2)]'
-                                                                : 'bg-cyan-950/30 border-cyan-500/20 text-slate-300 hover:border-cyan-400/40'
-                                                                }`}
+                                                                : 'bg-cyan-950/30 border-cyan-500/20 text-slate-300 hover:border-cyan-400/40'}`}
                                                         >
                                                             <div className="flex items-center gap-3">
                                                                 {isChecked ? (
@@ -650,16 +659,10 @@ export const AdminEventView: React.FC = () => {
                                                                 <div>
                                                                     <span className="font-bold text-white">{c.full_name}</span>
                                                                     <span className="text-cyan-400 text-[11px] ml-2 font-mono">({c.csea_code}) • Roll: {c.register_number}</span>
-                                                                    <span className="text-slate-400 text-[10px] block">
-                                                                        {c.department} • {c.college}
-                                                                    </span>
+                                                                    <span className="text-slate-400 text-[10px] block">{c.department} • {c.college}</span>
                                                                 </div>
                                                             </div>
-
-                                                            <span
-                                                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${isChecked ? 'bg-cyan-400 text-black' : 'bg-slate-800 text-slate-400'
-                                                                    }`}
-                                                            >
+                                                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${isChecked ? 'bg-cyan-400 text-black' : 'bg-slate-800 text-slate-400'}`}>
                                                                 {isChecked ? 'SELECTED' : 'UNCHECKED'}
                                                             </span>
                                                         </div>
@@ -677,9 +680,7 @@ export const AdminEventView: React.FC = () => {
                                             className="btn-pill-glow px-8 py-3 rounded-full font-outfit font-extrabold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer shadow-[0_0_25px_rgba(0,240,255,0.4)] disabled:opacity-50"
                                         >
                                             <UserPlus className="w-4 h-4 text-cyan-300" />
-                                            <span>
-                                                {teamUpLoading ? 'CREATING TEAM...' : `TEAM UP (${selectedChecklistCodes.length} SELECTED)`}
-                                            </span>
+                                            <span>{teamUpLoading ? 'CREATING TEAM...' : `TEAM UP (${selectedChecklistCodes.length} SELECTED)`}</span>
                                         </button>
                                     </div>
                                 </div>
