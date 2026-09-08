@@ -39,9 +39,8 @@ export const SuperAdminEventView: React.FC = () => {
     // Active Super Admin Mode: 'admin-features' | 'admin-assignment'
     const [superMode, setSuperMode] = useState<'admin-features' | 'admin-assignment'>('admin-assignment');
 
-    // 2 Distinct Search Query States for Super Admin Filtering (CSEA Code/ID & Name)
-    const [searchAdminCseaQuery, setSearchAdminCseaQuery] = useState<string>('');
-    const [searchAdminNameQuery, setSearchAdminNameQuery] = useState<string>('');
+    // Search Query State for Super Admin Filtering (by Name / Email)
+    const [searchAdminQuery, setSearchAdminQuery] = useState<string>('');
 
     useEffect(() => {
         loadAllEvents();
@@ -122,38 +121,16 @@ export const SuperAdminEventView: React.FC = () => {
         }
     };
 
-    // UNION Search Logic & Prioritized Ordering for Admins (CSEA Code/ID -> Name/Email)
+    // Filter Admins by Name / Email
     const getFilteredAdmins = (adminList: AdminUser[]): AdminUser[] => {
-        const cseaQ = searchAdminCseaQuery.trim().toLowerCase();
-        const nameQ = searchAdminNameQuery.trim().toLowerCase();
+        const q = searchAdminQuery.trim().toLowerCase();
+        if (!q) return adminList;
 
-        if (!cseaQ && !nameQ) return adminList;
-
-        const cseaMatches: AdminUser[] = [];
-        const nameMatches: AdminUser[] = [];
-        const seenIds = new Set<number>();
-
-        if (cseaQ) {
-            adminList.forEach((adm) => {
-                const cseaText = `${adm.admin_id} ${(adm as any).csea_code || ''}`.toLowerCase();
-                if (cseaText.includes(cseaQ)) {
-                    cseaMatches.push(adm);
-                    seenIds.add(adm.admin_id);
-                }
-            });
-        }
-
-        if (nameQ) {
-            adminList.forEach((adm) => {
-                const nameText = `${adm.name} ${adm.email}`.toLowerCase();
-                if (!seenIds.has(adm.admin_id) && nameText.includes(nameQ)) {
-                    nameMatches.push(adm);
-                    seenIds.add(adm.admin_id);
-                }
-            });
-        }
-
-        return [...cseaMatches, ...nameMatches];
+        return adminList.filter((adm) => {
+            const name = (adm.name || '').toLowerCase();
+            const email = (adm.email || '').toLowerCase();
+            return name.includes(q) || email.includes(q);
+        });
     };
 
     const filteredAssignedAdmins = getFilteredAdmins(assignedAdmins);
@@ -162,8 +139,7 @@ export const SuperAdminEventView: React.FC = () => {
     const filteredUnassignedAdmins = getFilteredAdmins(unassignedAdmins);
 
     const clearAdminSearches = () => {
-        setSearchAdminCseaQuery('');
-        setSearchAdminNameQuery('');
+        setSearchAdminQuery('');
     };
 
     return (
@@ -259,7 +235,7 @@ export const SuperAdminEventView: React.FC = () => {
                                             >
                                                 <div className="flex items-center justify-between mb-1">
                                                     <span className="text-[10px] font-mono text-blue-400 uppercase font-bold">
-                                                        EVENT #{ev.event_id} • {ev.event_type}
+                                                        {ev.event_type}
                                                     </span>
                                                 </div>
                                                 <h4 className="font-outfit font-bold text-white text-base">{ev.event_name}</h4>
@@ -297,47 +273,32 @@ export const SuperAdminEventView: React.FC = () => {
                                         </button>
                                     </div>
 
-                                    {/* ── SEARCH BARS FOR SUPER ADMIN (CSEA Code / Admin ID & Name) ── */}
+                                    {/* ── SEARCH BAR FOR SUPER ADMIN (Name / Email) ── */}
                                     <div className="bg-blue-950/40 p-4 rounded-2xl border border-blue-500/30 space-y-3">
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs font-outfit font-bold text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
                                                 <Filter className="w-4 h-4 text-blue-400" />
-                                                <span>SEARCH ADMINS (UNION SEARCH: CSEA CODE / ID ➔ NAME)</span>
+                                                <span>SEARCH ADMINS BY NAME</span>
                                             </span>
-                                            {(searchAdminCseaQuery || searchAdminNameQuery) && (
+                                            {searchAdminQuery && (
                                                 <button
                                                     onClick={clearAdminSearches}
                                                     className="text-[11px] font-mono text-blue-300 hover:text-white underline cursor-pointer"
                                                 >
-                                                    CLEAR FILTERS
+                                                    CLEAR FILTER
                                                 </button>
                                             )}
                                         </div>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                            {/* Search Bar 1: CSEA Code / Admin ID */}
-                                            <div className="relative">
-                                                <Search className="w-4 h-4 text-blue-400 absolute left-3 top-3" />
-                                                <input
-                                                    type="text"
-                                                    value={searchAdminCseaQuery}
-                                                    onChange={(e) => setSearchAdminCseaQuery(e.target.value)}
-                                                    placeholder="1st: Search CSEA Code / Admin ID..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-blue-500/30 rounded-xl text-xs font-mono text-white focus:border-blue-400 focus:outline-none placeholder:text-slate-500"
-                                                />
-                                            </div>
-
-                                            {/* Search Bar 2: Name / Email */}
-                                            <div className="relative">
-                                                <Search className="w-4 h-4 text-blue-400 absolute left-3 top-3" />
-                                                <input
-                                                    type="text"
-                                                    value={searchAdminNameQuery}
-                                                    onChange={(e) => setSearchAdminNameQuery(e.target.value)}
-                                                    placeholder="2nd: Search Admin Name / Email..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-blue-500/30 rounded-xl text-xs font-mono text-white focus:border-blue-400 focus:outline-none placeholder:text-slate-500"
-                                                />
-                                            </div>
+                                        <div className="relative">
+                                            <Search className="w-4 h-4 text-blue-400 absolute left-3.5 top-3" />
+                                            <input
+                                                type="text"
+                                                value={searchAdminQuery}
+                                                onChange={(e) => setSearchAdminQuery(e.target.value)}
+                                                placeholder="Search admin by name or email..."
+                                                className="w-full pl-10 pr-3 py-2 bg-[#020d20] border border-blue-500/30 rounded-xl text-xs font-mono text-white focus:border-blue-400 focus:outline-none placeholder:text-slate-500"
+                                            />
                                         </div>
                                     </div>
 
@@ -374,7 +335,7 @@ export const SuperAdminEventView: React.FC = () => {
                                                             </div>
                                                             <div className="text-blue-300 text-xs font-mono">{adm.email}</div>
                                                             <div className="text-slate-400 text-[10px] font-mono">
-                                                                ID: #{adm.admin_id} • Position: {adm.position || 'Admin'}
+                                                                {adm.position || 'Admin'}{adm.domain ? ` | ${adm.domain}` : ''}
                                                             </div>
                                                         </div>
 
@@ -412,7 +373,9 @@ export const SuperAdminEventView: React.FC = () => {
                                                         <div className="space-y-1">
                                                             <div className="font-outfit font-bold text-white text-sm">{adm.name}</div>
                                                             <div className="text-slate-400 text-xs font-mono">{adm.email}</div>
-                                                            <div className="text-slate-500 text-[10px] font-mono">ID: #{adm.admin_id} • {adm.position || 'Admin'}</div>
+                                                            <div className="text-slate-500 text-[10px] font-mono">
+                                                                {adm.position || 'Admin'}{adm.domain ? ` | ${adm.domain}` : ''}
+                                                            </div>
                                                         </div>
 
                                                         <button

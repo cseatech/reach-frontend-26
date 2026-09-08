@@ -231,14 +231,14 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
 
                         {detailLoading || !eventDetail ? (
                             <div className="py-20 text-center text-cyan-400 font-mono text-sm">
-                                Fetching Event #{selectedEventId} details...
+                                Fetching event details...
                             </div>
                         ) : (
                             <div className="space-y-6">
                                 <div>
                                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950 border border-cyan-500/40 text-cyan-300 text-xs font-mono uppercase mb-3">
                                         <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
-                                        <span>EVENT ID #{eventDetail.event_id} • {eventDetail.event_type}</span>
+                                        <span>{eventDetail.event_type}</span>
                                     </div>
                                     <h3 className="font-outfit text-3xl font-black text-white uppercase tracking-tight">
                                         {eventDetail.event_name}

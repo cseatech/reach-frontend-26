@@ -52,10 +52,8 @@ export const AdminEventView: React.FC = () => {
     const [removeTeamNoInput, setRemoveTeamNoInput] = useState<string>('');
     const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-    // Checklist & Team-up Search States (3 Distinct Search Bars for Team Up)
+    // Checklist & Team-up Search States (Search by CSEA Code)
     const [candidateCseaInput, setCandidateCseaInput] = useState<string>('');
-    const [candidateRollInput, setCandidateRollInput] = useState<string>('');
-    const [candidateNameInput, setCandidateNameInput] = useState<string>('');
     const [searchedCandidates, setSearchedCandidates] = useState<ParticipantUser[]>([]);
     const [candidateLoading, setCandidateLoading] = useState<boolean>(false);
     const [selectedChecklistCodes, setSelectedChecklistCodes] = useState<string[]>([]);
@@ -135,21 +133,19 @@ export const AdminEventView: React.FC = () => {
     // ── 2. Checklist & Team Up Handlers ────────────────────────
     const handleSearchStudent = async (e: React.FormEvent) => {
         e.preventDefault();
-        const query = candidateCseaInput.trim() || candidateRollInput.trim() || candidateNameInput.trim();
-        if (!query) {
-            setActionMessage({ type: 'error', text: 'Please enter a CSEA Code, Roll No, or Name to search.' });
+        const cseaCode = candidateCseaInput.trim();
+        if (!cseaCode) {
+            setActionMessage({ type: 'error', text: 'Please enter a CSEA Code to search.' });
             return;
         }
         setCandidateLoading(true);
         setActionMessage(null);
         try {
-            const profile = await fetchParticipantProfile(query);
+            const profile = await fetchParticipantProfile(cseaCode);
             if (!searchedCandidates.some((c) => c.csea_code === profile.csea_code)) {
                 setSearchedCandidates((prev) => [profile, ...prev]);
             }
             setCandidateCseaInput('');
-            setCandidateRollInput('');
-            setCandidateNameInput('');
         } catch (err: any) {
             setActionMessage({ type: 'error', text: err.message || 'Student not found.' });
         } finally {
@@ -198,6 +194,9 @@ export const AdminEventView: React.FC = () => {
             setActionMessage({ type: 'error', text: err.message || 'Error teaming up students.' });
         } finally {
             setTeamUpLoading(false);
+            setSelectedChecklistCodes([]);
+            setSearchedCandidates([]);
+            setCandidateCseaInput('');
         }
     };
 
@@ -285,8 +284,8 @@ export const AdminEventView: React.FC = () => {
                         onClick={loadAssignedEvents}
                         className="btn-pill-outline px-4 py-2.5 rounded-full text-xs font-bold font-outfit uppercase flex items-center gap-2 cursor-pointer"
                     >
-                        <RefreshCw className="w-3.5 h-3.5 text-cyan-400" />
-                        <span>REFRESH DATA</span>
+                        <RefreshCw className="w-4 h-4 text-cyan-400" />
+                        
                     </button>
                 </div>
             </div>
@@ -319,7 +318,7 @@ export const AdminEventView: React.FC = () => {
                 <div className="lg:col-span-4 space-y-4">
                     <h3 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-cyan-400" />
-                        <span>MY ASSIGNED EVENTS ({assignedEvents.length})</span>
+                        <span>{user?.privileged ? 'ALL EVENTS' : 'MY ASSIGNED EVENTS'} ({assignedEvents.length})</span>
                     </h3>
 
                     {loading ? (
@@ -343,16 +342,16 @@ export const AdminEventView: React.FC = () => {
                                     >
                                         <div className="flex items-center justify-between mb-1">
                                             <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold">
-                                                #{ev.event_id} • {ev.event_type}
+                                                {ev.event_type}
                                             </span>
                                             <span className="text-[10px] font-mono text-slate-400">Max Team: {ev.max_team_size || 1}</span>
                                         </div>
                                         <h4 className="font-outfit font-bold text-white text-base">{ev.event_name}</h4>
-                                        {ev.prize && (
+                                        {/* {ev.prize && (
                                             <span className="text-[11px] font-mono text-amber-400 flex items-center gap-1 mt-1">
                                                 <Trophy className="w-3 h-3" /> {ev.prize}
                                             </span>
-                                        )}
+                                        )} */}
                                     </div>
                                 );
                             })}
@@ -372,7 +371,7 @@ export const AdminEventView: React.FC = () => {
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-cyan-500/20 pb-4 gap-4">
                                 <div>
                                     <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block">
-                                        EVENT ID #{selectedEvent.event_id} CONTROL BOARD
+                                        EVENT CONTROL BOARD
                                     </span>
                                     <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white uppercase">
                                         {selectedEvent.event_name}
@@ -588,45 +587,30 @@ export const AdminEventView: React.FC = () => {
                             {/* TAB 2: NON-PARTICIPATED STUDENTS SEARCH & CHECKLIST TEAM UP */}
                             {adminTab === 'teamup' && (
                                 <div className="space-y-6">
-                                    {/* ── TRIPLE SEARCH BARS FOR TEAM UP CANDIDATES ── */}
+                                    {/* ── SEARCH BAR FOR TEAM UP CANDIDATES (CSEA CODE ONLY) ── */}
                                     <div className="p-4 rounded-2xl bg-cyan-950/60 border border-cyan-500/30 space-y-3">
                                         <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
                                             <Search className="w-4 h-4 text-cyan-400" />
-                                            <span>SEARCH NON-PARTICIPATED STUDENT BY ANY CRITERIA</span>
+                                            <span>SEARCH NON-PARTICIPATED STUDENT BY CSEA CODE</span>
                                         </h4>
-                                        <form onSubmit={handleSearchStudent} className="space-y-3">
-                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                        <form onSubmit={handleSearchStudent} className="flex flex-col sm:flex-row gap-3">
+                                            <div className="relative flex-1">
+                                                <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" />
                                                 <input
                                                     type="text"
                                                     value={candidateCseaInput}
                                                     onChange={(e) => setCandidateCseaInput(e.target.value)}
-                                                    placeholder="CSEA Code (e.g. CSEA-2026-005)"
-                                                    className="px-3.5 py-2 bg-[#020d20] border border-cyan-500/40 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-400"
-                                                />
-                                                <input
-                                                    type="text"
-                                                    value={candidateRollInput}
-                                                    onChange={(e) => setCandidateRollInput(e.target.value)}
-                                                    placeholder="Roll No / Reg No"
-                                                    className="px-3.5 py-2 bg-[#020d20] border border-cyan-500/40 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-400"
-                                                />
-                                                <input
-                                                    type="text"
-                                                    value={candidateNameInput}
-                                                    onChange={(e) => setCandidateNameInput(e.target.value)}
-                                                    placeholder="Student Name"
-                                                    className="px-3.5 py-2 bg-[#020d20] border border-cyan-500/40 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-400"
+                                                    placeholder="Enter CSEA Code (e.g. CSEA-2026-005)"
+                                                    className="w-full pl-10 pr-3.5 py-2.5 bg-[#020d20] border border-cyan-500/40 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-400 placeholder:text-slate-500"
                                                 />
                                             </div>
-                                            <div className="flex justify-end">
-                                                <button
-                                                    type="submit"
-                                                    disabled={candidateLoading}
-                                                    className="btn-pill-glow px-6 py-2.5 rounded-xl text-xs font-outfit font-bold uppercase cursor-pointer"
-                                                >
-                                                    {candidateLoading ? 'SEARCHING...' : 'SEARCH & ADD TO CHECKLIST'}
-                                                </button>
-                                            </div>
+                                            <button
+                                                type="submit"
+                                                disabled={candidateLoading || !candidateCseaInput.trim()}
+                                                className="btn-pill-glow px-6 py-2.5 rounded-xl text-xs font-outfit font-bold uppercase cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                                            >
+                                                {candidateLoading ? 'SEARCHING...' : 'SEARCH & ADD TO CHECKLIST'}
+                                            </button>
                                         </form>
                                     </div>
 
@@ -643,7 +627,7 @@ export const AdminEventView: React.FC = () => {
 
                                         {searchedCandidates.length === 0 ? (
                                             <div className="p-8 text-center text-slate-400 font-mono text-xs aquatic-card rounded-2xl">
-                                                Use any of the search bars above to add candidates to your team formation checklist.
+                                                Enter a student&apos;s CSEA Code above to find and add them to your team formation checklist.
                                             </div>
                                         ) : (
                                             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
