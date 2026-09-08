@@ -68,7 +68,7 @@ export const AdminEventView: React.FC = () => {
     const loadAssignedEvents = async () => {
         setLoading(true);
         try {
-            const data = await fetchAdminAssignedEvents(user?.token);
+            const data = await fetchAdminAssignedEvents();
             setAssignedEvents(data.assigned_events || []);
             if (data.assigned_events && data.assigned_events.length > 0) {
                 handleSelectEvent(data.assigned_events[0]);
@@ -86,7 +86,7 @@ export const AdminEventView: React.FC = () => {
         setActionMessage(null);
         setSelectedChecklistCodes([]);
         try {
-            const data = await fetchEventParticipants(event.event_id, user?.token);
+            const data = await fetchEventParticipants(event.event_id);
             setParticipants(data.participants || []);
         } catch (err) {
             console.error(err);
@@ -102,7 +102,7 @@ export const AdminEventView: React.FC = () => {
 
         setActionMessage(null);
         try {
-            const res = await removeEventParticipant(selectedEvent.event_id, codeToRemove, user?.token);
+            const res = await removeEventParticipant(selectedEvent.event_id, codeToRemove);
             if (res.success) {
                 setActionMessage({ type: 'success', text: res.message || `Participant ${codeToRemove} removed.` });
                 handleSelectEvent(selectedEvent);
@@ -120,7 +120,7 @@ export const AdminEventView: React.FC = () => {
 
         setActionMessage(null);
         try {
-            const res = await removeEventTeam(selectedEvent.event_id, teamNo, user?.token);
+            const res = await removeEventTeam(selectedEvent.event_id, teamNo);
             if (res.success) {
                 setActionMessage({ type: 'success', text: res.message || `Team #${teamNo} removed.` });
                 handleSelectEvent(selectedEvent);
@@ -143,7 +143,7 @@ export const AdminEventView: React.FC = () => {
         setCandidateLoading(true);
         setActionMessage(null);
         try {
-            const profile = await fetchParticipantProfile(query, user?.token);
+            const profile = await fetchParticipantProfile(query);
             if (!searchedCandidates.some((c) => c.csea_code === profile.csea_code)) {
                 setSearchedCandidates((prev) => [profile, ...prev]);
             }
@@ -182,7 +182,7 @@ export const AdminEventView: React.FC = () => {
         setTeamUpLoading(true);
         setActionMessage(null);
         try {
-            const res = await addEventParticipants(selectedEvent.event_id, selectedChecklistCodes, user?.token);
+            const res = await addEventParticipants(selectedEvent.event_id, selectedChecklistCodes);
             if (res.success) {
                 setActionMessage({
                     type: 'success',

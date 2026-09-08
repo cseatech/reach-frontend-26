@@ -66,22 +66,20 @@ const LoginPage: React.FC = () => {
         <div className="flex p-1 bg-[#020b18]/80 rounded-xl border border-cyan-500/30 mb-8 max-w-xs mx-auto">
           <button
             type="button"
-            className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
-              !isAdminMode
-                ? "btn-pill-glow text-white"
-                : "text-slate-400 hover:text-cyan-300"
-            }`}
+            className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${!isAdminMode
+              ? "btn-pill-glow text-white"
+              : "text-slate-400 hover:text-cyan-300"
+              }`}
             onClick={() => setIsAdminMode(false)}
           >
             User Login
           </button>
           <button
             type="button"
-            className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
-              isAdminMode
-                ? "btn-pill-glow text-white"
-                : "text-slate-400 hover:text-cyan-300"
-            }`}
+            className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${isAdminMode
+              ? "btn-pill-glow text-white"
+              : "text-slate-400 hover:text-cyan-300"
+              }`}
             onClick={() => setIsAdminMode(true)}
           >
             Admin Login
@@ -90,7 +88,7 @@ const LoginPage: React.FC = () => {
 
         {/* Header Badge & Title */}
         <div className="text-center mb-8">
-          
+
           <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-1">
             SYNC&apos;26
           </p>
@@ -170,14 +168,14 @@ const LoginPage: React.FC = () => {
               placeholder="Enter your password"
             />
             {!isAdminMode && (
-                <button
-                  type="button"
-                  className="text-[11px] text-cyan-400/80 hover:text-cyan-300 transition-colors cursor-pointer"
-                  onClick={() => navigate("/forgot-password")}
-                >
-                  Forgot Password?
-                </button>
-              )}
+              <button
+                type="button"
+                className="text-[11px] text-cyan-400/80 hover:text-cyan-300 transition-colors cursor-pointer"
+                onClick={() => navigate("/forgot-password")}
+              >
+                Forgot Password?
+              </button>
+            )}
           </div>
 
           <button
