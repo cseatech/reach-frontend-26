@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { OceanCanvas } from './components/OceanCanvas';
 import { OpeningAnimation } from './components/OpeningAnimation';
 import { Navbar, type AppView } from './components/Navbar';
@@ -9,27 +10,149 @@ import { EventHighlightsSection } from './components/EventHighlightsSection';
 import { EventsPage } from './components/EventsPage';
 import { WorkshopsPage } from './components/WorkshopsPage';
 import { SponsorsFaqSection } from './components/SponsorsFaqSection';
-import { AuthProvider } from './context/AuthContext'
-import LoginPage from './components/LoginPage'
-import RegisterPage from './components/RegisterPage'
-import ForgotPasswordPage from './components/ForgotPasswordPage'
-import ProfilePage from './components/ProfilePage'
-import ProtectedRoute from './components/ProtectedRoute'
-import PublicRoute from './components/PublicRoute'
-import { useAuth } from './context/AuthContext'
+import { Footer } from './components/Footer';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import LoginPage from './components/LoginPage';
+import RegisterPage from './components/RegisterPage';
+import ForgotPasswordPage from './components/ForgotPasswordPage';
+import ProfilePage from './components/ProfilePage';
+import ProtectedRoute from './components/ProtectedRoute';
+import PublicRoute from './components/PublicRoute';
+
+// Ensure browser does not interfere with custom smooth scrolls
+if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+  window.history.scrollRestoration = 'manual';
+}
+
+export const scrollToSection = (sectionId?: string, smooth = true) => {
+  if (!sectionId || sectionId === 'hero' || sectionId === 'home') {
+    window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+    return;
+  }
+  const el = document.getElementById(sectionId);
+  if (el) {
+    const y = el.getBoundingClientRect().top + window.scrollY - 80; // 80px offset for fixed navbar
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' });
+  } else {
+    window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+  }
+};
+
+import type { Variants } from 'framer-motion';
+
+const pageVariants: Variants = {
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+  exit: { opacity: 0, y: -10, transition: { duration: 0.2, ease: 'easeIn' } }
+};
+
 function Home() {
   const [showOpening, setShowOpening] = useState(() => {
     return !sessionStorage.getItem('hasSeenOpening');
   });
   const auth = useAuth();
   const navigate = useNavigate();
-  const currentUser = auth.user
-    ? {
-        name: auth.user.full_name || auth.user.name || auth.user.email,
-        email: auth.user.email,
-        passId: auth.user.csea_code,
-      }
-    : null;
+  const location = useLocation();
+
+  // Handle smooth scroll when arriving at Home with a target section in state
+  useEffect(() => {
+    const target = (location.state as { scrollTo?: string })?.scrollTo;
+    if (target) {
+      let attempts = 0;
+      const maxAttempts = 20;
+
+      const performScroll = () => {
+        const el = document.getElementById(target);
+        if (el) {
+          scrollToSection(target, true);
+        } else if (attempts < maxAttempts) {
+          attempts++;
+          setTimeout(performScroll, 50);
+        }
+      };
+
+      // Slight timeout for layout stabilization
+      const timer1 = setTimeout(performScroll, 50);
+      const timer2 = setTimeout(() => {
+        scrollToSection(target, true);
+        window.history.replaceState({}, document.title);
+      }, 350);
+
+      return () => {
+        clearTimeout(timer1);
+        clearTimeout(timer2);
+      };
+    } else if (!location.hash) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [location.pathname, location.state]);
+
+  const handleOpeningComplete = () => {
+    setShowOpening(false);
+    sessionStorage.setItem('hasSeenOpening', 'true');
+  };
+
+  return (
+    <div className="relative min-h-screen text-slate-100 flex flex-col justify-between">
+      {showOpening && <OpeningAnimation onComplete={handleOpeningComplete} />}
+
+      <main className="relative z-10 flex-1">
+        <HeroSection
+          onOpenRegister={auth.isAuthenticated ? undefined : () => navigate('/register')}
+          onExploreMore={() => scrollToSection('about', true)}
+        />
+        <AboutSection />
+        <EventHighlightsSection onExploreEvents={() => navigate('/events')} />
+        <SponsorsFaqSection onOpenRegister={auth.isAuthenticated ? undefined : () => navigate('/register')} />
+      </main>
+    </div>
+  );
+}
+
+// Wrapper for the individual subpages — animates smoothly with Footer included
+function PageWrapper({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  return (
+    <div className="relative min-h-screen text-slate-100 flex flex-col justify-between">
+      <main className="relative z-10 flex-1 flex flex-col">
+        {children}
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function EventsRoute() {
+  const navigate = useNavigate();
+  return (
+    <PageWrapper>
+      <EventsPage onBackToHome={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+    </PageWrapper>
+  );
+}
+
+function WorkshopsRoute() {
+  const navigate = useNavigate();
+  return (
+    <PageWrapper>
+      <WorkshopsPage onBackToHome={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+    </PageWrapper>
+  );
+}
+
+function MainLayout() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const auth = useAuth();
+
+  // Determine current navbar view
+  let currentView: AppView = 'home';
+  if (location.pathname === '/events') currentView = 'events';
+  else if (location.pathname === '/workshops') currentView = 'workshops';
+  else if (['/login', '/register', '/forgot-password'].includes(location.pathname)) currentView = 'auth';
 
   const handleNavigate = (view: AppView, sectionId?: string) => {
     if (view === 'events') {
@@ -38,162 +161,111 @@ function Home() {
     } else if (view === 'workshops') {
       navigate('/workshops');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }else {
-      if (sectionId) {
-        const el = document.getElementById(sectionId);
-        if (el) {
-          const y = el.getBoundingClientRect().top + window.scrollY - 80; // 80px offset for fixed navbar
-          window.scrollTo({ top: y, behavior: 'smooth' });
+    } else {
+      if (location.pathname === '/') {
+        scrollToSection(sectionId, true);
+      } else {
+        if (sectionId && sectionId !== 'hero' && sectionId !== 'home') {
+          navigate('/', { state: { scrollTo: sectionId } });
         } else {
+          navigate('/');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
   };
 
-  const handleOpeningComplete = () => {
-    setShowOpening(false);
-    sessionStorage.setItem('hasSeenOpening', 'true');
-  };
+  const currentUser = auth.user
+    ? {
+        name: auth.user.full_name || auth.user.name || auth.user.email,
+        email: auth.user.email,
+        passId: auth.user.csea_code,
+      }
+    : null;
 
   return (
-    <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black">
-      {showOpening && <OpeningAnimation onComplete={handleOpeningComplete} />}
+    <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black flex flex-col justify-between">
+      {/* Persistent 3D Ocean Canvas */}
       <OceanCanvas />
-      
+
+      {/* Global Fixed Navbar */}
       <Navbar
         onOpenRegister={() => navigate('/register')}
         onOpenLogin={() => navigate('/login')}
         currentUser={currentUser}
         onLogout={auth.logout}
-        currentView="home"
+        currentView={currentView}
         onNavigate={handleNavigate}
       />
 
-      <main className="relative z-10">
-        <HeroSection
-          onOpenRegister={auth.isAuthenticated ? undefined : () => navigate('/register')}
-          onExploreMore={() => handleNavigate('home', 'about')}
-        />
-        <AboutSection />
-        <EventHighlightsSection onExploreEvents={() => handleNavigate('events')} />
-        <SponsorsFaqSection onOpenRegister={auth.isAuthenticated ? undefined : () => navigate('/register')} />
-      </main>
+      {/* Smoothly Animated Route Transitions */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={location.pathname}
+          variants={pageVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          className="flex-1 flex flex-col"
+        >
+          <Routes location={location}>
+            <Route path="/" element={<Home />} />
+            <Route path="/events" element={<EventsRoute />} />
+            <Route path="/workshops" element={<WorkshopsRoute />} />
+            <Route
+              path="/login"
+              element={
+                <PublicRoute>
+                  <PageWrapper>
+                    <LoginPage />
+                  </PageWrapper>
+                </PublicRoute>
+              }
+            />
+            <Route
+              path="/register"
+              element={
+                <PublicRoute>
+                  <PageWrapper>
+                    <RegisterPage />
+                  </PageWrapper>
+                </PublicRoute>
+              }
+            />
+            <Route
+              path="/forgot-password"
+              element={
+                <PublicRoute>
+                  <PageWrapper>
+                    <ForgotPasswordPage />
+                  </PageWrapper>
+                </PublicRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <PageWrapper>
+                    <ProfilePage />
+                  </PageWrapper>
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
-
-// Wrapper for the individual pages — includes the same OceanCanvas + Navbar as the landing page
-function PageWrapper({ children, currentView, onNavigate }: {
-  children: React.ReactNode;
-  currentView?: string;
-  onNavigate?: (view: AppView, sectionId?: string) => void;
-}) {
-  const auth = useAuth();
-  const navigate = useNavigate();
-  const handleNavigate = onNavigate ?? ((view: AppView) => {
-    if (view === 'events') navigate('/events');
-    else if (view === 'workshops') navigate('/workshops');
-    else navigate('/');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  return (
-    <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black">
-      <OceanCanvas />
-      <Navbar
-        onOpenRegister={() => navigate('/register')}
-        onOpenLogin={() => navigate('/login')}
-        currentUser={auth.user ? {
-          name: auth.user.full_name || auth.user.name || auth.user.email,
-          email: auth.user.email,
-          passId: auth.user.csea_code,
-        } : null}
-        onLogout={auth.logout}
-        currentView={(currentView ?? 'home') as AppView}
-        onNavigate={handleNavigate}
-      />
-      <main className="relative z-10">
-        {children}
-      </main>
-    </div>
-  );
-}
-
-function EventsRoute() {
-  const navigate = useNavigate();
-  return (
-    <PageWrapper currentView="events">
-      <EventsPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
-    </PageWrapper>
-  );
-}
-
-function WorkshopsRoute() {
-  const navigate = useNavigate();
-  return (
-    <PageWrapper currentView="workshops">
-      <WorkshopsPage onBackToHome={() => { navigate('/'); window.scrollTo(0,0); }} />
-    </PageWrapper>
-  );
-}
-
 
 export default function App() {
   return (
-    
-        <AuthProvider>
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/events" element={<EventsRoute />} />
-        <Route path="/workshops" element={<WorkshopsRoute />} />
-          <Route
-            path="/login"
-            element={
-              <PublicRoute>
-                <PageWrapper currentView="auth">
-                  <LoginPage />
-                </PageWrapper>
-              </PublicRoute>
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <PublicRoute>
-                <PageWrapper currentView="auth">
-                  <RegisterPage />
-                </PageWrapper>
-              </PublicRoute>
-            }
-          />
-          <Route
-            path="/forgot-password"
-            element={
-              <PublicRoute>
-                <PageWrapper currentView="auth">
-                  <ForgotPasswordPage />
-                </PageWrapper>
-              </PublicRoute>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <PageWrapper currentView="home">
-                  <ProfilePage />
-                </PageWrapper>
-              </ProtectedRoute>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+    <AuthProvider>
+      <BrowserRouter>
+        <MainLayout />
       </BrowserRouter>
     </AuthProvider>
-    
   );
 }

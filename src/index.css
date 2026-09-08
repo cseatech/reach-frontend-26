@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+  }
   :root {
     --font-outfit: 'Outfit', sans-serif;
     --font-inter: 'Inter', sans-serif;

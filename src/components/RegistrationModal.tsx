@@ -283,7 +283,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
             {/* Ticket Card Component */}
             <div className="p-6 rounded-3xl bg-gradient-to-br from-[#03152c] via-[#052347] to-[#010915] border-2 border-cyan-400 text-left shadow-[0_0_50px_rgba(0,240,255,0.3)] relative overflow-hidden mb-6">
               {/* Top Water Glow */}
-              <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-cyan-400 via-teal-300 to-purple-500" />
+              <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-cyan-400 via-teal-300 to-blue-500" />
 
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-cyan-500/30 pb-4 mb-4 gap-2">
                 <div>

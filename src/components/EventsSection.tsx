@@ -10,9 +10,9 @@ interface EventsSectionProps {
 const ICON_MAP: Record<string, React.ReactNode> = {
   Code: <Code className="w-8 h-8 text-cyan-400" />,
   Terminal: <Terminal className="w-8 h-8 text-teal-400" />,
-  Brain: <Brain className="w-8 h-8 text-purple-400" />,
+  Brain: <Brain className="w-8 h-8 text-sky-400" />,
   Gamepad2: <Gamepad2 className="w-8 h-8 text-cyan-400" />,
-  Users: <UsersIcon className="w-8 h-8 text-indigo-400" />,
+  Users: <UsersIcon className="w-8 h-8 text-blue-400" />,
 };
 
 export const EventsSection: React.FC<EventsSectionProps> = ({ onSelectEventForRegister }) => {
@@ -25,7 +25,7 @@ export const EventsSection: React.FC<EventsSectionProps> = ({ onSelectEventForRe
         <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
           EVENTS
         </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
       </div>
 
       {/* Sub-header */}

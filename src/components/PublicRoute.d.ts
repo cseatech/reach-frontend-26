@@ -1,6 +1,6 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 interface PublicRouteProps {
-    children: React.ReactNode;
+    children: ReactNode;
 }
 declare const PublicRoute: FC<PublicRouteProps>;
 export default PublicRoute;

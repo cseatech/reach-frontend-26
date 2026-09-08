@@ -81,7 +81,7 @@ const RegisterPage: React.FC = () => {
   // Redirect to home when user is authenticated after registration
   useEffect(() => {
     if (auth.isAuthenticated && auth.user) {
-      navigate("/home", { replace: true });
+      navigate("/", { replace: true });
     }
   }, [auth.isAuthenticated, auth.user, navigate]);
 
@@ -132,9 +132,9 @@ const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen pt-32 pb-20 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto font-inter flex flex-col justify-center">
+    <div className="flex-1 pt-32 pb-16 px-4 sm:px-6 lg:px-8 max-w-3xl w-full mx-auto font-inter flex flex-col justify-center">
       {/* Top Breadcrumb / Back Button */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-8 lg:hidden">
         <button
           onClick={() => navigate("/")}
           className="btn-pill-outline px-4 py-2 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-2 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_15px_rgba(0,240,255,0.15)]"

@@ -18,7 +18,7 @@ export const TeamSection: React.FC = () => {
         <h2 className="font-syne text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
           THE <span className="text-cyan-400">ORGANIZING CREW</span>
         </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-600 mx-auto my-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-600 mx-auto my-4 rounded-full" />
         <p className="text-slate-300 text-base sm:text-lg">
           Meet the faculty mentors & CSEA office bearers driving SYNC 2026 at College of Engineering Guindy.
         </p>
@@ -32,7 +32,7 @@ export const TeamSection: React.FC = () => {
             className="aquatic-card p-6 rounded-3xl border border-cyan-500/20 aquatic-card-hover text-center flex flex-col items-center group"
           >
             {/* Avatar Container with Subaquatic Glow Frame */}
-            <div className="relative w-24 h-24 rounded-full p-1 bg-gradient-to-r from-cyan-400 via-teal-300 to-purple-600 mb-4 shadow-[0_0_20px_rgba(0,240,255,0.3)] group-hover:scale-105 transition-transform">
+            <div className="relative w-24 h-24 rounded-full p-1 bg-gradient-to-r from-cyan-400 via-teal-300 to-blue-600 mb-4 shadow-[0_0_20px_rgba(0,240,255,0.3)] group-hover:scale-105 transition-transform">
               <img
                 src={member.avatarUrl}
                 alt={member.name}

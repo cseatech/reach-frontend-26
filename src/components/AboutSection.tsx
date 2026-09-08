@@ -12,7 +12,7 @@ export const AboutSection: React.FC<AboutSectionProps> = () => {
         <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
           ABOUT
         </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
       </div>
 
       {/* About SYNC & About CSEA */}

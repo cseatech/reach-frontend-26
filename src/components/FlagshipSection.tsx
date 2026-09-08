@@ -22,7 +22,7 @@ export const FlagshipSection: React.FC<FlagshipSectionProps> = ({ onOpenRegister
         <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
           FLAGSHIPS
         </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto mt-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
       </div>
 
       {/* Sub-header */}
@@ -30,7 +30,7 @@ export const FlagshipSection: React.FC<FlagshipSectionProps> = ({ onOpenRegister
         <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
           NATIONAL <span className="bg-gradient-to-r from-cyan-300 via-teal-300 to-blue-400 bg-clip-text text-transparent">FLAGSHIP CONCLAVES</span>
         </h3>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-purple-500 mx-auto my-4 rounded-full" />
+        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto my-4 rounded-full" />
         <p className="text-slate-300 text-base sm:text-lg text-justify">
           High-stakes technical battles designed for elite software builders and research scholars.
         </p>
