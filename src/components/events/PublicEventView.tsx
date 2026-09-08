@@ -14,10 +14,10 @@ import {
 import {
     fetchAllEvents,
     fetchEventDetails,
-} from '../../api/eventsApi';
+} from '../../services/eventsApi';
 import type {
     EventItem,
-} from '../../api/eventsApi';
+} from '../../services/eventsApi';
 
 interface PublicEventViewProps {
     onOpenAuth?: () => void;
@@ -50,12 +50,8 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
         setSelectedEventId(eventId);
         setDetailLoading(true);
         try {
-            console.log("in open handler", eventId);
-
             const data = await fetchEventDetails(eventId);
-            console.log(data);
             setEventDetail(data);
-
         } catch (err: any) {
             console.error(err);
         } finally {
@@ -109,7 +105,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 {/* Category Tabs */}
                 <div className="flex items-center gap-2 p-1 bg-cyan-950/80 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
-                    {['all', 'technical', 'non-technical', 'flagship'].map((tab) => (
+                    {['all', 'tech', 'non-tech', 'flagship'].map((tab) => (
                         <button
                             key={tab}
                             onClick={() => setFilterType(tab)}
@@ -118,7 +114,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
                                 : 'text-slate-300 hover:text-white'
                                 }`}
                         >
-                            {tab.replace('-', ' ')}
+                            {["tech", "non-tech"].includes(tab) ? `${tab.replace("-", " ")}nical` : tab.replace("-"," ")}
                         </button>
                     ))}
                 </div>

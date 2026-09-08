@@ -22,11 +22,11 @@ import {
     removeEventTeam,
     addEventParticipants,
     fetchParticipantProfile,
-} from '../../api/eventsApi';
+} from '../../services/eventsApi';
 import type {
     EventItem,
     ParticipantUser,
-} from '../../api/eventsApi';
+} from '../../services/eventsApi';
 import { useAuth } from '../../context/AuthContext';
 
 export const AdminEventView: React.FC = () => {

@@ -17,11 +17,11 @@ import {
     assignEventAdmin,
     removeEventAdmin,
     fetchAllSystemAdmins,
-} from '../../api/eventsApi';
+} from '../../services/eventsApi';
 import type {
     EventItem,
     AdminUser,
-} from '../../api/eventsApi';
+} from '../../services/eventsApi';
 import { AdminEventView } from './AdminEventView';
 
 
