@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, LogIn, User, LogOut } from 'lucide-react';
 import { CseaCloudLogo } from './Logos';
-import {useNavigate} from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 export type AppView = 'home' | 'events' | 'workshops' | 'auth';
 
 interface NavbarProps {
@@ -117,11 +117,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-40 font-inter ${
-          scrolled
+        className={`fixed top-0 left-0 right-0 z-40 font-inter ${scrolled
             ? 'py-3 bg-[#020916]/85 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,10,30,0.6)]'
             : 'py-5 bg-transparent'
-        }`}
+          }`}
         style={{
           borderBottom: scrolled ? '1px solid rgba(0,240,255,0.2)' : '1px solid transparent',
           transition: 'padding 0.5s ease, background-color 0.5s ease, box-shadow 0.5s ease, border-color 0.5s ease'
@@ -147,11 +146,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={link.label}
                   onClick={() => handleLinkClick(link)}
-                  className={`text-xs font-semibold tracking-wider uppercase transition-all relative py-1 cursor-pointer bg-transparent border-none ${
-                    active
+                  className={`text-xs font-semibold tracking-wider uppercase transition-all relative py-1 cursor-pointer bg-transparent border-none ${active
                       ? 'text-cyan-400 font-bold'
                       : 'text-slate-300 hover:text-white'
-                  }`}
+                    }`}
                 >
                   {link.label}
                   {active && (
@@ -285,9 +283,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                   {/* Link label */}
                   <span
-                    className={`font-outfit font-extrabold text-2xl tracking-widest uppercase transition-colors duration-200 ${
-                      active ? 'text-cyan-400' : 'text-white group-hover:text-cyan-400'
-                    }`}
+                    className={`font-outfit font-extrabold text-2xl tracking-widest uppercase transition-colors duration-200 ${active ? 'text-cyan-400' : 'text-white group-hover:text-cyan-400'
+                      }`}
                   >
                     {link.label}
                   </span>

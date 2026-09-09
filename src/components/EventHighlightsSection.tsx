@@ -21,7 +21,7 @@ export const EventHighlightsSection: React.FC<EventHighlightsSectionProps> = ({
     },
     {
       icon: <Users className="w-8 h-8 text-cyan-400" />,
-      title: '1500+ Attendees',
+      title: '800+ Attendees',
       subtitle: 'Industry experts, leaders & innovators',
     },
   ];
