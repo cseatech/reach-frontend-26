@@ -14,6 +14,13 @@ import {
 import { fetchEventDetails } from '../../services/eventsApi';
 import type { EventItem } from '../../services/eventsApi';
 import { useAuth } from '../../context/AuthContext';
+import preEventsData from '../../data/preEvents.json';
+
+interface PreEventItem extends EventItem {
+    start_date: string;
+    end_date: string;
+    venue: string;
+}
 
 // ── Helpers ────────────────────────────────────────────────────
 
@@ -85,14 +92,30 @@ export const EventDetailPage: React.FC = () => {
     useEffect(() => {
         if (!event_id) return;
         setLoading(true);
-        fetchEventDetails(event_id)
-            .then((data) => {
-                setEvent(data);
-                setImgSrc(getEventImageUrl(data.event_name));
-            })
-            .catch((err) => setError(err.message || 'Failed to load event.'))
-            .finally(() => setLoading(false));
+        const numId = Number(event_id);
+        // Pre-events (id >= 1001) are stored locally — no API call needed
+        if (numId >= 1001) {
+            const found = (preEventsData as unknown as PreEventItem[]).find((e) => e.event_id === numId);
+            if (found) {
+                setEvent(found);
+                setImgSrc(getEventImageUrl(found.event_name));
+            } else {
+                setError('Pre-event not found.');
+            }
+            setLoading(false);
+        } else {
+            fetchEventDetails(event_id)
+                .then((data) => {
+                    setEvent(data);
+                    setImgSrc(getEventImageUrl(data.event_name));
+                })
+                .catch((err) => setError(err.message || 'Failed to load event.'))
+                .finally(() => setLoading(false));
+        }
     }, [event_id]);
+
+    const isPreEvent = event ? (event as PreEventItem).start_date !== undefined : false;
+    const preEvent = isPreEvent ? (event as PreEventItem) : null;
 
     const contactEntries = event?.contact
         ? Object.entries(event.contact as Record<string, string>)
@@ -154,32 +177,32 @@ export const EventDetailPage: React.FC = () => {
                     {/* ── Hero Title + Stats Row ───────────────────── */}
                     <div className="space-y-5">
                         {/* Event Name */}
-                        <h1 className="font-outfit text-4xl sm:text-6xl font-black text-white uppercase tracking-tight leading-none aquatic-glow-text">
+                        <h1 className="font-outfit text-3xl sm:text-5xl font-black text-white uppercase tracking-tight leading-none aquatic-glow-text">
                             {event.event_name}
                         </h1>
-                        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full" />
+                        <div className="w-16 sm:w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full" />
 
                         {/* Prize + Team Size — prominent stat cards */}
-                        <div className="flex flex-wrap gap-4 pt-1">
+                        <div className="flex flex-wrap justify-center sm:justify-start gap-3 sm:gap-4 pt-1">
                             {event.prize && (
-                                <div className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-amber-950/50 border border-amber-500/40 shadow-[0_0_20px_rgba(245,158,11,0.15)]">
-                                    <Trophy className="w-6 h-6 text-amber-400 flex-shrink-0" />
+                                <div className="flex items-center gap-2 sm:gap-3 px-4 py-3 sm:px-6 sm:py-4 rounded-2xl bg-amber-950/50 border border-amber-500/40 shadow-[0_0_20px_rgba(245,158,11,0.15)]">
+                                    <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-amber-400 flex-shrink-0" />
                                     <div>
-                                        <p className="text-[10px] font-mono text-amber-500/80 uppercase tracking-widest">Prize Pool</p>
-                                        <p className="font-outfit text-2xl font-black text-amber-300 leading-none mt-0.5">
+                                        <p className="text-[9px] sm:text-[10px] font-mono text-amber-500/80 uppercase tracking-widest">Prize Pool</p>
+                                        <p className="font-outfit text-lg sm:text-2xl font-black text-amber-300 leading-none mt-0.5">
                                             ₹{event.prize}
                                         </p>
                                     </div>
                                 </div>
                             )}
 
-                            <div className="flex items-center gap-3 px-6 py-4 rounded-2xl aquatic-card border border-cyan-500/30">
-                                <Users className="w-6 h-6 text-cyan-400 flex-shrink-0" />
+                            <div className="flex items-center gap-2 sm:gap-3 px-4 py-3 sm:px-6 sm:py-4 rounded-2xl aquatic-card border border-cyan-500/30">
+                                <Users className="w-5 h-5 sm:w-6 sm:h-6 text-cyan-400 flex-shrink-0" />
                                 <div>
-                                    <p className="text-[10px] font-mono text-slate-400 uppercase tracking-widest">Team Size</p>
-                                    <p className="font-outfit text-2xl font-black text-white leading-none mt-0.5">
+                                    <p className="text-[9px] sm:text-[10px] font-mono text-slate-400 uppercase tracking-widest">Team Size</p>
+                                    <p className="font-outfit text-lg sm:text-2xl font-black text-white leading-none mt-0.5">
                                         Up to {event.max_team_size ?? 1}
-                                        <span className="text-slate-400 text-base font-medium ml-1">
+                                        <span className="text-slate-400 text-sm sm:text-base font-medium ml-1">
                                             {(event.max_team_size ?? 1) === 1 ? 'person' : 'members'}
                                         </span>
                                     </p>
@@ -191,15 +214,15 @@ export const EventDetailPage: React.FC = () => {
                     {/* ── Description ──────────────────────────────── */}
                     <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/20 space-y-3">
                         <h2 className="font-outfit text-xs font-bold text-cyan-400 uppercase tracking-widest">
-                            About the Challenge
+                            About the Event
                         </h2>
                         <p className="text-slate-300 text-sm sm:text-base leading-relaxed font-light">
                             {event.description || 'Detailed specifications will be available on-site.'}
                         </p>
                     </div>
 
-                    {/* ── Rounds ───────────────────────────────────── */}
-                    {event.rounds && event.rounds.length > 0 && (
+                    {/* ── Rounds (regular events only) ─────────────── */}
+                    {!isPreEvent && event.rounds && event.rounds.length > 0 && (
                         <div className="space-y-4">
                             <h2 className="font-outfit text-xs font-bold text-cyan-400 uppercase tracking-widest">
                                 Round Schedule
@@ -221,7 +244,7 @@ export const EventDetailPage: React.FC = () => {
                                             </div>
 
                                             {/* Round details grid */}
-                                            <div className="px-6 py-5 grid grid-cols-2 sm:grid-cols-4 gap-6">
+                                            <div className="px-4 sm:px-6 py-4 sm:py-5 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
                                                 {/* Date */}
                                                 <div className="space-y-1">
                                                     <div className="flex items-center gap-1.5">
@@ -274,24 +297,52 @@ export const EventDetailPage: React.FC = () => {
                         </div>
                     )}
 
+                    {/* ── Pre-event date & venue block ──────────────── */}
+                    {isPreEvent && preEvent && (
+                        <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/20 space-y-4">
+                            <h2 className="font-outfit text-xs font-bold text-cyan-400 uppercase tracking-widest">Event Details</h2>
+                            <div className="flex flex-wrap items-center justify-around gap-4 text-center">
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-center gap-1.5">
+                                        <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+                                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Date</span>
+                                    </div>
+                                    <p className="text-white text-sm font-mono font-bold">
+                                        {preEvent.start_date === preEvent.end_date
+                                            ? formatDate(preEvent.start_date)
+                                            : `${formatDate(preEvent.start_date)} – ${formatDate(preEvent.end_date)}`
+                                        }
+                                    </p>
+                                </div>
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-center gap-1.5">
+                                        <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+                                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Venue</span>
+                                    </div>
+                                    <p className="text-white text-sm font-mono font-bold">{preEvent.venue}</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* ── Contacts ─────────────────────────────────── */}
                     {contactEntries.length > 0 && (
                         <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/20 space-y-3">
-                            <h2 className="font-outfit text-xs font-bold text-cyan-400 uppercase tracking-widest flex items-center gap-2">
+                            <h2 className="font-outfit text-xs font-bold text-cyan-400 uppercase tracking-widest flex items-center justify-center sm:justify-start gap-2">
                                 <Phone className="w-3.5 h-3.5" />
                                 Contacts
                             </h2>
-                            <p className="text-slate-300 text-sm font-mono leading-relaxed break-words">
+                            <div className="text-slate-300 text-xs sm:text-sm font-mono leading-relaxed break-words flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-0">
                                 {contactEntries.map(([name, value], i) => (
-                                    <React.Fragment key={name}>
-                                        <span className="text-white font-semibold">{name}</span>
-                                        <span className="text-slate-400"> {value}</span>
+                                    <div key={name} className="flex items-center justify-center  sm:justify-start">
+                                        <span className="text-white font-semibold">{name}:</span>
+                                        <span className="text-slate-400 ml-1.5">{value}</span>
                                         {i < contactEntries.length - 1 && (
-                                            <span className="text-cyan-600 mx-2">|</span>
+                                            <span className="hidden sm:inline text-cyan-600 mx-2">|</span>
                                         )}
-                                    </React.Fragment>
+                                    </div>
                                 ))}
-                            </p>
+                            </div>
                         </div>
                     )}
 
@@ -303,7 +354,7 @@ export const EventDetailPage: React.FC = () => {
                                 className="btn-pill-glow px-8 py-3.5 rounded-full font-outfit font-extrabold text-xs tracking-wider uppercase inline-flex items-center gap-2.5 cursor-pointer shadow-[0_0_30px_rgba(0,240,255,0.5)] hover:scale-105 transition-all text-black"
                             >
                                 <LogIn className="w-4 h-4 stroke-[2.5]" />
-                                <span>LOGIN TO REGISTER FOR THIS EVENT</span>
+                                <span>LOGIN TO REGISTER</span>
                             </button>
                         </div>
                     )}

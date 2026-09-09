@@ -1,0 +1,62 @@
+[
+  {
+    "event_id": 1001,
+    "event_name": "OLPC",
+    "description": "A 24-hour pre-symposium coding marathon where participants solve algorithmic challenges across increasing difficulty tiers. Sharpen your DSA skills before the main event.",
+    "max_team_size": 2,
+    "event_type": "pre-event",
+    "prize": 2500,
+    "contact": {
+      "Aravind": "9876543210",
+      "Priya": "9123456789"
+    },
+    "start_date": "2026-09-22",
+    "end_date": "2026-09-22",
+    "venue": "DCSE Lab 1, CEG"
+  },
+  {
+    "event_id": 1002,
+    "event_name": "Football",
+    "description": "A pre-event to showcase your football skills and compete with other teams.",
+    "max_team_size": 6,
+    "event_type": "pre-event",
+    "prize": 1000,
+    "contact": {
+      "Meera": "9988776655",
+      "Karthik": "9001122334"
+    },
+    "start_date": "2026-09-23",
+    "end_date": "2026-09-23",
+    "venue": "CEG Ground"
+  },
+  {
+    "event_id": 1003,
+    "event_name": "Badminton",
+    "description": "A pre-event to showcase your badminton skills and compete with other teams.",
+    "max_team_size": 2,
+    "event_type": "pre-event",
+    "prize": 750,
+    "contact": {
+      "Divya": "9876001234",
+      "Suresh": "9123998877"
+    },
+    "start_date": "2026-09-24",
+    "end_date": "2026-09-24",
+    "venue": "CEG Ground"
+  },
+  {
+    "event_id": 1004,
+    "event_name": "Cricket",
+    "description": "A pre-event to showcase your cricket skills and compete with other teams.",
+    "max_team_size": 11,
+    "event_type": "pre-event",
+    "prize": 2000,
+    "contact": {
+      "Sneha": "9900112233",
+      "Rajan": "9876512340"
+    },
+    "start_date": "2026-09-20",
+    "end_date": "2026-09-21",
+    "venue": "CEG Ground"
+  }
+]

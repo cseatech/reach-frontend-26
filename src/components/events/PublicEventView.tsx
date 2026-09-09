@@ -14,6 +14,32 @@ import {
 import type {
     EventItem,
 } from '../../services/eventsApi';
+import preEventsData from '../../data/preEvents.json';
+
+// Pre-event item extends EventItem with extra date/venue fields
+interface PreEventItem extends Omit<EventItem, 'rounds'> {
+    start_date: string;
+    end_date: string;
+    venue: string;
+    isPreEvent: true;
+}
+
+// Cast the imported JSON
+const PRE_EVENTS: PreEventItem[] = (preEventsData as any[]).map((e) => ({ ...e, isPreEvent: true as const }));
+
+const getEventTypeBadgeStyle = (type: string) => {
+    const t = type.toLowerCase().trim();
+    if (t === 'non-tech' || t === 'non-technical') {
+        // Coral: vibrant warm coral / rose badge
+        return 'bg-[#ff6b6b]/15 border-[#ff6b6b]/60 text-[#ff7979] shadow-[0_0_14px_rgba(255,107,107,0.35)]';
+    }
+    if (t === 'pre-event' || t === 'pre-events') {
+        // Purple: deep violet / purple badge
+        return 'bg-purple-950/70 border-purple-500/40 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
+    }
+    // Default & Tech: Deep navy blue badge
+    return 'bg-blue-950/70 border-blue-500/40 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.2)]';
+};
 
 interface PublicEventViewProps {
     isLoggedIn?: boolean;
@@ -37,7 +63,13 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
         setLoading(false);
     };
 
-    const filteredEvents = events.filter((ev) => {
+    // Combine backend events + static pre-events for display
+    const allPoolEvents: (EventItem | PreEventItem)[] = [
+        ...events,
+        ...PRE_EVENTS,
+    ];
+
+    const filteredEvents = allPoolEvents.filter((ev) => {
         const matchesFilter = filterType === 'all' || ev.event_type.toLowerCase() === filterType.toLowerCase();
         const matchesSearch =
             ev.event_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -65,32 +97,32 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
             </div>
 
             {/* Stats Bar */}
-            <div className="grid grid-cols-3 gap-4 mb-12 max-w-2xl mx-auto">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-12 max-w-2xl mx-auto">
                 {[
                     { label: 'Total Events', value: `${events.length > 0 ? events.length : 12}+` },
                     { label: 'Event Tracks', value: '3 Tracks' },
                     { label: 'Prize Pool', value: '₹50K+' },
                 ].map(({ label, value }) => (
-                    <div key={label} className="text-center aquatic-card rounded-2xl py-4 px-2 border border-cyan-500/20 shadow-[0_4px_20px_rgba(0,10,30,0.5)]">
-                        <p className="font-outfit text-2xl sm:text-3xl font-black text-cyan-400">{value}</p>
-                        <p className="text-[10px] font-mono text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
+                    <div key={label} className="text-center aquatic-card rounded-2xl py-3 px-1.5 sm:py-4 sm:px-2 border border-cyan-500/20 shadow-[0_4px_20px_rgba(0,10,30,0.5)]">
+                        <p className="font-outfit text-xl sm:text-3xl font-black text-cyan-400">{value}</p>
+                        <p className="text-[9px] sm:text-[10px] font-mono text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
                     </div>
                 ))}
             </div>
 
             {/* Filter Tabs & Search */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-2 p-1 bg-cyan-950/80 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
-                    {['all', 'tech', 'non-tech', 'flagship'].map((tab) => (
+                <div className="flex items-center gap-1 sm:gap-2 p-1 bg-cyan-950/80 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
+                    {['all', 'tech', 'non-tech', 'pre-event'].map((tab) => (
                         <button
                             key={tab}
                             onClick={() => setFilterType(tab)}
-                            className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${filterType === tab
+                            className={`flex-1 sm:flex-none px-2 sm:px-5 py-2.5 rounded-xl text-[10px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${filterType === tab
                                 ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
                                 : 'text-slate-300 hover:text-white'
                                 }`}
                         >
-                            {["tech", "non-tech"].includes(tab) ? `${tab.replace("-", " ")}nical` : tab.replace("-", " ")}
+                            {tab.replace("-", " ")}
                         </button>
                     ))}
                 </div>
@@ -117,45 +149,45 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredEvents.map((ev) => (
-                        <div
-                            key={ev.event_id}
-                            onClick={() => navigate(`/events/${ev.event_id}`)}
-                            className="aquatic-card aquatic-card-hover rounded-3xl p-6 border border-cyan-500/20 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
-                        >
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <span className="px-3 py-1 rounded-full bg-cyan-950 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono font-bold uppercase tracking-wider">
-                                        {ev.event_type}
-                                    </span>
-                                    <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
-                                        <Users className="w-3.5 h-3.5 text-cyan-400" /> Max: {ev.max_team_size || 1}
-                                    </span>
-                                </div>
-
-                                <div>
-                                    <h3 className="font-outfit text-xl font-bold text-white group-hover:text-cyan-300 transition-colors mb-2">
-                                        {ev.event_name}
-                                    </h3>
-                                    <p className="text-slate-400 text-xs line-clamp-3 leading-relaxed">
-                                        {ev.description || 'No description available for this event.'}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="mt-6 pt-4 border-t border-cyan-500/15 flex items-center justify-between">
-                                <div>
-                                    {ev.prize && (
-                                        <span className="text-sm font-mono font-bold text-amber-400 flex items-center gap-1">
-                                            <Trophy className="w-3.5 h-3.5" /> ₹{ev.prize}
+                            <div
+                                key={ev.event_id}
+                                onClick={() => navigate(`/events/${ev.event_id}`)}
+                                className="aquatic-card aquatic-card-hover rounded-3xl p-6 border border-cyan-500/20 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
+                            >
+                                <div className="space-y-4">
+                                    <div className="flex items-center justify-between">
+                                        <span className={`px-3 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-wider ${getEventTypeBadgeStyle(ev.event_type)}`}>
+                                            {ev.event_type.replace('-', ' ')}
                                         </span>
-                                    )}
+                                        <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
+                                            <Users className="w-3.5 h-3.5 text-cyan-400" /> Max: {ev.max_team_size || 1}
+                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <h3 className="font-outfit text-xl font-bold text-white group-hover:text-cyan-300 transition-colors mb-2">
+                                            {ev.event_name}
+                                        </h3>
+                                        <p className="text-slate-400 text-xs line-clamp-3 leading-relaxed">
+                                            {ev.description || 'No description available for this event.'}
+                                        </p>
+                                    </div>
                                 </div>
-                                <button className="text-xs font-outfit font-bold text-cyan-400 group-hover:text-white flex items-center gap-1 uppercase tracking-wider">
-                                    <span>DETAILS</span>
-                                    <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                                </button>
+
+                                <div className="mt-6 pt-4 border-t border-cyan-500/15 flex items-center justify-between">
+                                    <div>
+                                        {ev.prize && (
+                                            <span className="text-sm font-mono font-bold text-amber-400 flex items-center gap-1">
+                                                <Trophy className="w-3.5 h-3.5" /> ₹{ev.prize}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <button className="text-xs font-outfit font-bold text-cyan-400 group-hover:text-white flex items-center gap-1 uppercase tracking-wider">
+                                        <span>DETAILS</span>
+                                        <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                                    </button>
+                                </div>
                             </div>
-                        </div>
                     ))}
                 </div>
             )}
@@ -181,10 +213,11 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
                     <div className="pt-2 flex justify-center">
                         <button
                             onClick={() => navigate('/login')}
-                            className="btn-pill-glow px-8 py-3.5 rounded-full font-outfit font-extrabold text-xs tracking-wider uppercase inline-flex items-center gap-2.5 cursor-pointer shadow-[0_0_30px_rgba(0,240,255,0.5)] hover:scale-105 transition-all text-black"
+                            className="btn-pill-glow px-6 sm:px-8 py-3 sm:py-3.5 rounded-full font-outfit font-extrabold text-[11px] sm:text-xs tracking-wider uppercase inline-flex items-center gap-2 sm:gap-2.5 cursor-pointer shadow-[0_0_30px_rgba(0,240,255,0.5)] hover:scale-105 transition-all text-black"
                         >
                             <LogIn className="w-4 h-4 stroke-[2.5]" />
-                            <span>LOGIN TO REGISTER FOR EVENTS</span>
+                            <span className="hidden sm:inline">LOGIN TO REGISTER FOR EVENTS</span>
+                            <span className="sm:hidden">LOGIN TO REGISTER</span>
                         </button>
                     </div>
                 </div>
