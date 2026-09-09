@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -19,8 +19,23 @@ import {
   Loader2,
   Shield,
   Save,
+  QrCode,
+  Trophy,
+  Award,
+  Download,
+  Sparkles,
+  Zap,
+  Users,
+  CalendarDays,
+  ExternalLink,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../context/AuthContext";
+import { authAPI } from "../services/api";
+import { env } from "../config/env";
 import PasswordInput from "./PasswordInput";
 
 const ProfilePage: React.FC = () => {
@@ -44,6 +59,16 @@ const ProfilePage: React.FC = () => {
     newPassword: "",
     confirmPassword: "",
   });
+
+  // ── New sections state ──
+  const [participatedEvents, setParticipatedEvents] = useState<any[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [certificates, setCertificates] = useState<any[]>([]);
+  const [certsLoading, setCertsLoading] = useState(false);
+  const [showQrCode, setShowQrCode] = useState(true);
+  const [expandedEvents, setExpandedEvents] = useState(true);
+  const [expandedCerts, setExpandedCerts] = useState(true);
+  const [downloadingCert, setDownloadingCert] = useState<string | null>(null);
   const passwordRequirements = [
     { label: "At least 8 characters", valid: passwordForm.newPassword.length >= 8 },
     { label: "At least one uppercase letter", valid: /[A-Z]/.test(passwordForm.newPassword) },
@@ -88,9 +113,81 @@ const ProfilePage: React.FC = () => {
       });
     }
   }, [auth,auth.user,auth.isLoading]);
-  
 
-    
+  // ── Fetch participated events & certificates ──
+  const fetchProfileData = useCallback(async () => {
+    const cseaCode = auth.user?.csea_code;
+    if (!cseaCode || isAdmin) return;
+
+    // Fetch participated events
+    setEventsLoading(true);
+    try {
+      const eventsRes = await authAPI.getParticipatedEvents(cseaCode);
+      setParticipatedEvents(eventsRes?.data?.registered_events || []);
+    } catch (err) {
+      console.error("Failed to fetch participated events:", err);
+      setParticipatedEvents([]);
+    } finally {
+      setEventsLoading(false);
+    }
+
+    // Fetch certificates
+    setCertsLoading(true);
+    try {
+      const certsRes = await authAPI.getCertificates(cseaCode);
+      setCertificates(certsRes?.data || []);
+    } catch (err) {
+      console.error("Failed to fetch certificates:", err);
+      setCertificates([]);
+    } finally {
+      setCertsLoading(false);
+    }
+  }, [auth.user?.csea_code, isAdmin]);
+
+  useEffect(() => {
+    fetchProfileData();
+  }, [fetchProfileData]);
+
+  // ── Certificate download handler ──
+  const handleCertificateDownload = async (eventId: number) => {
+    const cseaCode = auth.user?.csea_code;
+    if (!cseaCode || !eventId) return;
+
+    setDownloadingCert(String(eventId));
+    try {
+      const downloadUrl = `${env.apiUrl}/certificates/download?cseaCode=${encodeURIComponent(cseaCode)}&eventId=${eventId}`;
+      window.open(downloadUrl, "_blank");
+    } finally {
+      setTimeout(() => setDownloadingCert(null), 1500);
+    }
+  };
+
+  // Position helpers
+  const getPositionLabel = (pos: number) => {
+    if (pos === 1) return "1st Place";
+    if (pos === 2) return "2nd Place";
+    if (pos === 3) return "3rd Place";
+    return `${pos}th Place`;
+  };
+  const getPositionEmoji = (pos: number) => {
+    if (pos === 1) return "🥇";
+    if (pos === 2) return "🥈";
+    if (pos === 3) return "🥉";
+    return "🏅";
+  };
+  const getPositionGradient = (pos: number) => {
+    if (pos === 1) return "from-amber-400/20 via-yellow-500/10 to-amber-600/5";
+    if (pos === 2) return "from-slate-300/20 via-gray-400/10 to-slate-500/5";
+    if (pos === 3) return "from-orange-400/20 via-amber-600/10 to-orange-700/5";
+    return "from-cyan-400/20 via-cyan-500/10 to-cyan-600/5";
+  };
+  const getPositionBorder = (pos: number) => {
+    if (pos === 1) return "border-amber-400/40 hover:border-amber-400/70";
+    if (pos === 2) return "border-slate-400/40 hover:border-slate-300/70";
+    if (pos === 3) return "border-orange-400/40 hover:border-orange-400/70";
+    return "border-cyan-400/40 hover:border-cyan-400/70";
+  };
+
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -549,6 +646,317 @@ const ProfilePage: React.FC = () => {
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════ */}
+        {/* Section: QR Code — Beautiful glowing card                 */}
+        {/* ═══════════════════════════════════════════════════════════ */}
+        {!isAdmin && readOnlyData.csea_code && (
+          <div className="space-y-4">
+            <button
+              onClick={() => setShowQrCode(!showQrCode)}
+              className="flex items-center justify-between w-full pb-2 border-b border-cyan-500/15 cursor-pointer group"
+            >
+              <div className="flex items-center gap-2">
+                <QrCode className="w-4 h-4 text-cyan-400" />
+                <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                  Your QR Pass
+                </h2>
+              </div>
+              <motion.div
+                animate={{ rotate: showQrCode ? 180 : 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <ChevronDown className="w-4 h-4 text-cyan-400/60 group-hover:text-cyan-400 transition-colors" />
+              </motion.div>
+            </button>
+
+            <AnimatePresence>
+              {showQrCode && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.3, ease: "easeInOut" }}
+                  className="overflow-hidden"
+                >
+                  <div className="flex flex-col items-center py-6">
+                    {/* QR Card with glow */}
+                    <div className="relative group">
+                      {/* Outer glow ring */}
+                      <div className="absolute -inset-3 bg-gradient-to-r from-cyan-500/20 via-blue-500/20 to-purple-500/20 rounded-3xl blur-xl opacity-60 group-hover:opacity-100 transition-opacity duration-500" />
+
+                      {/* QR Container */}
+                      <div className="relative bg-gradient-to-br from-[#0a1628] to-[#061020] rounded-2xl p-6 border border-cyan-500/30 shadow-[0_0_30px_rgba(0,240,255,0.12)] group-hover:shadow-[0_0_50px_rgba(0,240,255,0.2)] transition-all duration-500">
+                        {/* Inner white box for QR */}
+                        <div className="bg-white rounded-xl p-4 shadow-inner">
+                          <QRCodeSVG
+                            value={readOnlyData.csea_code}
+                            size={180}
+                            level="H"
+                            includeMargin={false}
+                            bgColor="#ffffff"
+                            fgColor="#0a1628"
+                          />
+                        </div>
+
+                        {/* Code label below QR */}
+                        <div className="mt-4 text-center">
+                          <p className="text-[10px] font-mono uppercase tracking-[3px] text-cyan-400/60 mb-1">
+                            CSEA CODE
+                          </p>
+                          <p className="text-lg font-mono font-black text-cyan-400 tracking-[6px]">
+                            {readOnlyData.csea_code}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Caption */}
+                    <p className="mt-4 text-xs text-slate-500 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-cyan-400/50" />
+                      Scan at the venue for instant check-in
+                    </p>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════ */}
+        {/* Section: Participated Events — Event cards grid           */}
+        {/* ═══════════════════════════════════════════════════════════ */}
+        {!isAdmin && (
+          <div className="space-y-4">
+            <button
+              onClick={() => setExpandedEvents(!expandedEvents)}
+              className="flex items-center justify-between w-full pb-2 border-b border-cyan-500/15 cursor-pointer group"
+            >
+              <div className="flex items-center gap-2">
+                <Zap className="w-4 h-4 text-cyan-400" />
+                <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                  Participated Events
+                </h2>
+                {!eventsLoading && participatedEvents.length > 0 && (
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-400/30 text-cyan-400">
+                    {participatedEvents.length}
+                  </span>
+                )}
+              </div>
+              <motion.div
+                animate={{ rotate: expandedEvents ? 180 : 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <ChevronDown className="w-4 h-4 text-cyan-400/60 group-hover:text-cyan-400 transition-colors" />
+              </motion.div>
+            </button>
+
+            <AnimatePresence>
+              {expandedEvents && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.3, ease: "easeInOut" }}
+                  className="overflow-hidden"
+                >
+                  {eventsLoading ? (
+                    <div className="flex items-center justify-center py-10 gap-3 text-cyan-300/60">
+                      <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
+                      <span className="text-sm">Loading events...</span>
+                    </div>
+                  ) : participatedEvents.length === 0 ? (
+                    <div className="text-center py-10">
+                      <div className="w-14 h-14 rounded-2xl bg-cyan-950/40 border border-cyan-500/20 flex items-center justify-center mx-auto mb-3">
+                        <CalendarDays className="w-7 h-7 text-cyan-400/40" />
+                      </div>
+                      <p className="text-sm text-slate-400">No events registered yet</p>
+                      <p className="text-xs text-slate-500 mt-1">Events you participate in will appear here</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {participatedEvents.map((event: any, idx: number) => (
+                        <motion.div
+                          key={`${event.event_id}-${idx}`}
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.3, delay: idx * 0.05 }}
+                          className="group relative bg-gradient-to-br from-[#0a1628]/80 to-[#061020]/80 rounded-2xl p-4 border border-cyan-500/15 hover:border-cyan-400/40 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.1)] cursor-default"
+                        >
+                          {/* Event type badge */}
+                          <div className="flex items-start justify-between mb-2.5">
+                            <span
+                              className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                                event.event_type === "Tech"
+                                  ? "bg-emerald-950/60 border-emerald-500/30 text-emerald-400"
+                                  : "bg-purple-950/60 border-purple-500/30 text-purple-400"
+                              }`}
+                            >
+                              {event.event_type || "Event"}
+                            </span>
+                            {event.team_no && (
+                              <span className="text-[10px] font-mono text-cyan-400/50 flex items-center gap-1">
+                                <Users className="w-3 h-3" />
+                                Team {event.team_no}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Event name */}
+                          <h3 className="text-sm font-semibold text-white group-hover:text-cyan-200 transition-colors leading-snug">
+                            {event.event_name}
+                          </h3>
+
+                          {/* Prize info */}
+                          {event.prize && (
+                            <p className="text-[11px] text-cyan-400/60 mt-1.5 font-mono">
+                              ₹{event.prize.toLocaleString()} Prize Pool
+                            </p>
+                          )}
+
+                          {/* Subtle shine effect on hover */}
+                          <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-transparent via-cyan-400/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════ */}
+        {/* Section: Won Events & Certificates — Trophy cards         */}
+        {/* ═══════════════════════════════════════════════════════════ */}
+        {!isAdmin && (
+          <div className="space-y-4">
+            <button
+              onClick={() => setExpandedCerts(!expandedCerts)}
+              className="flex items-center justify-between w-full pb-2 border-b border-cyan-500/15 cursor-pointer group"
+            >
+              <div className="flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-amber-400" />
+                <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                  Certificates & Awards
+                </h2>
+                {!certsLoading && certificates.length > 0 && (
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-950/60 border border-amber-400/30 text-amber-400">
+                    {certificates.length}
+                  </span>
+                )}
+              </div>
+              <motion.div
+                animate={{ rotate: expandedCerts ? 180 : 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <ChevronDown className="w-4 h-4 text-cyan-400/60 group-hover:text-cyan-400 transition-colors" />
+              </motion.div>
+            </button>
+
+            <AnimatePresence>
+              {expandedCerts && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.3, ease: "easeInOut" }}
+                  className="overflow-hidden"
+                >
+                  {certsLoading ? (
+                    <div className="flex items-center justify-center py-10 gap-3 text-cyan-300/60">
+                      <Loader2 className="w-5 h-5 animate-spin text-amber-400" />
+                      <span className="text-sm">Loading certificates...</span>
+                    </div>
+                  ) : certificates.length === 0 ? (
+                    <div className="text-center py-10">
+                      <div className="w-14 h-14 rounded-2xl bg-amber-950/30 border border-amber-500/20 flex items-center justify-center mx-auto mb-3">
+                        <Award className="w-7 h-7 text-amber-400/40" />
+                      </div>
+                      <p className="text-sm text-slate-400">No certificates yet</p>
+                      <p className="text-xs text-slate-500 mt-1">Win events to earn certificates and trophies!</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {certificates.map((cert: any, idx: number) => (
+                        <motion.div
+                          key={`${cert.event_name}-${idx}`}
+                          initial={{ opacity: 0, x: -16 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ duration: 0.35, delay: idx * 0.08 }}
+                          className={`group relative rounded-2xl p-4 sm:p-5 border transition-all duration-300 cursor-default bg-gradient-to-r ${getPositionGradient(cert.position)} ${getPositionBorder(cert.position)} hover:shadow-lg`}
+                        >
+                          <div className="flex items-center gap-4">
+                            {/* Trophy / Medal icon */}
+                            <div className="relative shrink-0">
+                              <div className={`w-14 h-14 rounded-xl flex items-center justify-center text-2xl ${
+                                cert.position === 1
+                                  ? "bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.2)]"
+                                  : cert.position === 2
+                                  ? "bg-slate-400/15 shadow-[0_0_20px_rgba(148,163,184,0.15)]"
+                                  : cert.position === 3
+                                  ? "bg-orange-500/15 shadow-[0_0_20px_rgba(249,115,22,0.15)]"
+                                  : "bg-cyan-500/15"
+                              }`}>
+                                {getPositionEmoji(cert.position)}
+                              </div>
+                              {/* Sparkle animation on gold */}
+                              {cert.position === 1 && (
+                                <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-amber-400 animate-pulse" />
+                              )}
+                            </div>
+
+                            {/* Info */}
+                            <div className="flex-1 min-w-0">
+                              <h3 className="text-sm sm:text-base font-bold text-white truncate group-hover:text-cyan-100 transition-colors">
+                                {cert.event_name}
+                              </h3>
+                              <div className="flex items-center gap-2 mt-1">
+                                <span className={`text-xs font-semibold ${
+                                  cert.position === 1 ? "text-amber-400" :
+                                  cert.position === 2 ? "text-slate-300" :
+                                  cert.position === 3 ? "text-orange-400" : "text-cyan-400"
+                                }`}>
+                                  {getPositionLabel(cert.position)}
+                                </span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-500/20 text-cyan-400/70 font-mono uppercase">
+                                  {cert.certificate_type}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Download button */}
+                            <button
+                              onClick={() => handleCertificateDownload(cert.event_id)}
+                              disabled={downloadingCert === String(cert.event_id)}
+                              className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
+                                downloadingCert === String(cert.event_id)
+                                  ? "bg-cyan-950/40 border border-cyan-500/20 text-cyan-400/50"
+                                  : "bg-gradient-to-r from-cyan-950/60 to-cyan-900/40 border border-cyan-500/30 text-cyan-300 hover:border-cyan-400/60 hover:text-white hover:shadow-[0_0_15px_rgba(0,240,255,0.2)] active:scale-95"
+                              }`}
+                            >
+                              {downloadingCert === String(cert.event_id) ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Download className="w-3.5 h-3.5" />
+                              )}
+                              <span className="hidden sm:inline">
+                                {downloadingCert === String(cert.event_id) ? "Opening..." : "Download"}
+                              </span>
+                            </button>
+                          </div>
+
+                          {/* Subtle shimmer on hover */}
+                          <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-transparent via-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         )}
 

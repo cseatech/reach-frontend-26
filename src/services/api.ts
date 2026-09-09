@@ -118,6 +118,18 @@ export const authAPI = {
     apiCall("/auth/me", {
       method: "GET",
     }),
+
+  // Participated Events
+  getParticipatedEvents: async (cseaCode: string) =>
+    apiCall(`/events/participant/${cseaCode}`, {
+      method: "GET",
+    }),
+
+  // Certificates
+  getCertificates: async (cseaCode: string) =>
+    apiCall(`/users/${cseaCode}/certificates`, {
+      method: "GET",
+    }),
 };
 
 // ── ADMIN ENDPOINTS ──
