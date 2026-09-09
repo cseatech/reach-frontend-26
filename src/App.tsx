@@ -20,7 +20,7 @@ import ForgotPasswordPage from './components/ForgotPasswordPage';
 import ProfilePage from './components/ProfilePage';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
-
+import AdminLoginPage from './components/AdminLoginPage';
 // Ensure browser does not interfere with custom smooth scrolls
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
@@ -239,6 +239,16 @@ function MainLayout() {
                 <PublicRoute>
                   <PageWrapper>
                     <LoginPage />
+                  </PageWrapper>
+                </PublicRoute>
+              }
+            />
+            <Route
+              path="/admin/login"
+              element={
+                <PublicRoute>
+                  <PageWrapper>
+                    <AdminLoginPage />
                   </PageWrapper>
                 </PublicRoute>
               }

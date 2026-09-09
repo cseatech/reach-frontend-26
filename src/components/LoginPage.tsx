@@ -14,7 +14,6 @@ import PasswordInput from "./PasswordInput";
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const auth = useAuth();
-  const [isAdminMode, setIsAdminMode] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -32,16 +31,12 @@ const LoginPage: React.FC = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isAdminMode) {
-      await auth.loginAdmin(email, password);
-    } else {
+    
       await auth.loginUser(email, password);
-    }
-    // Clear fields on successful login
+    
     if (!auth.error) {
       setEmail("");
       setPassword("");
-      // Navigation will be handled by useEffect above
     }
   };
 
@@ -62,30 +57,6 @@ const LoginPage: React.FC = () => {
         {/* Top accent glow line */}
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
 
-        {/* Toggle Container */}
-        <div className="flex p-1 bg-[#020b18]/80 rounded-xl border border-cyan-500/30 mb-8 max-w-xs mx-auto">
-          <button
-            type="button"
-            className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${!isAdminMode
-              ? "btn-pill-glow text-white"
-              : "text-slate-400 hover:text-cyan-300"
-              }`}
-            onClick={() => setIsAdminMode(false)}
-          >
-            User Login
-          </button>
-          <button
-            type="button"
-            className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${isAdminMode
-              ? "btn-pill-glow text-white"
-              : "text-slate-400 hover:text-cyan-300"
-              }`}
-            onClick={() => setIsAdminMode(true)}
-          >
-            Admin Login
-          </button>
-        </div>
-
         {/* Header Badge & Title */}
         <div className="text-center mb-8">
 
@@ -93,12 +64,10 @@ const LoginPage: React.FC = () => {
             SYNC&apos;26
           </p>
           <h1 className="font-outfit text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
-            {isAdminMode ? "ADMIN LOGIN" : "USER LOGIN"}
+            { "USER LOGIN"}
           </h1>
           <p className="text-slate-400 text-xs sm:text-sm font-light mt-2">
-            {isAdminMode
-              ? "Enter your administrative credentials to continue."
-              : "Sign in to access your registered events and pass."}
+            { "Sign in to access your registered events and pass."}
           </p>
         </div>
 
@@ -167,7 +136,6 @@ const LoginPage: React.FC = () => {
               required
               placeholder="Enter your password"
             />
-            {!isAdminMode && (
               <button
                 type="button"
                 className="text-[11px] text-cyan-400/80 hover:text-cyan-300 transition-colors cursor-pointer"
@@ -175,7 +143,7 @@ const LoginPage: React.FC = () => {
               >
                 Forgot Password?
               </button>
-            )}
+            
           </div>
 
           <button
@@ -197,7 +165,6 @@ const LoginPage: React.FC = () => {
           </button>
         </form>
 
-        {!isAdminMode && (
           <div className="mt-8 pt-6 border-t border-cyan-500/15 text-center">
             <p className="text-xs text-slate-400">
               Don&apos;t have an account?{" "}
@@ -210,7 +177,6 @@ const LoginPage: React.FC = () => {
               </button>
             </p>
           </div>
-        )}
       </div>
     </div>
   );
