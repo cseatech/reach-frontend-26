@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, X, MapPin, Calendar, Clock, Users,
-  Award, CheckCircle, ChevronRight, BookOpen,
-  Star, Layers, Phone, ExternalLink
+  ArrowLeft, MapPin, Calendar, Clock, Users,
+  Award, ChevronRight
 } from 'lucide-react';
 import workshopsData from '../data/workshops.json';
 
@@ -35,215 +35,21 @@ interface WorkshopItem {
 
 const workshops = workshopsData as WorkshopItem[];
 
-function WorkshopModal({
-  ws,
-  onClose,
-}: {
-  ws: WorkshopItem;
-  onClose: () => void;
-}) {
-  const isCyan = ws.color === 'cyan';
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'rgba(1,6,18,0.92)', backdropFilter: 'blur(18px)' }}
-      onClick={onClose}
-    >
-      <div
-        className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl aquatic-card border border-cyan-500/30 shadow-[0_30px_80px_rgba(0,0,0,0.8)] scrollbar-thin"
-        onClick={(e) => e.stopPropagation()}
-        style={{ scrollbarWidth: 'thin' }}
-      >
-        {/* Modal Hero Image */}
-        <div className="relative h-52 sm:h-64 overflow-hidden rounded-t-3xl">
-          <img
-            src={ws.image}
-            alt={ws.title}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#020814] via-[#020814]/50 to-transparent" />
-
-          {/* Close button */}
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-full bg-black/60 border border-white/20 text-white hover:text-cyan-400 hover:border-cyan-400/50 transition-all cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          {/* Badge */}
-          <div className="absolute top-4 left-4">
-            <span
-              className="text-[10px] font-mono font-bold uppercase tracking-widest px-3 py-1.5 rounded-full border"
-              style={{
-                background: isCyan ? 'rgba(0,240,255,0.15)' : 'rgba(0,119,190,0.2)',
-                borderColor: isCyan ? 'rgba(0,240,255,0.4)' : 'rgba(0,180,216,0.4)',
-                color: isCyan ? '#00f0ff' : '#38bdf8',
-              }}
-            >
-              {ws.badge}
-            </span>
-          </div>
-
-          {/* Title overlaid */}
-          <div className="absolute bottom-4 left-6 right-14">
-            <p className="text-[11px] font-mono text-cyan-400 uppercase tracking-widest mb-1">{ws.category}</p>
-            <h2 className="font-outfit text-xl sm:text-2xl font-black text-white leading-tight">{ws.title}</h2>
-          </div>
-        </div>
-
-        {/* Modal Content */}
-        <div className="p-6 sm:p-8 space-y-6">
-          {/* Subtitle */}
-          <p className="text-sm text-cyan-200/80 font-light leading-relaxed">{ws.subtitle}</p>
-
-          {/* Meta Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              { icon: Calendar, label: ws.date, sub: 'Date' },
-              { icon: Clock, label: ws.time, sub: 'Timings' },
-              { icon: MapPin, label: ws.venue, sub: 'Venue' },
-              { icon: Users, label: ws.seats, sub: 'Capacity' },
-            ].map(({ icon: Icon, label, sub }) => (
-              <div key={sub} className="rounded-xl p-3 border border-cyan-500/20 bg-cyan-950/30 flex flex-col gap-1">
-                <div className="flex items-center gap-1.5 text-cyan-400">
-                  <Icon className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">{sub}</span>
-                </div>
-                <p className="text-xs font-semibold text-white leading-snug">{label}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Instructor */}
-          <div className="flex items-center gap-4 p-4 rounded-2xl border border-cyan-500/20 bg-cyan-950/30">
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-black flex-shrink-0"
-              style={{ background: isCyan ? 'rgba(0,240,255,0.15)' : 'rgba(0,119,190,0.2)', color: isCyan ? '#00f0ff' : '#38bdf8' }}
-            >
-              {ws.instructor[0]}
-            </div>
-            <div>
-              <p className="text-sm font-bold text-white">{ws.instructor}</p>
-              <p className="text-xs text-slate-400">{ws.instructorRole}</p>
-            </div>
-            <div className="ml-auto text-right">
-              <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Fee</p>
-              <p className="text-base font-black text-cyan-400">{ws.fee}</p>
-            </div>
-          </div>
-
-          {/* Description */}
-          <div>
-            <h3 className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-widest mb-2">About This Workshop</h3>
-            <p className="text-sm text-slate-300 font-light leading-relaxed">{ws.description}</p>
-          </div>
-
-          {/* Topics */}
-          <div>
-            <h3 className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-              <BookOpen className="w-3.5 h-3.5" /> Curriculum & Lab Modules
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {ws.topics.map((topic, i) => (
-                <div key={i} className="flex items-start gap-2 p-2.5 rounded-xl bg-cyan-950/30 border border-cyan-500/15">
-                  <span className="text-cyan-400 text-sm mt-0.5 flex-shrink-0">▸</span>
-                  <span className="text-xs text-slate-300">{topic}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Perks */}
-          <div>
-            <h3 className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-              <Star className="w-3.5 h-3.5" /> Perks & Certification
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {ws.perks.map((perk) => (
-                <span key={perk} className="flex items-center gap-1.5 text-[11px] font-mono text-cyan-100 bg-cyan-950/40 border border-cyan-500/30 px-3 py-1.5 rounded-full">
-                  <Award className="w-3 h-3 text-cyan-400 flex-shrink-0" />
-                  {perk}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Requirements */}
-          <div>
-            <h3 className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-              <Layers className="w-3.5 h-3.5" /> Prerequisites
-            </h3>
-            <ul className="space-y-1.5">
-              {ws.requirements.map((req, i) => (
-                <li key={i} className="flex items-start gap-2 text-xs text-slate-400">
-                  <CheckCircle className="w-3.5 h-3.5 text-cyan-500 mt-0.5 flex-shrink-0" />
-                  {req}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Coordinators */}
-          <div>
-            <h3 className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-              <Phone className="w-3.5 h-3.5" /> Workshop Coordinators
-            </h3>
-            <div className="flex flex-wrap gap-3">
-              {ws.coordinators.map((c) => (
-                <a
-                  key={c.name}
-                  href={`tel:${c.phone}`}
-                  className="flex items-center gap-2 text-xs text-slate-300 hover:text-cyan-300 transition-colors px-3 py-2 rounded-xl border border-cyan-500/20 bg-cyan-950/30"
-                >
-                  <Phone className="w-3 h-3 text-cyan-400" />
-                  <span className="font-semibold">{c.name}</span>
-                  <span className="text-slate-400">{c.phone}</span>
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {/* CTA */}
-          <a
-            href={ws.formLink}
-            target="_blank"
-            rel="noreferrer"
-            className="block w-full py-4 rounded-2xl text-center font-outfit font-extrabold text-sm tracking-wider uppercase text-black cursor-pointer transition-all hover:scale-[1.02] flex items-center justify-center gap-2"
-            style={{
-              background: isCyan
-                ? 'linear-gradient(135deg, #00f0ff 0%, #0077be 100%)'
-                : 'linear-gradient(135deg, #00b4d8 0%, #0077be 100%)',
-              boxShadow: isCyan
-                ? '0 0 30px rgba(0,240,255,0.5)'
-                : '0 0 30px rgba(0,180,216,0.5)',
-            }}
-          >
-            <span>Register for {ws.fee}</span>
-            <ExternalLink className="w-4 h-4" />
-          </a>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export const WorkshopsPage: React.FC<WorkshopsPageProps> = ({ onBackToHome }) => {
-  const [activeModal, setActiveModal] = useState<WorkshopItem | null>(null);
+  const navigate = useNavigate();
+
+  const handleSelectWorkshop = (id: string) => {
+    navigate(`/workshops/${id}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
-    <div className="relative flex-1 font-inter flex flex-col">
-      {/* Modal */}
-      {activeModal && (
-        <WorkshopModal ws={activeModal} onClose={() => setActiveModal(null)} />
-      )}
-
+    <div className="relative min-h-screen font-inter">
       {/* Page Content */}
-      <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16 flex-1">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-24">
 
         {/* Back Button */}
-        <div className="mb-10 lg:hidden">
+        <div className="mb-10">
           <button
             onClick={onBackToHome}
             className="btn-pill-outline px-5 py-2.5 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-2 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_15px_rgba(0,240,255,0.15)]"
@@ -292,7 +98,7 @@ export const WorkshopsPage: React.FC<WorkshopsPageProps> = ({ onBackToHome }) =>
               <div
                 key={ws.id}
                 className="group relative rounded-3xl overflow-hidden border border-cyan-500/20 aquatic-card aquatic-card-hover cursor-pointer flex flex-col"
-                onClick={() => setActiveModal(ws)}
+                onClick={() => handleSelectWorkshop(ws.id)}
               >
                 {/* Workshop Image */}
                 <div className="relative h-52 overflow-hidden">
@@ -411,7 +217,7 @@ export const WorkshopsPage: React.FC<WorkshopsPageProps> = ({ onBackToHome }) =>
 
                   {/* CTA button */}
                   <button
-                    onClick={(e) => { e.stopPropagation(); setActiveModal(ws); }}
+                    onClick={(e) => { e.stopPropagation(); handleSelectWorkshop(ws.id); }}
                     className="w-full py-3.5 rounded-2xl font-outfit font-extrabold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-all hover:scale-[1.02] cursor-pointer text-black"
                     style={{
                       background: isCyan
@@ -429,33 +235,6 @@ export const WorkshopsPage: React.FC<WorkshopsPageProps> = ({ onBackToHome }) =>
               </div>
             );
           })}
-        </div>
-
-        {/* Bottom CTA strip */}
-        <div className="mt-20 aquatic-card rounded-3xl border border-cyan-500/25 p-8 sm:p-12 text-center shadow-[0_0_50px_rgba(0,240,255,0.12)]">
-          <p className="text-xs font-mono text-cyan-400 uppercase tracking-widest mb-2">Limited Seats Available</p>
-          <h2 className="font-outfit text-3xl sm:text-4xl font-black text-white mb-3">
-            Hands-on Experience Awaits
-          </h2>
-          <p className="text-slate-400 text-sm font-light max-w-lg mx-auto mb-6">
-            Each workshop is capped to ensure personalized mentorship. Secure your spot early — fee includes certificate, refreshments, and all lab resources.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <button
-              onClick={() => setActiveModal(workshops[0])}
-              className="btn-pill-glow px-8 py-3.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>Explore Workshops</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onBackToHome}
-              className="btn-pill-outline px-8 py-3.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4 text-cyan-400" />
-              <span>Back to Home</span>
-            </button>
-          </div>
         </div>
       </div>
     </div>

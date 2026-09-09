@@ -14,7 +14,7 @@
     "image": "/workshops/ws_ai.jpg",
     "category": "Artificial Intelligence",
     "color": "cyan",
-    "formLink": "#",
+    "formLink": "https://docs.google.com/forms/d/e/1FAIpQLSccuz-8vilWJseW9UHy9slIWnKIbX-WyC_umnDIzgmWYFh7QA/viewform?usp=publish-editor",
     "description": "Dive deep into production-grade Agentic AI engineering. You'll architect and deploy multi-agent systems using LangGraph and build RAG pipelines backed by vector databases. This hands-on lab covers real deployment scenarios with Ollama and vLLM on local GPU infra.",
     "topics": [
       "LLM Function Calling & Multi-Agent Orchestration",
@@ -55,7 +55,7 @@
     "image": "/workshops/ws_cloud.jpg",
     "category": "Cloud & DevOps",
     "color": "blue",
-    "formLink": "#",
+    "formLink": "https://docs.google.com/forms/d/e/1FAIpQLSccuz-8vilWJseW9UHy9slIWnKIbX-WyC_umnDIzgmWYFh7QA/viewform?usp=publish-editor",
     "description": "A comprehensive hands-on lab bridging containerization theory with live production deployments. Participants will containerize apps, deploy on a local K8s cluster using Helm, wire up full CI/CD with GitHub Actions, and monitor with Prometheus + Grafana.",
     "topics": [
       "Docker Containerization & Microservice Patterns",

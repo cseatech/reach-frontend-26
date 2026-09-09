@@ -10,6 +10,7 @@ import { EventHighlightsSection } from './components/EventHighlightsSection';
 import { EventsPage } from './components/EventsPage';
 import { EventDetailPage } from './components/events/EventDetailPage';
 import { WorkshopsPage } from './components/WorkshopsPage';
+import { WorkshopDetailPage } from './components/WorkshopDetailPage';
 import { SponsorsFaqSection } from './components/SponsorsFaqSection';
 import { Footer } from './components/Footer';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -152,6 +153,15 @@ function WorkshopsRoute() {
   );
 }
 
+function WorkshopDetailRoute() {
+  const navigate = useNavigate();
+  return (
+    <PageWrapper>
+      <WorkshopDetailPage onBack={() => { navigate('/workshops'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+    </PageWrapper>
+  );
+}
+
 function MainLayout() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -160,7 +170,7 @@ function MainLayout() {
   // Determine current navbar view
   let currentView: AppView = 'home';
   if (location.pathname === '/events' || location.pathname.startsWith('/events/')) currentView = 'events';
-  else if (location.pathname === '/workshops') currentView = 'workshops';
+  else if (location.pathname === '/workshops' || location.pathname.startsWith('/workshops/')) currentView = 'workshops';
   else if (['/login', '/register', '/forgot-password'].includes(location.pathname)) currentView = 'auth';
 
   const handleNavigate = (view: AppView, sectionId?: string) => {
@@ -222,6 +232,7 @@ function MainLayout() {
             <Route path="/events" element={<EventsRoute />} />
             <Route path="/events/:event_id" element={<EventDetailRoute />} />
             <Route path="/workshops" element={<WorkshopsRoute />} />
+            <Route path="/workshops/:id" element={<WorkshopDetailRoute />} />
             <Route
               path="/login"
               element={
