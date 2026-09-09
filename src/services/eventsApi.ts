@@ -1,14 +1,17 @@
 import axios from 'axios';
+import { env } from "../config/env";
 
 // API Service for SYNC '26 Event Management Backend Endpoints
 // Connects to /api/v1 Express backend using Axios
 
+const API_BASE_URL = env.apiUrl;
+
 export interface EventRound {
-    round_number?: number;
-    title?: string;
-    description?: string;
-    timing?: string;
-    venue?: string;
+    round_num: number;
+    date?: string | null;
+    start_time?: string | null;
+    end_time?: string | null;
+    venue?: string | null;
 }
 
 export interface EventItem {
@@ -56,7 +59,7 @@ export interface AdminUser {
 
 // Centralized Axios Instance
 const apiClient = axios.create({
-    baseURL: '/api/v1',
+    baseURL: API_BASE_URL,
     headers: {
         'Content-Type': 'application/json',
     },

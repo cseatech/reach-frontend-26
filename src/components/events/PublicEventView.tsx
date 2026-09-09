@@ -1,39 +1,30 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     Search,
     ChevronRight,
     Sparkles,
     Trophy,
     Users,
-    MapPin,
-    Clock,
-    X,
-    BookOpen,
     LogIn,
 } from 'lucide-react';
 import {
     fetchAllEvents,
-    fetchEventDetails,
-} from '../../api/eventsApi';
+} from '../../services/eventsApi';
 import type {
     EventItem,
-} from '../../api/eventsApi';
+} from '../../services/eventsApi';
 
 interface PublicEventViewProps {
-    onOpenAuth?: () => void;
     isLoggedIn?: boolean;
 }
 
-export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, isLoggedIn = false }) => {
+export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = false }) => {
+    const navigate = useNavigate();
     const [events, setEvents] = useState<EventItem[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [filterType, setFilterType] = useState<string>('all');
     const [searchQuery, setSearchQuery] = useState<string>('');
-
-    // Selected event modal details
-    const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
-    const [eventDetail, setEventDetail] = useState<EventItem | null>(null);
-    const [detailLoading, setDetailLoading] = useState<boolean>(false);
 
     useEffect(() => {
         loadEvents();
@@ -46,24 +37,6 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
         setLoading(false);
     };
 
-    const handleOpenEventDetail = async (eventId: number) => {
-        setSelectedEventId(eventId);
-        setDetailLoading(true);
-        try {
-            console.log("in open handler", eventId);
-
-            const data = await fetchEventDetails(eventId);
-            console.log(data);
-            setEventDetail(data);
-
-        } catch (err: any) {
-            console.error(err);
-        } finally {
-            setDetailLoading(false);
-        }
-    };
-
-
     const filteredEvents = events.filter((ev) => {
         const matchesFilter = filterType === 'all' || ev.event_type.toLowerCase() === filterType.toLowerCase();
         const matchesSearch =
@@ -74,7 +47,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
 
     return (
         <div className="space-y-12 font-inter">
-            {/* Hero Header matching WorkshopsPage style */}
+            {/* Hero Header */}
             <div className="text-center mb-12">
                 <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-xs font-mono text-cyan-400 mb-6 shadow-[0_0_15px_rgba(0,240,255,0.15)]">
                     <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
@@ -91,7 +64,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
                 </p>
             </div>
 
-            {/* Stats Bar matching WorkshopsPage style */}
+            {/* Stats Bar */}
             <div className="grid grid-cols-3 gap-4 mb-12 max-w-2xl mx-auto">
                 {[
                     { label: 'Total Events', value: `${events.length > 0 ? events.length : 12}+` },
@@ -105,11 +78,10 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
                 ))}
             </div>
 
-            {/* Filter Tabs & Search Filter */}
+            {/* Filter Tabs & Search */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                {/* Category Tabs */}
                 <div className="flex items-center gap-2 p-1 bg-cyan-950/80 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
-                    {['all', 'technical', 'non-technical', 'flagship'].map((tab) => (
+                    {['all', 'tech', 'non-tech', 'flagship'].map((tab) => (
                         <button
                             key={tab}
                             onClick={() => setFilterType(tab)}
@@ -118,12 +90,11 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
                                 : 'text-slate-300 hover:text-white'
                                 }`}
                         >
-                            {tab.replace('-', ' ')}
+                            {["tech", "non-tech"].includes(tab) ? `${tab.replace("-", " ")}nical` : tab.replace("-", " ")}
                         </button>
                     ))}
                 </div>
 
-                {/* Filter Search input */}
                 <div className="relative w-full sm:w-72">
                     <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" />
                     <input
@@ -148,7 +119,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
                     {filteredEvents.map((ev) => (
                         <div
                             key={ev.event_id}
-                            onClick={() => handleOpenEventDetail(ev.event_id)}
+                            onClick={() => navigate(`/events/${ev.event_id}`)}
                             className="aquatic-card aquatic-card-hover rounded-3xl p-6 border border-cyan-500/20 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
                         >
                             <div className="space-y-4">
@@ -174,8 +145,8 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
                             <div className="mt-6 pt-4 border-t border-cyan-500/15 flex items-center justify-between">
                                 <div>
                                     {ev.prize && (
-                                        <span className="text-xs font-mono font-bold text-amber-400 flex items-center gap-1">
-                                            <Trophy className="w-3.5 h-3.5" /> {ev.prize}
+                                        <span className="text-sm font-mono font-bold text-amber-400 flex items-center gap-1">
+                                            <Trophy className="w-3.5 h-3.5" /> ₹{ev.prize}
                                         </span>
                                     )}
                                 </div>
@@ -189,14 +160,14 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
                 </div>
             )}
 
-            {/* PROMINENT BOTTOM CTA FOR UNAUTHENTICATED USERS */}
-            {(!isLoggedIn || onOpenAuth) && (
+            {/* CTA for unauthenticated users */}
+            {!isLoggedIn && (
                 <div className="aquatic-card p-8 sm:p-10 rounded-3xl border-2 border-cyan-400/60 text-center space-y-4 shadow-[0_0_50px_rgba(0,240,255,0.25)] relative overflow-hidden">
                     <div className="absolute -left-10 -bottom-10 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
                     <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950 border border-cyan-400/50 text-cyan-300 text-xs font-mono uppercase">
                         <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                        <span>READY TO COMPETE IN SYNC &apos;26?</span>
+                        <span>READY TO COMPETE IN SYNC&apos;26?</span>
                     </div>
 
                     <h3 className="font-outfit text-2xl sm:text-4xl font-extrabold text-white uppercase tracking-tight">
@@ -209,133 +180,12 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ onOpenAuth, is
 
                     <div className="pt-2 flex justify-center">
                         <button
-                            onClick={onOpenAuth}
+                            onClick={() => navigate('/login')}
                             className="btn-pill-glow px-8 py-3.5 rounded-full font-outfit font-extrabold text-xs tracking-wider uppercase inline-flex items-center gap-2.5 cursor-pointer shadow-[0_0_30px_rgba(0,240,255,0.5)] hover:scale-105 transition-all text-black"
                         >
                             <LogIn className="w-4 h-4 stroke-[2.5]" />
                             <span>LOGIN TO REGISTER FOR EVENTS</span>
                         </button>
-                    </div>
-                </div>
-            )}
-
-            {/* Event Details Drawer/Modal */}
-            {selectedEventId && (
-                <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 font-inter">
-                    <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto aquatic-card rounded-3xl p-6 sm:p-8 border-2 border-cyan-400 shadow-[0_0_60px_rgba(0,240,255,0.35)] text-slate-100">
-                        <button
-                            onClick={() => {
-                                setSelectedEventId(null);
-                                setEventDetail(null);
-                            }}
-                            className="absolute top-6 right-6 p-2 rounded-xl bg-cyan-950/80 border border-cyan-500/40 text-slate-300 hover:text-white cursor-pointer"
-                        >
-                            <X className="w-5 h-5" />
-                        </button>
-
-                        {detailLoading || !eventDetail ? (
-                            <div className="py-20 text-center text-cyan-400 font-mono text-sm">
-                                Fetching Event #{selectedEventId} details...
-                            </div>
-                        ) : (
-                            <div className="space-y-6">
-                                <div>
-                                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950 border border-cyan-500/40 text-cyan-300 text-xs font-mono uppercase mb-3">
-                                        <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
-                                        <span>EVENT ID #{eventDetail.event_id} • {eventDetail.event_type}</span>
-                                    </div>
-                                    <h3 className="font-outfit text-3xl font-black text-white uppercase tracking-tight">
-                                        {eventDetail.event_name}
-                                    </h3>
-                                </div>
-
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 font-mono text-xs bg-cyan-950/50 p-4 rounded-2xl border border-cyan-500/30">
-                                    <div>
-                                        <span className="text-slate-400 text-[10px] block">PRIZE POOL</span>
-                                        <span className="text-amber-400 font-bold text-sm">{eventDetail.prize || 'N/A'}</span>
-                                    </div>
-                                    <div>
-                                        <span className="text-slate-400 text-[10px] block">TEAM SIZE</span>
-                                        <span className="text-white font-bold text-sm">Up to {eventDetail.max_team_size || 1} Person(s)</span>
-                                    </div>
-                                    <div className="col-span-2 sm:col-span-1">
-                                        <span className="text-slate-400 text-[10px] block">CONTACT</span>
-                                        {
-                                            Object.keys(eventDetail.contact).map((key, _) =>
-                                                <span className="text-cyan-300 text-xs truncate block">{key} : {eventDetail.contact[key]}</span>
-                                            )
-                                        }
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider mb-2">
-                                        ABOUT THE CHALLENGE
-                                    </h4>
-                                    <p className="text-slate-300 text-sm leading-relaxed font-light">
-                                        {eventDetail.description || 'Detailed specifications available on-site.'}
-                                    </p>
-                                </div>
-
-                                {/* Event Rounds */}
-                                {eventDetail.rounds && eventDetail.rounds.length > 0 && (
-                                    <div>
-                                        <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider mb-3">
-                                            EVENT ROUNDS SCHEDULE
-                                        </h4>
-                                        <div className="space-y-3">
-                                            {eventDetail.rounds.map((r, idx) => (
-                                                <div key={idx} className="p-4 rounded-2xl bg-cyan-950/60 border border-cyan-500/30 space-y-1">
-                                                    <div className="flex items-center justify-between text-xs font-mono">
-                                                        <span className="text-cyan-400 font-bold uppercase">
-                                                            {r.title || `Round ${r.round_number || idx + 1}`}
-                                                        </span>
-                                                        {r.timing && (
-                                                            <span className="text-slate-400 flex items-center gap-1">
-                                                                <Clock className="w-3.5 h-3.5 text-cyan-400" /> {r.timing}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    {r.venue && (
-                                                        <p className="text-xs text-slate-300 flex items-center gap-1 font-mono">
-                                                            <MapPin className="w-3.5 h-3.5 text-cyan-400" /> Venue: {r.venue}
-                                                        </p>
-                                                    )}
-                                                    {r.description && (
-                                                        <p className="text-xs text-slate-400 font-light mt-1">{r.description}</p>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                <div className="pt-4 border-t border-cyan-500/20 flex items-center justify-between">
-                                    {onOpenAuth && (
-                                        <button
-                                            onClick={() => {
-                                                setSelectedEventId(null);
-                                                setEventDetail(null);
-                                                onOpenAuth();
-                                            }}
-                                            className="btn-pill-glow px-5 py-2.5 rounded-full text-xs font-outfit font-extrabold uppercase flex items-center gap-2 cursor-pointer text-black"
-                                        >
-                                            <LogIn className="w-4 h-4" />
-                                            <span>LOGIN TO REGISTER</span>
-                                        </button>
-                                    )}
-                                    <button
-                                        onClick={() => {
-                                            setSelectedEventId(null);
-                                            setEventDetail(null);
-                                        }}
-                                        className="btn-pill-outline px-6 py-2.5 rounded-full font-outfit font-bold text-xs uppercase cursor-pointer ml-auto"
-                                    >
-                                        CLOSE
-                                    </button>
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </div>
             )}

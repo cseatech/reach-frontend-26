@@ -9,12 +9,10 @@ import type { UserRole } from '../context/AuthContext';
 
 interface EventsPageProps {
   onBackToHome: () => void;
-  onOpenAuth?: () => void;
 }
 
 export const EventsPage: React.FC<EventsPageProps> = ({
   onBackToHome,
-  onOpenAuth,
 }) => {
   const { role, tokenRole, user, isAuthenticated } = useAuth();
 
@@ -86,7 +84,6 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           <AdminEventView />
         ) : (
           <PublicEventView
-            onOpenAuth={onOpenAuth}
             isLoggedIn={isLoggedIn}
           />
         )}

@@ -8,6 +8,7 @@ import { HeroSection } from './components/HeroSection';
 import { AboutSection } from './components/AboutSection';
 import { EventHighlightsSection } from './components/EventHighlightsSection';
 import { EventsPage } from './components/EventsPage';
+import { EventDetailPage } from './components/events/EventDetailPage';
 import { WorkshopsPage } from './components/WorkshopsPage';
 import { SponsorsFaqSection } from './components/SponsorsFaqSection';
 import { Footer } from './components/Footer';
@@ -134,6 +135,14 @@ function EventsRoute() {
   );
 }
 
+function EventDetailRoute() {
+  return (
+    <PageWrapper>
+      <EventDetailPage />
+    </PageWrapper>
+  );
+}
+
 function WorkshopsRoute() {
   const navigate = useNavigate();
   return (
@@ -150,7 +159,7 @@ function MainLayout() {
 
   // Determine current navbar view
   let currentView: AppView = 'home';
-  if (location.pathname === '/events') currentView = 'events';
+  if (location.pathname === '/events' || location.pathname.startsWith('/events/')) currentView = 'events';
   else if (location.pathname === '/workshops') currentView = 'workshops';
   else if (['/login', '/register', '/forgot-password'].includes(location.pathname)) currentView = 'auth';
 
@@ -211,6 +220,7 @@ function MainLayout() {
           <Routes location={location}>
             <Route path="/" element={<Home />} />
             <Route path="/events" element={<EventsRoute />} />
+            <Route path="/events/:event_id" element={<EventDetailRoute />} />
             <Route path="/workshops" element={<WorkshopsRoute />} />
             <Route
               path="/login"
