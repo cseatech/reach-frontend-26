@@ -48,8 +48,8 @@ export const WorkshopsPage: React.FC<WorkshopsPageProps> = ({ onBackToHome }) =>
       {/* Page Content */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-24">
 
-        {/* Back Button */}
-        <div className="mb-10">
+        {/* Back Button (Hidden on Laptop / Desktop view) */}
+        <div className="mb-10 lg:hidden">
           <button
             onClick={onBackToHome}
             className="btn-pill-outline px-5 py-2.5 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-2 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_15px_rgba(0,240,255,0.15)]"

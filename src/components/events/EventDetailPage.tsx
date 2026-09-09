@@ -9,17 +9,19 @@ import {
     Calendar,
     LogIn,
     Phone,
-    ImageOff,
+    ExternalLink,
 } from 'lucide-react';
 import { fetchEventDetails } from '../../services/eventsApi';
 import type { EventItem } from '../../services/eventsApi';
 import { useAuth } from '../../context/AuthContext';
 import preEventsData from '../../data/preEvents.json';
+import { EventImage } from './EventImage';
 
 interface PreEventItem extends EventItem {
     start_date: string;
     end_date: string;
     venue: string;
+    gform_link?: string;
 }
 
 // ── Helpers ────────────────────────────────────────────────────
@@ -63,22 +65,6 @@ function categoryLabel(type: string): string {
     return type;
 }
 
-/**
- * Returns the image path for the event.
- * Looks in /events_images/<exact event name>.jpg|png|webp
- * Falls back to /events_images/placeholder.jpg
- */
-function getEventImageUrl(eventName: string): string {
-    // For now always use the placeholder.
-    // When real images are placed in public/events_images/,
-    // they just need to match the exact event name (e.g. "Code Rush.jpg").
-    return `/events_images/${encodeURIComponent(eventName)}.jpg`;
-}
-
-const PLACEHOLDER = '/events_images/placeholder.jpg';
-
-// ── Component ──────────────────────────────────────────────────
-
 export const EventDetailPage: React.FC = () => {
     const { event_id } = useParams<{ event_id: string }>();
     const navigate = useNavigate();
@@ -87,7 +73,6 @@ export const EventDetailPage: React.FC = () => {
     const [event, setEvent] = useState<EventItem | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [imgSrc, setImgSrc] = useState<string>('');
 
     useEffect(() => {
         if (!event_id) return;
@@ -98,7 +83,6 @@ export const EventDetailPage: React.FC = () => {
             const found = (preEventsData as unknown as PreEventItem[]).find((e) => e.event_id === numId);
             if (found) {
                 setEvent(found);
-                setImgSrc(getEventImageUrl(found.event_name));
             } else {
                 setError('Pre-event not found.');
             }
@@ -107,7 +91,6 @@ export const EventDetailPage: React.FC = () => {
             fetchEventDetails(event_id)
                 .then((data) => {
                     setEvent(data);
-                    setImgSrc(getEventImageUrl(data.event_name));
                 })
                 .catch((err) => setError(err.message || 'Failed to load event.'))
                 .finally(() => setLoading(false));
@@ -150,10 +133,8 @@ export const EventDetailPage: React.FC = () => {
 
                     {/* ── Hero Banner Image ─────────────────────────── */}
                     <div className="relative w-full h-56 sm:h-72 rounded-3xl overflow-hidden border border-cyan-500/20 shadow-[0_0_40px_rgba(0,240,255,0.15)]">
-                        <img
-                            src={imgSrc}
-                            alt={event.event_name}
-                            onError={() => setImgSrc(PLACEHOLDER)}
+                        <EventImage
+                            eventName={event.event_name}
                             className="w-full h-full object-cover"
                         />
                         {/* Gradient overlay */}
@@ -165,13 +146,6 @@ export const EventDetailPage: React.FC = () => {
                                 {categoryLabel(event.event_type)}
                             </span>
                         </div>
-
-                        {/* Image fallback icon (hidden when image loads) */}
-                        {imgSrc === PLACEHOLDER && (
-                            <div className="absolute top-4 right-4 text-slate-600">
-                                <ImageOff className="w-5 h-5" />
-                            </div>
-                        )}
                     </div>
 
                     {/* ── Hero Title + Stats Row ───────────────────── */}
@@ -346,8 +320,26 @@ export const EventDetailPage: React.FC = () => {
                         </div>
                     )}
 
+                    {/* ── Pre-event Google Form Registration Button ── */}
+                    {isPreEvent && (preEvent?.gform_link || (event as PreEventItem)?.gform_link) && (
+                        <div className="pt-4 flex justify-center w-full">
+                            <a
+                                href={preEvent?.gform_link || (event as PreEventItem)?.gform_link}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="w-full sm:w-auto text-center btn-pill-glow px-6 sm:px-12 py-3.5 sm:py-4 rounded-full font-outfit font-extrabold text-xs sm:text-sm tracking-wider uppercase inline-flex items-center justify-center gap-2.5 cursor-pointer shadow-[0_0_35px_rgba(0,240,255,0.5)] hover:scale-105 transition-all text-black"
+                                style={{
+                                    background: 'linear-gradient(135deg, #00f0ff 0%, #0077be 100%)',
+                                }}
+                            >
+                                <ExternalLink className="w-4 h-4 stroke-[2.5]" />
+                                <span>REGISTER VIA GOOGLE FORM</span>
+                            </a>
+                        </div>
+                    )}
+
                     {/* ── CTA for unauthenticated users ────────────── */}
-                    {!isAuthenticated && (
+                    {!isAuthenticated && !isPreEvent && (
                         <div className="pt-4 flex justify-center">
                             <button
                                 onClick={() => navigate('/login')}

@@ -6,6 +6,7 @@
     "max_team_size": 2,
     "event_type": "pre-event",
     "prize": 2500,
+    "gform_link": "https://forms.gle/olpc-registration-2026",
     "contact": {
       "Aravind": "9876543210",
       "Priya": "9123456789"
@@ -21,6 +22,7 @@
     "max_team_size": 6,
     "event_type": "pre-event",
     "prize": 1000,
+    "gform_link": "https://forms.gle/football-registration-2026",
     "contact": {
       "Meera": "9988776655",
       "Karthik": "9001122334"
@@ -36,6 +38,7 @@
     "max_team_size": 2,
     "event_type": "pre-event",
     "prize": 750,
+    "gform_link": "https://forms.gle/badminton-registration-2026",
     "contact": {
       "Divya": "9876001234",
       "Suresh": "9123998877"
@@ -51,6 +54,7 @@
     "max_team_size": 11,
     "event_type": "pre-event",
     "prize": 2000,
+    "gform_link": "https://forms.gle/cricket-registration-2026",
     "contact": {
       "Sneha": "9900112233",
       "Rajan": "9876512340"

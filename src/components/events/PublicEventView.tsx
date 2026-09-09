@@ -7,6 +7,7 @@ import {
     Trophy,
     Users,
     LogIn,
+    ExternalLink,
 } from 'lucide-react';
 import {
     fetchAllEvents,
@@ -15,12 +16,14 @@ import type {
     EventItem,
 } from '../../services/eventsApi';
 import preEventsData from '../../data/preEvents.json';
+import { EventImage } from './EventImage';
 
 // Pre-event item extends EventItem with extra date/venue fields
 interface PreEventItem extends Omit<EventItem, 'rounds'> {
     start_date: string;
     end_date: string;
     venue: string;
+    gform_link?: string;
     isPreEvent: true;
 }
 
@@ -34,8 +37,8 @@ const getEventTypeBadgeStyle = (type: string) => {
         return 'bg-[#ff6b6b]/15 border-[#ff6b6b]/60 text-[#ff7979] shadow-[0_0_14px_rgba(255,107,107,0.35)]';
     }
     if (t === 'pre-event' || t === 'pre-events') {
-        // Purple: deep violet / purple badge
-        return 'bg-purple-950/70 border-purple-500/40 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
+        // Cyan: vibrant cyan badge
+        return 'bg-cyan-950/70 border-cyan-500/40 text-cyan-300 shadow-[0_0_12px_rgba(0,240,255,0.2)]';
     }
     // Default & Tech: Deep navy blue badge
     return 'bg-blue-950/70 border-blue-500/40 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.2)]';
@@ -148,22 +151,32 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {filteredEvents.map((ev) => (
+                    {filteredEvents.map((ev) => {
+                        const preItem = ev as PreEventItem;
+                        return (
                             <div
                                 key={ev.event_id}
                                 onClick={() => navigate(`/events/${ev.event_id}`)}
                                 className="aquatic-card aquatic-card-hover rounded-3xl p-6 border border-cyan-500/20 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
                             >
-                                <div className="space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <span className={`px-3 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-wider ${getEventTypeBadgeStyle(ev.event_type)}`}>
+                                {/* Card Header Image */}
+                                <div className="relative h-44 -mx-6 -mt-6 mb-4 overflow-hidden rounded-t-3xl border-b border-cyan-500/20">
+                                    <EventImage
+                                        eventName={ev.event_name}
+                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-[#020814] via-[#020814]/30 to-transparent" />
+                                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                                        <span className={`px-3 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-wider backdrop-blur-md ${getEventTypeBadgeStyle(ev.event_type)}`}>
                                             {ev.event_type.replace('-', ' ')}
                                         </span>
-                                        <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
-                                            <Users className="w-3.5 h-3.5 text-cyan-400" /> Max: {ev.max_team_size || 1}
+                                        <span className="text-[11px] font-mono font-semibold text-white bg-black/60 px-2.5 py-1 rounded-full border border-white/20 backdrop-blur-md flex items-center gap-1">
+                                            <Users className="w-3 h-3 text-cyan-400" /> Max: {ev.max_team_size || 1}
                                         </span>
                                     </div>
+                                </div>
 
+                                <div className="space-y-3 flex-1 flex flex-col justify-between">
                                     <div>
                                         <h3 className="font-outfit text-xl font-bold text-white group-hover:text-cyan-300 transition-colors mb-2">
                                             {ev.event_name}
@@ -172,9 +185,23 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
                                             {ev.description || 'No description available for this event.'}
                                         </p>
                                     </div>
+
+                                    {/* Responsive GForm Link for Pre-Events */}
+                                    {preItem.gform_link && (
+                                        <a
+                                            href={preItem.gform_link}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            onClick={(e) => e.stopPropagation()}
+                                            className="mt-2 w-full py-2.5 px-3 rounded-xl bg-cyan-950/80 hover:bg-cyan-900/90 border border-cyan-400/50 text-cyan-300 hover:text-white font-outfit font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-[0_0_15px_rgba(0,240,255,0.2)]"
+                                        >
+                                            <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
+                                            <span>REGISTER VIA GFORM</span>
+                                        </a>
+                                    )}
                                 </div>
 
-                                <div className="mt-6 pt-4 border-t border-cyan-500/15 flex items-center justify-between">
+                                <div className="mt-5 pt-4 border-t border-cyan-500/15 flex items-center justify-between">
                                     <div>
                                         {ev.prize && (
                                             <span className="text-sm font-mono font-bold text-amber-400 flex items-center gap-1">
@@ -188,7 +215,8 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
                                     </button>
                                 </div>
                             </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
 
