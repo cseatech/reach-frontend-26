@@ -12,6 +12,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ onScan, onClose 
 
     useEffect(() => {
         let scanner: any;
+        let stopped = false;
+
         import('html5-qrcode').then(({ Html5Qrcode }) => {
             scanner = new Html5Qrcode(elementId);
             scannerRef.current = scanner;
@@ -20,10 +22,15 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ onScan, onClose 
                     { facingMode: 'environment' },
                     { fps: 10, qrbox: { width: 220, height: 220 } },
                     (decodedText: string) => {
+                        if (stopped) return;
+                        stopped = true;
                         const trimmed = decodedText.trim();
-                        scanner.stop().catch(() => {});
-                        onScan(trimmed);
-                        onClose();
+                        scanner.stop()
+                            .catch((err: any) => console.error('QR stop error', err))
+                            .finally(() => {
+                                onScan(trimmed);
+                                onClose();
+                            });
                     },
                     undefined
                 )
@@ -31,7 +38,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ onScan, onClose 
         });
 
         return () => {
-            if (scannerRef.current) {
+            if (!stopped && scannerRef.current) {
+                stopped = true;
                 scannerRef.current.stop().catch(() => {});
             }
         };

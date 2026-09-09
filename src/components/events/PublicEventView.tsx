@@ -27,6 +27,20 @@ interface PreEventItem extends Omit<EventItem, 'rounds'> {
 // Cast the imported JSON
 const PRE_EVENTS: PreEventItem[] = (preEventsData as any[]).map((e) => ({ ...e, isPreEvent: true as const }));
 
+const getEventTypeBadgeStyle = (type: string) => {
+    const t = type.toLowerCase().trim();
+    if (t === 'non-tech' || t === 'non-technical') {
+        // Coral: vibrant warm coral / rose badge
+        return 'bg-[#ff6b6b]/15 border-[#ff6b6b]/60 text-[#ff7979] shadow-[0_0_14px_rgba(255,107,107,0.35)]';
+    }
+    if (t === 'pre-event' || t === 'pre-events') {
+        // Purple: deep violet / purple badge
+        return 'bg-purple-950/70 border-purple-500/40 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]';
+    }
+    // Default & Tech: Deep navy blue badge
+    return 'bg-blue-950/70 border-blue-500/40 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.2)]';
+};
+
 interface PublicEventViewProps {
     isLoggedIn?: boolean;
 }
@@ -142,7 +156,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
                             >
                                 <div className="space-y-4">
                                     <div className="flex items-center justify-between">
-                                        <span className="px-3 py-1 rounded-full bg-cyan-950 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono font-bold uppercase tracking-wider">
+                                        <span className={`px-3 py-1 rounded-full border text-[10px] font-mono font-bold uppercase tracking-wider ${getEventTypeBadgeStyle(ev.event_type)}`}>
                                             {ev.event_type.replace('-', ' ')}
                                         </span>
                                         <span className="text-xs font-mono text-slate-400 flex items-center gap-1">

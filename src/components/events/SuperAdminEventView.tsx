@@ -294,10 +294,11 @@ export const SuperAdminEventView: React.FC = () => {
                                         </div>
                                         <button
                                             onClick={() => handleSelectEvent(selectedEvent)}
-                                            className="p-2 rounded-xl bg-blue-950 border border-blue-400/40 text-blue-300 hover:text-white cursor-pointer"
+                                            className="btn-pill-outline px-4 py-2.5 rounded-full text-xs font-bold font-outfit uppercase flex items-center gap-2 cursor-pointer"
                                             title="Refresh admins"
                                         >
                                             <RefreshCw className="w-4 h-4" />
+                                            <div className='sm:hidden block'>Refresh</div>
                                         </button>
                                     </div>
 

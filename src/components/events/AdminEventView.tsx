@@ -307,6 +307,7 @@ export const AdminEventView: React.FC = () => {
                         className="btn-pill-outline px-4 py-2.5 rounded-full text-xs font-bold font-outfit uppercase flex items-center gap-2 cursor-pointer"
                     >
                         <RefreshCw className="w-4 h-4 text-cyan-400" />
+                        <div className='sm:hidden block'>Refresh</div>
                     </button>
                 </div>
             </div>
@@ -448,7 +449,7 @@ export const AdminEventView: React.FC = () => {
                                                     type="text"
                                                     value={removeCseaInput}
                                                     onChange={(e) => setRemoveCseaInput(e.target.value)}
-                                                    placeholder="e.g. CSEA-2026-001"
+                                                    placeholder="e.g. AB0000"
                                                     className="flex-1 px-3 py-2 bg-[#020d20] border border-rose-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-rose-400"
                                                 />
                                                 <button
@@ -521,7 +522,7 @@ export const AdminEventView: React.FC = () => {
                                                         type="text"
                                                         value={searchCseaQuery}
                                                         onChange={(e) => setSearchCseaQuery(e.target.value)}
-                                                        placeholder="1st: Search CSEA Code..."
+                                                        placeholder="Search CSEA Code (e.g. AB0000)..."
                                                         className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500"
                                                     />
                                                 </div>
@@ -544,7 +545,7 @@ export const AdminEventView: React.FC = () => {
                                                     type="text"
                                                     value={searchRollQuery}
                                                     onChange={(e) => setSearchRollQuery(e.target.value)}
-                                                    placeholder="2nd: Search Roll No / Reg No..."
+                                                    placeholder="Search Roll No / Reg No..."
                                                     className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500"
                                                 />
                                             </div>
@@ -556,7 +557,7 @@ export const AdminEventView: React.FC = () => {
                                                     type="text"
                                                     value={searchNameQuery}
                                                     onChange={(e) => setSearchNameQuery(e.target.value)}
-                                                    placeholder="3rd: Search Student Name..."
+                                                    placeholder="Search Student Name..."
                                                     className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500"
                                                 />
                                             </div>
@@ -634,7 +635,7 @@ export const AdminEventView: React.FC = () => {
                                                         type="text"
                                                         value={candidateCseaInput}
                                                         onChange={(e) => setCandidateCseaInput(e.target.value)}
-                                                        placeholder="Enter CSEA Code (e.g. CSEA-2026-005)"
+                                                        placeholder="e.g. AB0000"
                                                         className="w-full pl-10 pr-3.5 py-2.5 bg-[#020d20] border border-cyan-500/40 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-400 placeholder:text-slate-500"
                                                     />
                                                 </div>
@@ -663,7 +664,7 @@ export const AdminEventView: React.FC = () => {
                                     <div>
                                         <div className="flex items-center justify-between mb-3">
                                             <h4 className="font-outfit text-xs font-bold text-slate-300 uppercase tracking-wider">
-                                                CHECKLIST OF CANDIDATES ({searchedCandidates.length})
+                                                CHECKLIST ({searchedCandidates.length})
                                             </h4>
                                             <span className="text-xs font-mono text-cyan-400">
                                                 Selected: {selectedChecklistCodes.length} / Max allowed: {selectedEvent.max_team_size || 1}
