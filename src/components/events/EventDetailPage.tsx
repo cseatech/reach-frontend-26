@@ -14,6 +14,13 @@ import {
 import { fetchEventDetails } from '../../services/eventsApi';
 import type { EventItem } from '../../services/eventsApi';
 import { useAuth } from '../../context/AuthContext';
+import preEventsData from '../../data/preEvents.json';
+
+interface PreEventItem extends EventItem {
+    start_date: string;
+    end_date: string;
+    venue: string;
+}
 
 // ── Helpers ────────────────────────────────────────────────────
 
@@ -85,14 +92,30 @@ export const EventDetailPage: React.FC = () => {
     useEffect(() => {
         if (!event_id) return;
         setLoading(true);
-        fetchEventDetails(event_id)
-            .then((data) => {
-                setEvent(data);
-                setImgSrc(getEventImageUrl(data.event_name));
-            })
-            .catch((err) => setError(err.message || 'Failed to load event.'))
-            .finally(() => setLoading(false));
+        const numId = Number(event_id);
+        // Pre-events (id >= 1001) are stored locally — no API call needed
+        if (numId >= 1001) {
+            const found = (preEventsData as unknown as PreEventItem[]).find((e) => e.event_id === numId);
+            if (found) {
+                setEvent(found);
+                setImgSrc(getEventImageUrl(found.event_name));
+            } else {
+                setError('Pre-event not found.');
+            }
+            setLoading(false);
+        } else {
+            fetchEventDetails(event_id)
+                .then((data) => {
+                    setEvent(data);
+                    setImgSrc(getEventImageUrl(data.event_name));
+                })
+                .catch((err) => setError(err.message || 'Failed to load event.'))
+                .finally(() => setLoading(false));
+        }
     }, [event_id]);
+
+    const isPreEvent = event ? (event as PreEventItem).start_date !== undefined : false;
+    const preEvent = isPreEvent ? (event as PreEventItem) : null;
 
     const contactEntries = event?.contact
         ? Object.entries(event.contact as Record<string, string>)
@@ -198,8 +221,8 @@ export const EventDetailPage: React.FC = () => {
                         </p>
                     </div>
 
-                    {/* ── Rounds ───────────────────────────────────── */}
-                    {event.rounds && event.rounds.length > 0 && (
+                    {/* ── Rounds (regular events only) ─────────────── */}
+                    {!isPreEvent && event.rounds && event.rounds.length > 0 && (
                         <div className="space-y-4">
                             <h2 className="font-outfit text-xs font-bold text-cyan-400 uppercase tracking-widest">
                                 Round Schedule
@@ -270,6 +293,34 @@ export const EventDetailPage: React.FC = () => {
                                         </div>
                                     );
                                 })}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ── Pre-event date & venue block ──────────────── */}
+                    {isPreEvent && preEvent && (
+                        <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/20 space-y-4">
+                            <h2 className="font-outfit text-xs font-bold text-cyan-400 uppercase tracking-widest">Event Details</h2>
+                            <div className="flex flex-wrap items-center justify-around gap-4 text-center">
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-center gap-1.5">
+                                        <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+                                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Date</span>
+                                    </div>
+                                    <p className="text-white text-sm font-mono font-bold">
+                                        {preEvent.start_date === preEvent.end_date
+                                            ? formatDate(preEvent.start_date)
+                                            : `${formatDate(preEvent.start_date)} – ${formatDate(preEvent.end_date)}`
+                                        }
+                                    </p>
+                                </div>
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-center gap-1.5">
+                                        <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+                                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Venue</span>
+                                    </div>
+                                    <p className="text-white text-sm font-mono font-bold">{preEvent.venue}</p>
+                                </div>
                             </div>
                         </div>
                     )}

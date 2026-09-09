@@ -14,6 +14,18 @@ import {
 import type {
     EventItem,
 } from '../../services/eventsApi';
+import preEventsData from '../../data/preEvents.json';
+
+// Pre-event item extends EventItem with extra date/venue fields
+interface PreEventItem extends Omit<EventItem, 'rounds'> {
+    start_date: string;
+    end_date: string;
+    venue: string;
+    isPreEvent: true;
+}
+
+// Cast the imported JSON
+const PRE_EVENTS: PreEventItem[] = (preEventsData as any[]).map((e) => ({ ...e, isPreEvent: true as const }));
 
 interface PublicEventViewProps {
     isLoggedIn?: boolean;
@@ -37,7 +49,13 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
         setLoading(false);
     };
 
-    const filteredEvents = events.filter((ev) => {
+    // Combine backend events + static pre-events for display
+    const allPoolEvents: (EventItem | PreEventItem)[] = [
+        ...events,
+        ...PRE_EVENTS,
+    ];
+
+    const filteredEvents = allPoolEvents.filter((ev) => {
         const matchesFilter = filterType === 'all' || ev.event_type.toLowerCase() === filterType.toLowerCase();
         const matchesSearch =
             ev.event_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -81,11 +99,11 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
             {/* Filter Tabs & Search */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-1 sm:gap-2 p-1 bg-cyan-950/80 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
-                    {['all', 'tech', 'non-tech', 'flagship'].map((tab) => (
+                    {['all', 'tech', 'non-tech', 'pre-event'].map((tab) => (
                         <button
                             key={tab}
                             onClick={() => setFilterType(tab)}
-                            className={`flex-1 sm:flex-none px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${filterType === tab
+                            className={`flex-1 sm:flex-none px-2 sm:px-5 py-2.5 rounded-xl text-[10px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${filterType === tab
                                 ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
                                 : 'text-slate-300 hover:text-white'
                                 }`}
@@ -117,45 +135,45 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredEvents.map((ev) => (
-                        <div
-                            key={ev.event_id}
-                            onClick={() => navigate(`/events/${ev.event_id}`)}
-                            className="aquatic-card aquatic-card-hover rounded-3xl p-6 border border-cyan-500/20 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
-                        >
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <span className="px-3 py-1 rounded-full bg-cyan-950 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono font-bold uppercase tracking-wider">
-                                        {ev.event_type}
-                                    </span>
-                                    <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
-                                        <Users className="w-3.5 h-3.5 text-cyan-400" /> Max: {ev.max_team_size || 1}
-                                    </span>
-                                </div>
-
-                                <div>
-                                    <h3 className="font-outfit text-xl font-bold text-white group-hover:text-cyan-300 transition-colors mb-2">
-                                        {ev.event_name}
-                                    </h3>
-                                    <p className="text-slate-400 text-xs line-clamp-3 leading-relaxed">
-                                        {ev.description || 'No description available for this event.'}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="mt-6 pt-4 border-t border-cyan-500/15 flex items-center justify-between">
-                                <div>
-                                    {ev.prize && (
-                                        <span className="text-sm font-mono font-bold text-amber-400 flex items-center gap-1">
-                                            <Trophy className="w-3.5 h-3.5" /> ₹{ev.prize}
+                            <div
+                                key={ev.event_id}
+                                onClick={() => navigate(`/events/${ev.event_id}`)}
+                                className="aquatic-card aquatic-card-hover rounded-3xl p-6 border border-cyan-500/20 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
+                            >
+                                <div className="space-y-4">
+                                    <div className="flex items-center justify-between">
+                                        <span className="px-3 py-1 rounded-full bg-cyan-950 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono font-bold uppercase tracking-wider">
+                                            {ev.event_type.replace('-', ' ')}
                                         </span>
-                                    )}
+                                        <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
+                                            <Users className="w-3.5 h-3.5 text-cyan-400" /> Max: {ev.max_team_size || 1}
+                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <h3 className="font-outfit text-xl font-bold text-white group-hover:text-cyan-300 transition-colors mb-2">
+                                            {ev.event_name}
+                                        </h3>
+                                        <p className="text-slate-400 text-xs line-clamp-3 leading-relaxed">
+                                            {ev.description || 'No description available for this event.'}
+                                        </p>
+                                    </div>
                                 </div>
-                                <button className="text-xs font-outfit font-bold text-cyan-400 group-hover:text-white flex items-center gap-1 uppercase tracking-wider">
-                                    <span>DETAILS</span>
-                                    <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                                </button>
+
+                                <div className="mt-6 pt-4 border-t border-cyan-500/15 flex items-center justify-between">
+                                    <div>
+                                        {ev.prize && (
+                                            <span className="text-sm font-mono font-bold text-amber-400 flex items-center gap-1">
+                                                <Trophy className="w-3.5 h-3.5" /> ₹{ev.prize}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <button className="text-xs font-outfit font-bold text-cyan-400 group-hover:text-white flex items-center gap-1 uppercase tracking-wider">
+                                        <span>DETAILS</span>
+                                        <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                                    </button>
+                                </div>
                             </div>
-                        </div>
                     ))}
                 </div>
             )}
