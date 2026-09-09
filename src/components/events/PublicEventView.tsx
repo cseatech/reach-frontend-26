@@ -65,32 +65,32 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
             </div>
 
             {/* Stats Bar */}
-            <div className="grid grid-cols-3 gap-4 mb-12 max-w-2xl mx-auto">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-12 max-w-2xl mx-auto">
                 {[
                     { label: 'Total Events', value: `${events.length > 0 ? events.length : 12}+` },
                     { label: 'Event Tracks', value: '3 Tracks' },
                     { label: 'Prize Pool', value: '₹50K+' },
                 ].map(({ label, value }) => (
-                    <div key={label} className="text-center aquatic-card rounded-2xl py-4 px-2 border border-cyan-500/20 shadow-[0_4px_20px_rgba(0,10,30,0.5)]">
-                        <p className="font-outfit text-2xl sm:text-3xl font-black text-cyan-400">{value}</p>
-                        <p className="text-[10px] font-mono text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
+                    <div key={label} className="text-center aquatic-card rounded-2xl py-3 px-1.5 sm:py-4 sm:px-2 border border-cyan-500/20 shadow-[0_4px_20px_rgba(0,10,30,0.5)]">
+                        <p className="font-outfit text-xl sm:text-3xl font-black text-cyan-400">{value}</p>
+                        <p className="text-[9px] sm:text-[10px] font-mono text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
                     </div>
                 ))}
             </div>
 
             {/* Filter Tabs & Search */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-2 p-1 bg-cyan-950/80 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
+                <div className="flex items-center gap-1 sm:gap-2 p-1 bg-cyan-950/80 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
                     {['all', 'tech', 'non-tech', 'flagship'].map((tab) => (
                         <button
                             key={tab}
                             onClick={() => setFilterType(tab)}
-                            className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${filterType === tab
+                            className={`flex-1 sm:flex-none px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${filterType === tab
                                 ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
                                 : 'text-slate-300 hover:text-white'
                                 }`}
                         >
-                            {["tech", "non-tech"].includes(tab) ? `${tab.replace("-", " ")}nical` : tab.replace("-", " ")}
+                            {tab.replace("-", " ")}
                         </button>
                     ))}
                 </div>
@@ -181,10 +181,11 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
                     <div className="pt-2 flex justify-center">
                         <button
                             onClick={() => navigate('/login')}
-                            className="btn-pill-glow px-8 py-3.5 rounded-full font-outfit font-extrabold text-xs tracking-wider uppercase inline-flex items-center gap-2.5 cursor-pointer shadow-[0_0_30px_rgba(0,240,255,0.5)] hover:scale-105 transition-all text-black"
+                            className="btn-pill-glow px-6 sm:px-8 py-3 sm:py-3.5 rounded-full font-outfit font-extrabold text-[11px] sm:text-xs tracking-wider uppercase inline-flex items-center gap-2 sm:gap-2.5 cursor-pointer shadow-[0_0_30px_rgba(0,240,255,0.5)] hover:scale-105 transition-all text-black"
                         >
                             <LogIn className="w-4 h-4 stroke-[2.5]" />
-                            <span>LOGIN TO REGISTER FOR EVENTS</span>
+                            <span className="hidden sm:inline">LOGIN TO REGISTER FOR EVENTS</span>
+                            <span className="sm:hidden">LOGIN TO REGISTER</span>
                         </button>
                     </div>
                 </div>

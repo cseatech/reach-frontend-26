@@ -14,6 +14,7 @@ import {
     RefreshCw,
     Filter,
     QrCode,
+    ChevronDown,
 } from 'lucide-react';
 import {
     fetchAdminAssignedEvents,
@@ -111,8 +112,15 @@ export const AdminEventView: React.FC = () => {
         setScannerTarget(null);
     };
 
+    const formatCseaCode = (raw: string): string => {
+        const trimmed = raw.trim();
+        if (!trimmed) return '';
+        // If it starts with letter(s) or has prefix/letters, uppercase them (or simply uppercase the full code format e.g. cs1234 -> CS1234
+        return trimmed.toUpperCase();
+    };
+
     const triggerCandidateSearch = async (cseaCode: string) => {
-        const code = cseaCode.trim();
+        const code = formatCseaCode(cseaCode);
         if (!code) return;
         setCandidateLoading(true);
         setActionMessage(null);
@@ -330,7 +338,7 @@ export const AdminEventView: React.FC = () => {
                 <div className="lg:col-span-4 space-y-4">
                     <h3 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-cyan-400" />
-                        <span>{user?.privileged ? 'ALL EVENTS' : 'MY ASSIGNED EVENTS'} ({assignedEvents.length})</span>
+                        <span>{user?.privileged ? 'ALL EVENTS' : 'MY EVENTS'} ({assignedEvents.length})</span>
                     </h3>
 
                     {loading ? (
@@ -340,26 +348,50 @@ export const AdminEventView: React.FC = () => {
                             No events assigned to your admin account yet.
                         </div>
                     ) : (
-                        <div className="space-y-3">
-                            {assignedEvents.map((ev) => {
-                                const isSelected = selectedEvent?.event_id === ev.event_id;
-                                return (
-                                    <div
-                                        key={ev.event_id}
-                                        onClick={() => handleSelectEvent(ev)}
-                                        className={`p-4 rounded-2xl border transition-all cursor-pointer ${isSelected
-                                            ? 'bg-cyan-950/90 border-cyan-400 shadow-[0_0_25px_rgba(0,240,255,0.25)]'
-                                            : 'aquatic-card border-cyan-500/20 hover:border-cyan-400/50'}`}
+                        <>
+                            {/* Mobile: Dropdown select */}
+                            <div className="lg:hidden">
+                                <div className="relative">
+                                    <select
+                                        value={selectedEvent?.event_id || ''}
+                                        onChange={(e) => {
+                                            const ev = assignedEvents.find((ev) => String(ev.event_id) === e.target.value);
+                                            if (ev) handleSelectEvent(ev);
+                                        }}
+                                        className="w-full appearance-none px-4 py-3 pr-10 bg-cyan-950/90 border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
                                     >
-                                        <div className="flex items-center justify-between mb-1">
-                                            <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold">{ev.event_type}</span>
-                                            <span className="text-[10px] font-mono text-slate-400">Max Team: {ev.max_team_size || 1}</span>
+                                        {assignedEvents.map((ev) => (
+                                            <option key={ev.event_id} value={ev.event_id}>
+                                                {ev.event_name} ({ev.event_type})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+                            </div>
+
+                            {/* Desktop: Card list */}
+                            <div className="hidden lg:block space-y-3">
+                                {assignedEvents.map((ev) => {
+                                    const isSelected = selectedEvent?.event_id === ev.event_id;
+                                    return (
+                                        <div
+                                            key={ev.event_id}
+                                            onClick={() => handleSelectEvent(ev)}
+                                            className={`p-4 rounded-2xl border transition-all cursor-pointer ${isSelected
+                                                ? 'bg-cyan-950/90 border-cyan-400 shadow-[0_0_25px_rgba(0,240,255,0.25)]'
+                                                : 'aquatic-card border-cyan-500/20 hover:border-cyan-400/50'}`}
+                                        >
+                                            <div className="flex items-center justify-between mb-1">
+                                                <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold">{ev.event_type}</span>
+                                                <span className="text-[10px] font-mono text-slate-400">Max Team: {ev.max_team_size || 1}</span>
+                                            </div>
+                                            <h4 className="font-outfit font-bold text-white text-base">{ev.event_name}</h4>
                                         </div>
-                                        <h4 className="font-outfit font-bold text-white text-base">{ev.event_name}</h4>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                                    );
+                                })}
+                            </div>
+                        </>
                     )}
                 </div>
 
@@ -375,26 +407,28 @@ export const AdminEventView: React.FC = () => {
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-cyan-500/20 pb-4 gap-4">
                                 <div>
                                     <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block">EVENT CONTROL BOARD</span>
-                                    <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white uppercase">{selectedEvent.event_name}</h3>
+                                    <h3 className="font-outfit text-xl sm:text-3xl font-extrabold text-white uppercase">{selectedEvent.event_name}</h3>
                                 </div>
-                                <div className="flex items-center gap-2 p-1 bg-cyan-950 rounded-2xl border border-cyan-500/30">
+                                <div className="flex items-center gap-2 p-1 bg-cyan-950 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
                                     <button
                                         onClick={() => setAdminTab('roster')}
-                                        className={`px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 ${adminTab === 'roster'
+                                        className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${adminTab === 'roster'
                                             ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
                                             : 'text-slate-300 hover:text-white'}`}
                                     >
                                         <Users className="w-3.5 h-3.5" />
-                                        <span>PARTICIPANTS ({participants.length})</span>
+                                        <span className="hidden sm:inline">PARTICIPANTS ({participants.length})</span>
+                                        <span className="sm:hidden">ROSTER ({participants.length})</span>
                                     </button>
                                     <button
                                         onClick={() => setAdminTab('teamup')}
-                                        className={`px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 ${adminTab === 'teamup'
+                                        className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${adminTab === 'teamup'
                                             ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
                                             : 'text-slate-300 hover:text-white'}`}
                                     >
                                         <UserPlus className="w-3.5 h-3.5" />
-                                        <span>CHECKLIST &amp; TEAM UP</span>
+                                        <span className="hidden sm:inline">CHECKLIST &amp; TEAM UP</span>
+                                        <span className="sm:hidden">TEAM UP</span>
                                     </button>
                                 </div>
                             </div>
@@ -462,10 +496,11 @@ export const AdminEventView: React.FC = () => {
 
                                     {/* Search section with QR scan on CSEA field */}
                                     <div className="bg-cyan-950/40 p-4 rounded-2xl border border-cyan-500/30 space-y-3">
-                                        <div className="flex items-center justify-between">
+                                        <div className="flex items-center justify-between flex-wrap gap-2">
                                             <span className="text-xs font-outfit font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
                                                 <Filter className="w-4 h-4 text-cyan-400" />
-                                                <span>SEARCH PARTICIPANTS (CSEA CODE ➔ ROLL NO ➔ NAME)</span>
+                                                <span className="hidden sm:inline">SEARCH PARTICIPANTS (CSEA CODE ➤ ROLL NO ➤ NAME)</span>
+                                                <span className="sm:hidden">SEARCH PARTICIPANTS</span>
                                             </span>
                                             {(searchCseaQuery || searchRollQuery || searchNameQuery) && (
                                                 <button
@@ -588,7 +623,8 @@ export const AdminEventView: React.FC = () => {
                                     <div className="p-4 rounded-2xl bg-cyan-950/60 border border-cyan-500/30 space-y-3">
                                         <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
                                             <Search className="w-4 h-4 text-cyan-400" />
-                                            <span>SEARCH NON-PARTICIPATED STUDENT BY CSEA CODE</span>
+                                            <span className="hidden sm:inline">SEARCH NON-PARTICIPATED STUDENT BY CSEA CODE</span>
+                                            <span className="sm:hidden">SEARCH BY CSEA CODE</span>
                                         </h4>
                                         <form onSubmit={handleSearchStudent} className="flex flex-col sm:flex-row gap-3">
                                             <div className="flex items-center gap-2 flex-1">

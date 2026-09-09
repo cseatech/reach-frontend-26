@@ -10,6 +10,7 @@ import {
     RefreshCw,
     Search,
     Filter,
+    ChevronDown,
 } from 'lucide-react';
 import {
     fetchAllEvents,
@@ -152,32 +153,35 @@ export const SuperAdminEventView: React.FC = () => {
                             <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                             <span>SUPER ADMIN PRIVILEGED CONTROL CONSOLE</span>
                         </div>
-                        <h2 className="font-outfit text-2xl sm:text-4xl font-extrabold text-white uppercase tracking-tight">
-                            SUPERADMIN EVENT & ADMIN ALLOCATION
+                        <h2 className="font-outfit text-xl sm:text-4xl font-extrabold text-white uppercase tracking-tight">
+                            <span className="hidden sm:inline">SUPERADMIN EVENT & ADMIN ALLOCATION</span>
+                            <span className="sm:hidden">SUPER ADMIN PANEL</span>
                         </h2>
                         <p className="text-slate-300 text-xs sm:text-sm">
                             Full system privileges. Assign and remove event administrators, inspect all event rosters, and manage team formations.
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2 bg-blue-950 p-1 rounded-2xl border border-blue-500/40">
+                    <div className="flex items-center gap-2 bg-blue-950 p-1 rounded-2xl border border-blue-500/40 w-full sm:w-auto">
                         <button
                             onClick={() => setSuperMode('admin-assignment')}
-                            className={`px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-assignment'
+                            className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-assignment'
                                     ? 'bg-blue-500 text-black shadow-[0_0_15px_rgba(0,119,190,0.4)]'
                                     : 'text-slate-300 hover:text-white'
                                 }`}
                         >
-                            ADMIN ASSIGNMENT
+                            <span className="hidden sm:inline">ADMIN ASSIGNMENT</span>
+                            <span className="sm:hidden">ASSIGNMENT</span>
                         </button>
                         <button
                             onClick={() => setSuperMode('admin-features')}
-                            className={`px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-features'
+                            className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-features'
                                     ? 'bg-blue-500 text-black shadow-[0_0_15px_rgba(0,119,190,0.4)]'
                                     : 'text-slate-300 hover:text-white'
                                 }`}
                         >
-                            ADMIN PARTICIPANTS VIEW
+                            <span className="hidden sm:inline">ADMIN PARTICIPANTS VIEW</span>
+                            <span className="sm:hidden">PARTICIPANTS</span>
                         </button>
                     </div>
                 </div>
@@ -221,28 +225,52 @@ export const SuperAdminEventView: React.FC = () => {
                             {loadingEvents ? (
                                 <div className="py-12 text-center text-blue-400 font-mono text-xs">Loading Events...</div>
                             ) : (
-                                <div className="space-y-3">
-                                    {events.map((ev) => {
-                                        const isSelected = selectedEvent?.event_id === ev.event_id;
-                                        return (
-                                            <div
-                                                key={ev.event_id}
-                                                onClick={() => handleSelectEvent(ev)}
-                                                className={`p-4 rounded-2xl border transition-all cursor-pointer ${isSelected
-                                                        ? 'bg-blue-950/90 border-blue-400 shadow-[0_0_25px_rgba(0,119,190,0.3)]'
-                                                        : 'aquatic-card border-blue-500/20 hover:border-blue-400/50'
-                                                    }`}
+                                <>
+                                    {/* Mobile: Dropdown select */}
+                                    <div className="lg:hidden">
+                                        <div className="relative">
+                                            <select
+                                                value={selectedEvent?.event_id || ''}
+                                                onChange={(e) => {
+                                                    const ev = events.find((ev) => String(ev.event_id) === e.target.value);
+                                                    if (ev) handleSelectEvent(ev);
+                                                }}
+                                                className="w-full appearance-none px-4 py-3 pr-10 bg-blue-950/90 border border-blue-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-blue-400 focus:outline-none cursor-pointer"
                                             >
-                                                <div className="flex items-center justify-between mb-1">
-                                                    <span className="text-[10px] font-mono text-blue-400 uppercase font-bold">
-                                                        {ev.event_type}
-                                                    </span>
+                                                {events.map((ev) => (
+                                                    <option key={ev.event_id} value={ev.event_id}>
+                                                        {ev.event_name} ({ev.event_type})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <ChevronDown className="w-4 h-4 text-blue-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                        </div>
+                                    </div>
+
+                                    {/* Desktop: Card list */}
+                                    <div className="hidden lg:block space-y-3">
+                                        {events.map((ev) => {
+                                            const isSelected = selectedEvent?.event_id === ev.event_id;
+                                            return (
+                                                <div
+                                                    key={ev.event_id}
+                                                    onClick={() => handleSelectEvent(ev)}
+                                                    className={`p-4 rounded-2xl border transition-all cursor-pointer ${isSelected
+                                                            ? 'bg-blue-950/90 border-blue-400 shadow-[0_0_25px_rgba(0,119,190,0.3)]'
+                                                            : 'aquatic-card border-blue-500/20 hover:border-blue-400/50'
+                                                        }`}
+                                                >
+                                                    <div className="flex items-center justify-between mb-1">
+                                                        <span className="text-[10px] font-mono text-blue-400 uppercase font-bold">
+                                                            {ev.event_type}
+                                                        </span>
+                                                    </div>
+                                                    <h4 className="font-outfit font-bold text-white text-base">{ev.event_name}</h4>
                                                 </div>
-                                                <h4 className="font-outfit font-bold text-white text-base">{ev.event_name}</h4>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </>
                             )}
                         </div>
 
@@ -255,7 +283,7 @@ export const SuperAdminEventView: React.FC = () => {
                             ) : (
                                 <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-blue-500/30 space-y-8">
                                     {/* Event Title Header */}
-                                    <div className="flex items-center justify-between border-b border-blue-500/20 pb-4">
+                                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-blue-500/20 pb-4 gap-3">
                                         <div>
                                             <span className="text-[10px] font-mono text-blue-400 tracking-widest block uppercase">
                                                 SUPERADMIN EVENT CONTROL
