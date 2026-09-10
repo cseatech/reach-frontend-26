@@ -27,9 +27,7 @@ import {
   Zap,
   Users,
   CalendarDays,
-  ExternalLink,
   ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
