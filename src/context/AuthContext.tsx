@@ -361,6 +361,13 @@ export const AuthProvider: React.FC<{
           );
         }
 
+        if (response.data?.token || (response as any).token) {
+          localStorage.setItem(
+            "sync_auth_token",
+            response.data?.token || (response as any).token
+          );
+        }
+
         setUser(userData);
 
         const normalizedRole =
@@ -633,6 +640,13 @@ export const AuthProvider: React.FC<{
           );
         }
 
+        if (response.data?.token || (response as any).token) {
+          localStorage.setItem(
+            "sync_auth_token",
+            response.data?.token || (response as any).token
+          );
+        }
+
         setUser(userData);
 
         const normalizedRole = normalizeRole(
@@ -789,6 +803,9 @@ export const AuthProvider: React.FC<{
 
     localStorage.removeItem(
       "sync_user_role"
+    );
+    localStorage.removeItem(
+      "sync_auth_token"
     );
 
     /*
