@@ -439,18 +439,18 @@ export const AdminEventView: React.FC = () => {
                                 <div className="space-y-6">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {/* Remove participant */}
-                                        <div className="bg-cyan-950/60 p-4 rounded-2xl border border-rose-500/30 space-y-2">
-                                            <label className="text-[11px] font-mono text-rose-300 font-bold block flex items-center gap-1.5">
-                                                <X className="w-4 h-4 text-rose-400 font-bold stroke-[3]" />
-                                                <span>REMOVE PARTICIPANT BY CSEA CODE</span>
+                                        <div className="bg-cyan-950/60 p-4 rounded-2xl border border-rose-500/30 space-y-2 overflow-hidden">
+                                            <label className="text-[11px] font-mono text-rose-300 font-bold block flex items-center gap-1.5 flex-wrap">
+                                                <X className="w-4 h-4 text-rose-400 font-bold stroke-[3] shrink-0" />
+                                                <span className="break-words">REMOVE PARTICIPANT BY CSEA CODE</span>
                                             </label>
-                                            <div className="flex gap-2">
+                                            <div className="flex flex-col sm:flex-row gap-2">
                                                 <input
                                                     type="text"
                                                     value={removeCseaInput}
                                                     onChange={(e) => setRemoveCseaInput(e.target.value)}
                                                     placeholder="e.g. AB0000"
-                                                    className="flex-1 px-3 py-2 bg-[#020d20] border border-rose-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-rose-400"
+                                                    className="flex-1 min-w-0 px-3 py-2 bg-[#020d20] border border-rose-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-rose-400"
                                                 />
                                                 <button
                                                     onClick={() => {
@@ -459,7 +459,7 @@ export const AdminEventView: React.FC = () => {
                                                             setRemoveCseaInput('');
                                                         }
                                                     }}
-                                                    className="px-4 py-2 bg-rose-900/80 hover:bg-rose-700 text-white text-xs font-outfit font-bold rounded-xl cursor-pointer transition-all"
+                                                    className="w-full sm:w-auto px-4 py-2 bg-rose-900/80 hover:bg-rose-700 text-white text-xs font-outfit font-bold rounded-xl cursor-pointer transition-all shrink-0 whitespace-nowrap"
                                                 >
                                                     REMOVE
                                                 </button>
@@ -467,18 +467,18 @@ export const AdminEventView: React.FC = () => {
                                         </div>
 
                                         {/* Delete team */}
-                                        <div className="bg-cyan-950/60 p-4 rounded-2xl border border-amber-500/30 space-y-2">
-                                            <label className="text-[11px] font-mono text-amber-300 font-bold block flex items-center gap-1.5">
-                                                <Trash2 className="w-3.5 h-3.5 text-amber-400" />
-                                                <span>DELETE TEAM BY TEAM NUMBER</span>
+                                        <div className="bg-cyan-950/60 p-4 rounded-2xl border border-amber-500/30 space-y-2 overflow-hidden">
+                                            <label className="text-[11px] font-mono text-amber-300 font-bold block flex items-center gap-1.5 flex-wrap">
+                                                <Trash2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                                <span className="break-words">DELETE TEAM BY TEAM NUMBER</span>
                                             </label>
-                                            <div className="flex gap-2">
+                                            <div className="flex flex-col sm:flex-row gap-2">
                                                 <input
                                                     type="number"
                                                     value={removeTeamNoInput}
                                                     onChange={(e) => setRemoveTeamNoInput(e.target.value)}
                                                     placeholder="e.g. 101"
-                                                    className="flex-1 px-3 py-2 bg-[#020d20] border border-amber-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-amber-400"
+                                                    className="flex-1 min-w-0 px-3 py-2 bg-[#020d20] border border-amber-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-amber-400"
                                                 />
                                                 <button
                                                     onClick={() => {
@@ -487,7 +487,7 @@ export const AdminEventView: React.FC = () => {
                                                             setRemoveTeamNoInput('');
                                                         }
                                                     }}
-                                                    className="px-4 py-2 bg-amber-800/80 hover:bg-amber-600 text-white text-xs font-outfit font-bold rounded-xl cursor-pointer transition-all"
+                                                    className="w-full sm:w-auto px-4 py-2 bg-amber-800/80 hover:bg-amber-600 text-white text-xs font-outfit font-bold rounded-xl cursor-pointer transition-all shrink-0 whitespace-nowrap"
                                                 >
                                                     DELETE TEAM
                                                 </button>
@@ -496,10 +496,10 @@ export const AdminEventView: React.FC = () => {
                                     </div>
 
                                     {/* Search section with QR scan on CSEA field */}
-                                    <div className="bg-cyan-950/40 p-4 rounded-2xl border border-cyan-500/30 space-y-3">
+                                    <div className="bg-cyan-950/40 p-4 rounded-2xl border border-cyan-500/30 space-y-3 overflow-hidden">
                                         <div className="flex items-center justify-between flex-wrap gap-2">
                                             <span className="text-xs font-outfit font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
-                                                <Filter className="w-4 h-4 text-cyan-400" />
+                                                <Filter className="w-4 h-4 text-cyan-400 shrink-0" />
                                                 <span className="hidden sm:inline">SEARCH PARTICIPANTS (CSEA CODE ➤ ROLL NO ➤ NAME)</span>
                                                 <span className="sm:hidden">SEARCH PARTICIPANTS</span>
                                             </span>
@@ -515,15 +515,15 @@ export const AdminEventView: React.FC = () => {
 
                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                             {/* CSEA Code + optional QR button */}
-                                            <div className="flex items-center gap-2">
-                                                <div className="relative flex-1">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <div className="relative flex-1 min-w-0">
                                                     <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
                                                     <input
                                                         type="text"
                                                         value={searchCseaQuery}
                                                         onChange={(e) => setSearchCseaQuery(e.target.value)}
                                                         placeholder="Search CSEA Code (e.g. AB0000)..."
-                                                        className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500"
+                                                        className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
                                                     />
                                                 </div>
                                                 {isMobile && (
@@ -539,26 +539,26 @@ export const AdminEventView: React.FC = () => {
                                             </div>
 
                                             {/* Roll No */}
-                                            <div className="relative">
+                                            <div className="relative min-w-0">
                                                 <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
                                                 <input
                                                     type="text"
                                                     value={searchRollQuery}
                                                     onChange={(e) => setSearchRollQuery(e.target.value)}
                                                     placeholder="Search Roll No / Reg No..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500"
+                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
                                                 />
                                             </div>
 
                                             {/* Name */}
-                                            <div className="relative">
+                                            <div className="relative min-w-0">
                                                 <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
                                                 <input
                                                     type="text"
                                                     value={searchNameQuery}
                                                     onChange={(e) => setSearchNameQuery(e.target.value)}
                                                     placeholder="Search Student Name..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500"
+                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
                                                 />
                                             </div>
                                         </div>

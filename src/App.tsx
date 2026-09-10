@@ -21,6 +21,8 @@ import ProfilePage from './components/ProfilePage';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
 import AdminLoginPage from './components/AdminLoginPage';
+import CertAdminPage from './components/admin/CertAdminPage';
+
 // Ensure browser does not interfere with custom smooth scrolls
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
@@ -253,6 +255,8 @@ function MainLayout() {
                 </PublicRoute>
               }
             />
+            <Route path="/admin/certificates" element={<CertAdminPage />} />
+            <Route path="/admin/certificate" element={<CertAdminPage />} />
             <Route
               path="/register"
               element={
