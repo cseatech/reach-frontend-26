@@ -66,16 +66,7 @@ const apiClient = axios.create({
     withCredentials: true,
 });
 
-apiClient.interceptors.request.use(
-    (config) => {
-        const token = localStorage.getItem("sync_auth_token");
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-    },
-    (error) => Promise.reject(error)
-);
+
 
 /**
  * Reusable Error Handler to extract server messages from Axios errors
