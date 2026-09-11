@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { env } from "../config/env";
 
-// API Service for SYNC '26 Event Management Backend Endpoints
+// API Service for SYNC'26 Event Management Backend Endpoints
 // Connects to /api/v1 Express backend using Axios
 
 const API_BASE_URL = env.apiUrl;

@@ -80,7 +80,6 @@ export const AdminEventView: React.FC = () => {
                 handleSelectEvent(data.assigned_events[0]);
             }
         } catch (err) {
-            console.error(err);
         } finally {
             setLoading(false);
         }
@@ -95,7 +94,6 @@ export const AdminEventView: React.FC = () => {
             const data = await fetchEventParticipants(event.event_id);
             setParticipants(data.participants || []);
         } catch (err) {
-            console.error(err);
         } finally {
             setRosterLoading(false);
         }

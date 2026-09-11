@@ -70,7 +70,6 @@ export default function CertAdminDashboard({ token }: CertAdminDashboardProps) {
         }
       }
     } catch (err) {
-      console.error('Failed to load events:', err);
     } finally {
       setLoadingEvents(false);
     }
@@ -84,7 +83,6 @@ export default function CertAdminDashboard({ token }: CertAdminDashboardProps) {
         setWinnersList(res.data);
       }
     } catch (err: any) {
-      console.error('Failed to load winners:', err);
       setErrorMessage(err.message || 'Failed to load winners verification list.');
     } finally {
       setLoadingWinners(false);

@@ -337,20 +337,10 @@ export const AuthProvider: React.FC<{
             password
           );
 
-        console.log(
-          "Login Response:",
-          response
-        );
-
         const userData =
           response.data?.user ||
           response.user ||
           null;
-
-        console.log(
-          "Extracted User Data:",
-          userData
-        );
 
         if (!userData) {
           throw new Error(
@@ -370,11 +360,6 @@ export const AuthProvider: React.FC<{
 
         setIsLoading(false);
       } catch (err) {
-        console.error(
-          "Login Error:",
-          err
-        );
-
         handleError(err);
         throw err;
       }

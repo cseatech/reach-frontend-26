@@ -19,12 +19,7 @@ const AdminLoginPage: React.FC = () => {
 
   // Redirect to home when user is authenticated
   useEffect(() => {
-    console.log("LoginPage - Auth State Changed:", {
-      isAuthenticated: auth.isAuthenticated,
-      user: auth.user,
-    });
     if (auth.isAuthenticated && auth.user) {
-      console.log("Redirecting to home...");
       navigate("/", { replace: true });
     }
   }, [auth.isAuthenticated, auth.user, navigate]);

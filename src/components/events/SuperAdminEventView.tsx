@@ -53,7 +53,6 @@ export const SuperAdminEventView: React.FC = () => {
             const adminsList = await fetchAllSystemAdmins();
             setAllSystemAdmins(adminsList);
         } catch (err) {
-            console.error('Error fetching system admins:', err);
         }
     };
 
@@ -66,7 +65,6 @@ export const SuperAdminEventView: React.FC = () => {
                 handleSelectEvent(data[0]);
             }
         } catch (err) {
-            console.error(err);
         } finally {
             setLoadingEvents(false);
         }
@@ -80,7 +78,6 @@ export const SuperAdminEventView: React.FC = () => {
             const res = await fetchEventAdmins(event.event_id);
             setAssignedAdmins(res.admins || []);
         } catch (err) {
-            console.error(err);
         } finally {
             setAdminsLoading(false);
         }

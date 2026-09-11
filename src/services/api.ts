@@ -23,12 +23,10 @@ const axiosInstance = axios.create({
 // Response interceptor
 axiosInstance.interceptors.response.use(
   (response) => {
-    console.log("API Response:", response.data);
     return response.data;
   },
   (error) => {
     const message = error.response?.data?.message || error.message || "API request failed";
-    console.error(`API Error:`, message);
     throw new Error(message);
   }
 );
@@ -44,7 +42,6 @@ async function apiCall<T = any>(
     });
     return response as unknown as ApiResponse<T>;
   } catch (error) {
-    console.error(`API Error [${endpoint}]:`, error);
     throw error;
   }
 }
