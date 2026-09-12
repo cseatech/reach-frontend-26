@@ -47,7 +47,7 @@ export const Footer: React.FC<FooterProps> = ({ className = '' }) => {
 
           {/* Mail */}
           <a
-            href="mailto:cseaceg26@gmail.com"
+            href="mailto:cseaceg27@gmail.com"
             aria-label="Email"
             className="text-slate-400 hover:text-cyan-400 transition-colors"
           >
