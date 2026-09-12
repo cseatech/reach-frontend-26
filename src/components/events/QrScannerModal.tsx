@@ -26,7 +26,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ onScan, onClose 
                         stopped = true;
                         const trimmed = decodedText.trim();
                         scanner.stop()
-                            .catch((err: any) => console.error('QR stop error', err))
+                            .catch()
                             .finally(() => {
                                 onScan(trimmed);
                                 onClose();
@@ -34,7 +34,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ onScan, onClose 
                     },
                     undefined
                 )
-                .catch((err: any) => console.error('QR start error', err));
+                .catch();
         });
 
         return () => {

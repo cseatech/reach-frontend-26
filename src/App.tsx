@@ -173,8 +173,6 @@ function MainLayout() {
   let currentView: AppView = 'home';
   if (location.pathname === '/events' || location.pathname.startsWith('/events/')) currentView = 'events';
   else if (location.pathname === '/workshops' || location.pathname.startsWith('/workshops/')) currentView = 'workshops';
-  else if (['/login', '/register', '/forgot-password'].includes(location.pathname)) currentView = 'auth';
-
   const handleNavigate = (view: AppView, sectionId?: string) => {
     if (view === 'events') {
       navigate('/events');
@@ -198,10 +196,10 @@ function MainLayout() {
 
   const currentUser = auth.user
     ? {
-        name: auth.user.full_name || auth.user.name || auth.user.email,
-        email: auth.user.email,
-        passId: auth.user.csea_code,
-      }
+      name: auth.user.full_name || auth.user.name || auth.user.email,
+      email: auth.user.email,
+      passId: auth.user.csea_code,
+    }
     : null;
 
   return (

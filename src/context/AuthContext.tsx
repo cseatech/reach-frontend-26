@@ -340,31 +340,15 @@ export const AuthProvider: React.FC<{
             password
           );
 
-        console.log(
-          "Login Response:",
-          response
-        );
 
         const userData =
           response.data?.user ||
           response.user ||
           null;
 
-        console.log(
-          "Extracted User Data:",
-          userData
-        );
-
         if (!userData) {
           throw new Error(
             "No user data in login response"
-          );
-        }
-
-        if (response.data?.token || (response as any).token) {
-          localStorage.setItem(
-            "sync_auth_token",
-            response.data?.token || (response as any).token
           );
         }
 
@@ -378,21 +362,8 @@ export const AuthProvider: React.FC<{
 
         setRoleState(normalizedRole);
 
-        localStorage.setItem(
-          "sync_user_role",
-          normalizedRole
-        );
-
-        console.log(
-          "User logged in successfully"
-        );
-
         setIsLoading(false);
       } catch (err) {
-        console.error(
-          "Login Error:",
-          err
-        );
 
         handleError(err);
         throw err;
@@ -580,9 +551,9 @@ export const AuthProvider: React.FC<{
         setUser((prevUser) =>
           prevUser
             ? {
-                ...prevUser,
-                ...updatedData,
-              }
+              ...prevUser,
+              ...updatedData,
+            }
             : updatedData
         );
 
@@ -594,11 +565,6 @@ export const AuthProvider: React.FC<{
             );
 
           setRoleState(normalizedRole);
-
-          localStorage.setItem(
-            "sync_user_role",
-            normalizedRole
-          );
         }
 
         setIsLoading(false);
@@ -610,9 +576,9 @@ export const AuthProvider: React.FC<{
     [clearError, handleError]
   );
 
-    /* =======================================================
-     ADMIN LOGIN
-     ======================================================= */
+  /* =======================================================
+   ADMIN LOGIN
+   ======================================================= */
 
   const loginAdmin = useCallback(
     async (
@@ -640,13 +606,6 @@ export const AuthProvider: React.FC<{
           );
         }
 
-        if (response.data?.token || (response as any).token) {
-          localStorage.setItem(
-            "sync_auth_token",
-            response.data?.token || (response as any).token
-          );
-        }
-
         setUser(userData);
 
         const normalizedRole = normalizeRole(
@@ -655,11 +614,6 @@ export const AuthProvider: React.FC<{
         );
 
         setRoleState(normalizedRole);
-
-        localStorage.setItem(
-          "sync_user_role",
-          normalizedRole
-        );
 
         setIsLoading(false);
       } catch (err) {
@@ -709,11 +663,6 @@ export const AuthProvider: React.FC<{
 
             setRoleState(normalizedRole);
 
-            localStorage.setItem(
-              "sync_user_role",
-              normalizedRole
-            );
-
             return;
           }
         } catch {
@@ -746,11 +695,6 @@ export const AuthProvider: React.FC<{
               );
 
             setRoleState(normalizedRole);
-
-            localStorage.setItem(
-              "sync_user_role",
-              normalizedRole
-            );
 
             return;
           }
@@ -801,13 +745,6 @@ export const AuthProvider: React.FC<{
     setRoleState("public");
     clearError();
 
-    localStorage.removeItem(
-      "sync_user_role"
-    );
-    localStorage.removeItem(
-      "sync_auth_token"
-    );
-
     /*
      * The actual backend logout is still called.
      */
@@ -830,11 +767,6 @@ export const AuthProvider: React.FC<{
        * It no longer creates fake/mock authentication.
        */
       setRoleState(newRole);
-
-      localStorage.setItem(
-        "sync_user_role",
-        newRole
-      );
     },
     []
   );
@@ -867,18 +799,6 @@ export const AuthProvider: React.FC<{
 
       setUser(convertedUser);
       setRoleState(normalizedRole);
-
-      if (userData.token) {
-        localStorage.setItem(
-          "sync_auth_token",
-          userData.token
-        );
-      }
-
-      localStorage.setItem(
-        "sync_user_role",
-        normalizedRole
-      );
     },
     []
   );

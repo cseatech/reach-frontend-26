@@ -91,7 +91,6 @@ const ProfilePage: React.FC = () => {
     register_number: auth?.user?.register_number || "",
     email: auth?.user?.email || "",
   });
-  console.log(auth.user);
   useEffect(() => {
     if (auth.user) {
       setFormData({
@@ -123,7 +122,6 @@ const ProfilePage: React.FC = () => {
       const eventsRes = await authAPI.getParticipatedEvents(cseaCode);
       setParticipatedEvents(eventsRes?.data?.registered_events || []);
     } catch (err) {
-      console.error("Failed to fetch participated events:", err);
       setParticipatedEvents([]);
     } finally {
       setEventsLoading(false);
@@ -135,7 +133,6 @@ const ProfilePage: React.FC = () => {
       const certsRes = await authAPI.getCertificates(cseaCode);
       setCertificates(certsRes?.data || []);
     } catch (err) {
-      console.error("Failed to fetch certificates:", err);
       setCertificates([]);
     } finally {
       setCertsLoading(false);
@@ -211,7 +208,6 @@ const ProfilePage: React.FC = () => {
         type: "error",
         text: error instanceof Error ? error.message : "Failed to update profile",
       });
-      console.error(error);
     } finally {
       setIsLoading(false);
     }
