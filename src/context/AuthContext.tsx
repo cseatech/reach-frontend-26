@@ -352,13 +352,6 @@ export const AuthProvider: React.FC<{
           );
         }
 
-        if (response.data?.token || (response as any).token) {
-          localStorage.setItem(
-            "sync_auth_token",
-            response.data?.token || (response as any).token
-          );
-        }
-
         setUser(userData);
 
         const normalizedRole =
@@ -368,11 +361,6 @@ export const AuthProvider: React.FC<{
           );
 
         setRoleState(normalizedRole);
-
-        localStorage.setItem(
-          "sync_user_role",
-          normalizedRole
-        );
 
         setIsLoading(false);
       } catch (err) {
@@ -577,11 +565,6 @@ export const AuthProvider: React.FC<{
             );
 
           setRoleState(normalizedRole);
-
-          localStorage.setItem(
-            "sync_user_role",
-            normalizedRole
-          );
         }
 
         setIsLoading(false);
@@ -623,13 +606,6 @@ export const AuthProvider: React.FC<{
           );
         }
 
-        if (response.data?.token || (response as any).token) {
-          localStorage.setItem(
-            "sync_auth_token",
-            response.data?.token || (response as any).token
-          );
-        }
-
         setUser(userData);
 
         const normalizedRole = normalizeRole(
@@ -638,11 +614,6 @@ export const AuthProvider: React.FC<{
         );
 
         setRoleState(normalizedRole);
-
-        localStorage.setItem(
-          "sync_user_role",
-          normalizedRole
-        );
 
         setIsLoading(false);
       } catch (err) {
@@ -692,11 +663,6 @@ export const AuthProvider: React.FC<{
 
             setRoleState(normalizedRole);
 
-            localStorage.setItem(
-              "sync_user_role",
-              normalizedRole
-            );
-
             return;
           }
         } catch {
@@ -729,11 +695,6 @@ export const AuthProvider: React.FC<{
               );
 
             setRoleState(normalizedRole);
-
-            localStorage.setItem(
-              "sync_user_role",
-              normalizedRole
-            );
 
             return;
           }
@@ -784,13 +745,6 @@ export const AuthProvider: React.FC<{
     setRoleState("public");
     clearError();
 
-    localStorage.removeItem(
-      "sync_user_role"
-    );
-    localStorage.removeItem(
-      "sync_auth_token"
-    );
-
     /*
      * The actual backend logout is still called.
      */
@@ -813,11 +767,6 @@ export const AuthProvider: React.FC<{
        * It no longer creates fake/mock authentication.
        */
       setRoleState(newRole);
-
-      localStorage.setItem(
-        "sync_user_role",
-        newRole
-      );
     },
     []
   );
@@ -850,18 +799,6 @@ export const AuthProvider: React.FC<{
 
       setUser(convertedUser);
       setRoleState(normalizedRole);
-
-      if (userData.token) {
-        localStorage.setItem(
-          "sync_auth_token",
-          userData.token
-        );
-      }
-
-      localStorage.setItem(
-        "sync_user_role",
-        normalizedRole
-      );
     },
     []
   );

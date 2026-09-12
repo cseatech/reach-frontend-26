@@ -6,7 +6,7 @@ interface EnvConfig {
 }
 
 export const env: EnvConfig = {
-  apiUrl: import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1",
+  apiUrl: import.meta.env.VITE_API_URL || "/api/v1",
   appName: import.meta.env.VITE_APP_NAME || "CSEA Authentication",
   otpTimerSeconds:
     Number(import.meta.env.VITE_OTP_TIMER_SECONDS) ||

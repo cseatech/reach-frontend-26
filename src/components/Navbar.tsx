@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowRight, LogIn, User, LogOut } from 'lucide-react';
 import { CseaCloudLogo } from './Logos';
 import { useNavigate } from 'react-router-dom';
-export type AppView = 'home' | 'events' | 'workshops' | 'auth';
+export type AppView = 'home' | 'events' | 'workshops';
 
 interface NavbarProps {
   onOpenRegister: () => void;
@@ -40,11 +40,11 @@ export const Navbar: React.FC<NavbarProps> = ({
     const sections = ['hero', 'about', 'sponsors', 'contact'];
     const handleScrollSpy = () => {
       // If near the bottom of the page, activate contact
-      const isAtBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 50;
-      if (isAtBottom) {
-        setActiveSection('contact');
-        return;
-      }
+      // const isAtBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 50;
+      // if (isAtBottom) {
+      //   setActiveSection('contact');
+      //   return;
+      // }
 
       const navThreshold = 180;
       let current = 'home';
@@ -76,12 +76,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, [mobileMenuOpen]);
 
   const navLinks = [
-    { label: 'HOME', view: 'home' as const, id: 'hero', num: '01' },
-    { label: 'ABOUT', view: 'home' as const, id: 'about', num: '02' },
-    { label: 'EVENTS', view: 'events' as const, id: 'events', num: '03' },
-    { label: 'WORKSHOPS', view: 'workshops' as const, id: 'workshops', num: '04' },
-    { label: 'SPONSORS', view: 'home' as const, id: 'sponsors', num: '05' },
-    { label: 'CONTACT', view: 'home' as const, id: 'contact', num: '06' },
+    { label: 'HOME', view: 'home' as const, id: 'hero' },
+    { label: 'ABOUT', view: 'home' as const, id: 'about' },
+    { label: 'EVENTS', view: 'events' as const, id: 'events' },
+    { label: 'WORKSHOPS', view: 'workshops' as const, id: 'workshops' },
+    { label: 'SPONSORS', view: 'home' as const, id: 'sponsors' },
+    { label: 'CONTACT', view: 'home' as const, id: 'contact' },
   ];
 
   const handleToggleMobile = () => {
@@ -118,8 +118,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     <>
       <header
         className={`fixed top-0 left-0 right-0 z-40 font-inter ${scrolled
-            ? 'py-3 bg-[#020916]/85 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,10,30,0.6)]'
-            : 'py-5 bg-transparent'
+          ? 'py-3 bg-[#020916]/85 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,10,30,0.6)]'
+          : 'py-5 bg-transparent'
           }`}
         style={{
           borderBottom: scrolled ? '1px solid rgba(0,240,255,0.2)' : '1px solid transparent',
@@ -147,8 +147,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={link.label}
                   onClick={() => handleLinkClick(link)}
                   className={`text-xs font-semibold tracking-wider uppercase transition-all relative py-1 cursor-pointer bg-transparent border-none ${active
-                      ? 'text-cyan-400 font-bold'
-                      : 'text-slate-300 hover:text-white'
+                    ? 'text-cyan-400 font-bold'
+                    : 'text-slate-300 hover:text-white'
                     }`}
                 >
                   {link.label}
@@ -273,13 +273,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     transition: `opacity 0.4s ease ${i * 0.06 + 0.1}s, transform 0.4s ease ${i * 0.06 + 0.1}s`
                   }}
                 >
-                  {/* Number badge */}
-                  <span
-                    className="font-inter text-[11px] font-bold tabular-nums flex-shrink-0 w-6"
-                    style={{ color: active ? '#00f0ff' : 'rgba(0,240,255,0.28)' }}
-                  >
-                    {link.num}
-                  </span>
+
 
                   {/* Link label */}
                   <span
