@@ -3,48 +3,48 @@
     "id": "dev-1",
     "name": "Varshini K V",
     "role": "Fullstack Developer",
-    "image": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80",
-    "github": "https://github.com",
-    "linkedin": "https://linkedin.com"
+    "image": "https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789223158/varshini.jpg",
+    "github": "https://github.com/Varshini1409",
+    "linkedin": "https://linkedin.com/in/varshini-k-v-278509343"
   },
   {
     "id": "dev-2",
     "name": "Vishal A",
     "role": "Fullstack Developer",
-    "image": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80",
-    "github": "https://github.com",
-    "linkedin": "https://linkedin.com"
+    "image": "https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789222583/vishal_photo.jpg",
+    "github": "https://github.com/VISHAL2006git",
+    "linkedin": "https://linkedin.com/in/vishal-a-2bb5b0323"
   },
   {
     "id": "dev-3",
-    "name": "Arshad ",
+    "name": "Arshad N R",
     "role": "Backend Developer",
-    "image": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80",
-    "github": "https://github.com",
-    "linkedin": "https://linkedin.com"
+    "image": "https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789226597/arshad.jpg",
+    "github": "https://github.com/Arshad-nr",
+    "linkedin": "https://linkedin.com/in/arshad-nr-10a5b43b7"
   },
   {
     "id": "dev-4",
-    "name": "Lokashakthivel",
+    "name": "Lokashakthivel SP",
     "role": "Backend Developer",
-    "image": "https://lh3.googleusercontent.com/d/1EwkN3e00rkRgbX1-OCmG2gFPpHmcpryf",
+    "image": "https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789222802/spl_profile_sq2.jpg",
     "github": "https://github.com/lokashakthivel-sp",
     "linkedin": "https://linkedin.com/in/lokashakthivel-sp"
   },
   {
     "id": "dev-5",
-    "name": "Srivarshan",
+    "name": "Srivarshan M",
     "role": "Fullstack Developer",
-    "image": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&q=80",
-    "github": "https://github.com",
-    "linkedin": "https://linkedin.com"
+    "image": "https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789223894/varshan.jpg",
+    "github": "https://github.com/srivarshan1503",
+    "linkedin": "https://linkedin.com/in/srivarshancse1503"
   },
   {
     "id": "dev-6",
-    "name": "Joshua Iniyan",
+    "name": "Joshua Iniyan P",
     "role": "Fullstack Developer",
-    "image": "https://lh3.googleusercontent.com/d/1d3cPsWm35_qmFpMcRY3t8zN9566wFnTL",
+    "image": "https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789221895/josh.jpg",
     "github": "https://github.com/J0sh-ini",
-    "linkedin": "https://www.linkedin.com/in/joshua-iniyan-298065376/"
+    "linkedin": "https://linkedin.com/in/joshua-iniyan-298065376/"
   }
 ]

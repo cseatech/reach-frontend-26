@@ -550,7 +550,7 @@ export const OceanCanvas: React.FC = () => {
       {/* Rich Photorealistic Ocean Background Image Layer with Vibrant Bioluminescence */}
       <div 
         className="fixed inset-0 pointer-events-none z-0 bg-cover bg-center bg-no-repeat opacity-75 mix-blend-screen scale-105 transition-opacity duration-1000 animate-pulse-glow"
-        style={{ backgroundImage: `url('/ocean_bg.jpg')` }}
+        style={{ backgroundImage: `url('https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789220025/ocean_bg.jpg')` }}
       />
       {/* Vignette Overlay for Deep Ocean Atmosphere */}
       <div className="fixed inset-0 pointer-events-none z-0 bg-[radial-gradient(ellipse_at_center,_transparent_0%,_#010612_80%)] opacity-75" />
