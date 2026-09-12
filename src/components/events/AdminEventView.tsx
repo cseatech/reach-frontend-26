@@ -138,12 +138,13 @@ export const AdminEventView: React.FC = () => {
     // ── Removal Handlers ─────────────────────────────────────────
     const handleRemoveParticipantByCsea = async (codeToRemove: string) => {
         if (!selectedEvent) return;
-        if (!window.confirm(`Are you sure you want to remove participant ${codeToRemove}?`)) return;
+        const code = formatCseaCode(codeToRemove);
+        if (!window.confirm(`Are you sure you want to remove participant ${code}?`)) return;
         setActionMessage(null);
         try {
-            const res = await removeEventParticipant(selectedEvent.event_id, codeToRemove);
+            const res = await removeEventParticipant(selectedEvent.event_id, code);
             if (res.success) {
-                setActionMessage({ type: 'success', text: res.message || `Participant ${codeToRemove} removed.` });
+                setActionMessage({ type: 'success', text: res.message || `Participant ${code} removed.` });
                 handleSelectEvent(selectedEvent);
             } else {
                 setActionMessage({ type: 'error', text: res.message || 'Failed to remove participant.' });
@@ -310,26 +311,6 @@ export const AdminEventView: React.FC = () => {
                 </div>
             </div>
 
-            {/* Action Notification Alert */}
-            {actionMessage && (
-                <div
-                    className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] ${actionMessage.type === 'success'
-                        ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
-                        : 'bg-rose-950/80 border-rose-400 text-rose-200'}`}
-                >
-                    <div className="flex items-center gap-2">
-                        {actionMessage.type === 'success' ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                        ) : (
-                            <AlertTriangle className="w-4 h-4 text-rose-400" />
-                        )}
-                        <span>{actionMessage.text}</span>
-                    </div>
-                    <button onClick={() => setActionMessage(null)} className="font-bold opacity-80 hover:opacity-100">
-                        DISMISS
-                    </button>
-                </div>
-            )}
 
             {/* Main Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -431,6 +412,27 @@ export const AdminEventView: React.FC = () => {
                                     </button>
                                 </div>
                             </div>
+
+                            {/* Action Notification Alert */}
+                            {actionMessage && (
+                            <div
+                                className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] ${actionMessage.type === 'success'
+                                ? 'bg-emerald-950/80 border-emerald-400 text-emerald-400'
+                                : 'bg-rose-950/80 border-rose-400 text-rose-200'}`}
+                            >
+                                <div className="flex items-center gap-2">
+                                {actionMessage.type === 'success' ? (
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                                    ) : (
+                                    <AlertTriangle className="w-4 h-4 text-rose-400" />
+                                    )}
+                                    <span>{actionMessage.text}</span>
+                                </div>
+                                <button onClick={() => setActionMessage(null)} className="font-bold opacity-80 hover:opacity-100">
+                                    DISMISS
+                                </button>
+                            </div>
+                            )}
 
                             {/* TAB 1: ROSTER */}
                             {adminTab === 'roster' && (

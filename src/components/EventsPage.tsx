@@ -61,19 +61,6 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           <ArrowLeft className="w-4 h-4 text-cyan-400" />
           <span>BACK TO HOME</span>
         </button>
-
-        {/* Authenticated Role Status Badge (Only shown for Admin & Super Admin) */}
-        {isStaffRole && (
-          <div className="flex items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-cyan-950/90 border border-cyan-500/40 text-[11px] font-mono text-cyan-300 shadow-[0_0_15px_rgba(0,240,255,0.2)]">
-              <Key className="w-3.5 h-3.5 text-cyan-400" />
-              <span>ROLE:</span>
-              <span className="font-bold text-white uppercase">
-                {effectiveRole}
-              </span>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Render Single View Matching User Role */}
