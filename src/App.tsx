@@ -173,7 +173,7 @@ function MainLayout() {
   let currentView: AppView = 'home';
   if (location.pathname === '/events' || location.pathname.startsWith('/events/')) currentView = 'events';
   else if (location.pathname === '/workshops' || location.pathname.startsWith('/workshops/')) currentView = 'workshops';
-
+  else if (['/login', '/register', '/forgot-password'].includes(location.pathname)) currentView = 'auth';
 
   const handleNavigate = (view: AppView, sectionId?: string) => {
     if (view === 'events') {

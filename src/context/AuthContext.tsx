@@ -162,6 +162,9 @@ interface AuthContextType {
 
   role: UserRole;
   tokenRole: UserRole;
+  setRole: (role: UserRole) => void;
+  loginAs: (userData: AuthUser) => void;
+
   /* ---------- User authentication ---------- */
 
   registerUser: (
@@ -337,6 +340,7 @@ export const AuthProvider: React.FC<{
             password
           );
 
+
         const userData =
           response.data?.user ||
           response.user ||
@@ -345,6 +349,13 @@ export const AuthProvider: React.FC<{
         if (!userData) {
           throw new Error(
             "No user data in login response"
+          );
+        }
+
+        if (response.data?.token || (response as any).token) {
+          localStorage.setItem(
+            "sync_auth_token",
+            response.data?.token || (response as any).token
           );
         }
 
@@ -358,8 +369,14 @@ export const AuthProvider: React.FC<{
 
         setRoleState(normalizedRole);
 
+        localStorage.setItem(
+          "sync_user_role",
+          normalizedRole
+        );
+
         setIsLoading(false);
       } catch (err) {
+
         handleError(err);
         throw err;
       }
@@ -546,9 +563,9 @@ export const AuthProvider: React.FC<{
         setUser((prevUser) =>
           prevUser
             ? {
-                ...prevUser,
-                ...updatedData,
-              }
+              ...prevUser,
+              ...updatedData,
+            }
             : updatedData
         );
 
@@ -561,6 +578,10 @@ export const AuthProvider: React.FC<{
 
           setRoleState(normalizedRole);
 
+          localStorage.setItem(
+            "sync_user_role",
+            normalizedRole
+          );
         }
 
         setIsLoading(false);
@@ -572,9 +593,9 @@ export const AuthProvider: React.FC<{
     [clearError, handleError]
   );
 
-    /* =======================================================
-     ADMIN LOGIN
-     ======================================================= */
+  /* =======================================================
+   ADMIN LOGIN
+   ======================================================= */
 
   const loginAdmin = useCallback(
     async (
@@ -602,6 +623,12 @@ export const AuthProvider: React.FC<{
           );
         }
 
+        if (response.data?.token || (response as any).token) {
+          localStorage.setItem(
+            "sync_auth_token",
+            response.data?.token || (response as any).token
+          );
+        }
 
         setUser(userData);
 
@@ -611,6 +638,12 @@ export const AuthProvider: React.FC<{
         );
 
         setRoleState(normalizedRole);
+
+        localStorage.setItem(
+          "sync_user_role",
+          normalizedRole
+        );
+
         setIsLoading(false);
       } catch (err) {
         handleError(err);
@@ -659,6 +692,10 @@ export const AuthProvider: React.FC<{
 
             setRoleState(normalizedRole);
 
+            localStorage.setItem(
+              "sync_user_role",
+              normalizedRole
+            );
 
             return;
           }
@@ -693,6 +730,10 @@ export const AuthProvider: React.FC<{
 
             setRoleState(normalizedRole);
 
+            localStorage.setItem(
+              "sync_user_role",
+              normalizedRole
+            );
 
             return;
           }
@@ -743,6 +784,12 @@ export const AuthProvider: React.FC<{
     setRoleState("public");
     clearError();
 
+    localStorage.removeItem(
+      "sync_user_role"
+    );
+    localStorage.removeItem(
+      "sync_auth_token"
+    );
 
     /*
      * The actual backend logout is still called.
@@ -752,12 +799,81 @@ export const AuthProvider: React.FC<{
     );
   }, [clearError, user]);
 
+  /* =======================================================
+     ROLE COMPATIBILITY
+     ======================================================= */
+
+  const setRole = useCallback(
+    (newRole: UserRole) => {
+      /*
+       * This function is retained so older protected
+       * components using setRole do not break.
+       *
+       * IMPORTANT:
+       * It no longer creates fake/mock authentication.
+       */
+      setRoleState(newRole);
+
+      localStorage.setItem(
+        "sync_user_role",
+        newRole
+      );
+    },
+    []
+  );
+
+  /* =======================================================
+     LOGIN AS
+     ======================================================= */
+
+  const loginAs = useCallback(
+    (userData: AuthUser) => {
+      /*
+       * Compatibility helper for components that may
+       * already call loginAs().
+       *
+       * This does NOT create mock credentials.
+       */
+      const normalizedRole =
+        normalizeRole(
+          userData.role,
+          userData.privileged
+        );
+
+      const convertedUser: User = {
+        ...userData,
+        role:
+          normalizedRole === "public"
+            ? "user"
+            : normalizedRole,
+      };
+
+      setUser(convertedUser);
+      setRoleState(normalizedRole);
+
+      if (userData.token) {
+        localStorage.setItem(
+          "sync_auth_token",
+          userData.token
+        );
+      }
+
+      localStorage.setItem(
+        "sync_user_role",
+        normalizedRole
+      );
+    },
+    []
+  );
 
   /* =======================================================
      TOKEN ROLE
      ======================================================= */
 
-  const tokenRole = role || 'public';
+  const tokenRole =
+    user?.token
+      ? getRoleFromToken(user.token)
+      : role;
 
   /* =======================================================
      CONTEXT VALUE
@@ -774,6 +890,9 @@ export const AuthProvider: React.FC<{
     /* Role compatibility */
     role,
     tokenRole,
+    setRole,
+    loginAs,
+
     /* User authentication */
     registerUser,
     verifyRegisterUser,
