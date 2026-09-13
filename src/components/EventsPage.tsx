@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Key } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
 import { PublicEventView } from './events/PublicEventView';

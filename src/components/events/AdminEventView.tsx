@@ -67,6 +67,13 @@ export const AdminEventView: React.FC = () => {
     // QR Scanner state: null=closed, 'roster'=filter CSEA, 'teamup'=candidate CSEA
     const [scannerTarget, setScannerTarget] = useState<'roster' | 'teamup' | null>(null);
 
+    // Auto-dismiss actionMessage after 5 seconds
+    useEffect(() => {
+        if (!actionMessage) return;
+        const t = setTimeout(() => setActionMessage(null), 5000);
+        return () => clearTimeout(t);
+    }, [actionMessage]);
+
     useEffect(() => {
         loadAssignedEvents();
     }, []);
