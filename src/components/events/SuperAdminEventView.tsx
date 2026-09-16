@@ -35,6 +35,7 @@ export const SuperAdminEventView: React.FC = () => {
     // Assigned admins for selected event
     const [assignedAdmins, setAssignedAdmins] = useState<AdminUser[]>([]);
     const [adminsLoading, setAdminsLoading] = useState<boolean>(false);
+    const [actionLoadingAdminId, setActionLoadingAdminId] = useState<number | null>(null);
     const [superMessage, setSuperMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
     // Active Super Admin Mode: 'admin-features' | 'admin-assignment'
@@ -42,6 +43,13 @@ export const SuperAdminEventView: React.FC = () => {
 
     // Search Query State for Super Admin Filtering (by Name / Email)
     const [searchAdminQuery, setSearchAdminQuery] = useState<string>('');
+
+    // Auto-dismiss superMessage after 5 seconds
+    useEffect(() => {
+        if (!superMessage) return;
+        const t = setTimeout(() => setSuperMessage(null), 5000);
+        return () => clearTimeout(t);
+    }, [superMessage]);
 
     useEffect(() => {
         loadAllEvents();
@@ -70,12 +78,10 @@ export const SuperAdminEventView: React.FC = () => {
         }
     };
 
-    const handleSelectEvent = async (event: EventItem) => {
-        setSelectedEvent(event);
+    const loadAssignedAdmins = async (eventId: number) => {
         setAdminsLoading(true);
-        setSuperMessage(null);
         try {
-            const res = await fetchEventAdmins(event.event_id);
+            const res = await fetchEventAdmins(eventId);
             setAssignedAdmins(res.admins || []);
         } catch (err) {
         } finally {
@@ -83,39 +89,51 @@ export const SuperAdminEventView: React.FC = () => {
         }
     };
 
+    const handleSelectEvent = async (event: EventItem) => {
+        setSelectedEvent(event);
+        setSuperMessage(null);
+        await loadAssignedAdmins(event.event_id);
+    };
+
     // Assign admin handler
     const handleAssignAdmin = async (adminId: number) => {
-        if (!selectedEvent) return;
+        if (!selectedEvent || actionLoadingAdminId !== null) return;
+        setActionLoadingAdminId(adminId);
         setSuperMessage(null);
         try {
             const res = await assignEventAdmin(selectedEvent.event_id, adminId);
             if (res.success) {
                 setSuperMessage({ type: 'success', text: res.message || 'Admin assigned successfully.' });
-                handleSelectEvent(selectedEvent);
+                await loadAssignedAdmins(selectedEvent.event_id);
             } else {
                 setSuperMessage({ type: 'error', text: res.message || 'Failed to assign admin.' });
             }
         } catch (err: any) {
             setSuperMessage({ type: 'error', text: err.message || 'Error assigning admin.' });
+        } finally {
+            setActionLoadingAdminId(null);
         }
     };
 
     // Remove assigned admin handler
     const handleRemoveAdmin = async (adminId: number) => {
-        if (!selectedEvent) return;
+        if (!selectedEvent || actionLoadingAdminId !== null) return;
         if (!window.confirm('Are you sure you want to revoke admin access for this event?')) return;
 
+        setActionLoadingAdminId(adminId);
         setSuperMessage(null);
         try {
             const res = await removeEventAdmin(selectedEvent.event_id, adminId);
             if (res.success) {
                 setSuperMessage({ type: 'success', text: res.message || 'Admin access revoked.' });
-                handleSelectEvent(selectedEvent);
+                await loadAssignedAdmins(selectedEvent.event_id);
             } else {
                 setSuperMessage({ type: 'error', text: res.message || 'Failed to remove admin.' });
             }
         } catch (err: any) {
             setSuperMessage({ type: 'error', text: err.message || 'Error removing admin.' });
+        } finally {
+            setActionLoadingAdminId(null);
         }
     };
 
@@ -131,9 +149,9 @@ export const SuperAdminEventView: React.FC = () => {
         });
     };
 
-    const filteredAssignedAdmins = getFilteredAdmins(assignedAdmins);
+    const filteredAssignedAdmins = getFilteredAdmins(assignedAdmins.filter((a) => !a.privileged));
     const assignedAdminIds = assignedAdmins.map((a) => a.admin_id);
-    const unassignedAdmins = allSystemAdmins.filter((a) => !assignedAdminIds.includes(a.admin_id));
+    const unassignedAdmins = allSystemAdmins.filter((a) => !a.privileged && !assignedAdminIds.includes(a.admin_id));
     const filteredUnassignedAdmins = getFilteredAdmins(unassignedAdmins);
 
     const clearAdminSearches = () => {
@@ -188,28 +206,6 @@ export const SuperAdminEventView: React.FC = () => {
                 <AdminEventView />
             ) : (
                 <div className="space-y-6">
-                    {/* Notification message */}
-                    {superMessage && (
-                        <div
-                            className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] ${superMessage.type === 'success'
-                                ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
-                                : 'bg-rose-950/80 border-rose-400 text-rose-200'
-                                }`}
-                        >
-                            <div className="flex items-center gap-2">
-                                {superMessage.type === 'success' ? (
-                                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                ) : (
-                                    <AlertTriangle className="w-4 h-4 text-rose-400" />
-                                )}
-                                <span>{superMessage.text}</span>
-                            </div>
-                            <button onClick={() => setSuperMessage(null)} className="font-bold opacity-80 hover:opacity-100">
-                                DISMISS
-                            </button>
-                        </div>
-                    )}
-
                     {/* Main Grid: Left Event List, Right Admin Allocation Board */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                         {/* Left: Events List */}
@@ -299,6 +295,28 @@ export const SuperAdminEventView: React.FC = () => {
                                         </button>
                                     </div>
 
+                                    {/* Notification message */}
+                                    {superMessage && (
+                                    <div
+                                        className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] ${superMessage.type === 'success'
+                                        ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
+                                        : 'bg-rose-950/80 border-rose-400 text-rose-200'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            {superMessage.type === 'success' ? (
+                                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                                            ) : (
+                                            <AlertTriangle className="w-4 h-4 text-rose-400" />
+                                            )}
+                                            <span>{superMessage.text}</span>
+                                        </div>
+                                        <button onClick={() => setSuperMessage(null)} className="font-bold opacity-80 hover:opacity-100">
+                                            DISMISS
+                                        </button>
+                                    </div>
+                                    )}
+
                                     {/* ── SEARCH BAR FOR SUPER ADMIN (Name / Email) ── */}
                                     <div className="bg-blue-950/40 p-4 rounded-2xl border border-blue-500/30 space-y-3">
                                         <div className="flex items-center justify-between">
@@ -366,11 +384,20 @@ export const SuperAdminEventView: React.FC = () => {
                                                         </div>
 
                                                         <button
+                                                            disabled={actionLoadingAdminId !== null}
                                                             onClick={() => handleRemoveAdmin(adm.admin_id)}
-                                                            className="px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/40 hover:bg-rose-800 text-rose-200 font-outfit text-xs font-bold uppercase cursor-pointer transition-all flex items-center gap-1 flex-shrink-0"
+                                                            className={`px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 font-outfit text-xs font-bold uppercase transition-all flex items-center gap-1 flex-shrink-0 ${
+                                                                actionLoadingAdminId !== null
+                                                                    ? 'opacity-50 cursor-not-allowed'
+                                                                    : 'hover:bg-rose-800 cursor-pointer'
+                                                            }`}
                                                         >
-                                                            <UserMinus className="w-3.5 h-3.5" />
-                                                            <span>REMOVE</span>
+                                                            {actionLoadingAdminId === adm.admin_id ? (
+                                                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                                            ) : (
+                                                                <UserMinus className="w-3.5 h-3.5" />
+                                                            )}
+                                                            <span>{actionLoadingAdminId === adm.admin_id ? 'REMOVING...' : 'REMOVE'}</span>
                                                         </button>
                                                     </div>
                                                 ))}
@@ -405,11 +432,20 @@ export const SuperAdminEventView: React.FC = () => {
                                                         </div>
 
                                                         <button
+                                                            disabled={actionLoadingAdminId !== null}
                                                             onClick={() => handleAssignAdmin(adm.admin_id)}
-                                                            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-outfit text-xs font-extrabold uppercase cursor-pointer transition-all flex items-center gap-1 shadow-[0_0_15px_rgba(16,185,129,0.3)] flex-shrink-0"
+                                                            className={`px-4 py-2 rounded-xl text-black font-outfit text-xs font-extrabold uppercase transition-all flex items-center gap-1 flex-shrink-0 ${
+                                                                actionLoadingAdminId !== null
+                                                                    ? 'bg-emerald-500/50 opacity-50 cursor-not-allowed shadow-none'
+                                                                    : 'bg-emerald-500 hover:bg-emerald-400 cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+                                                            }`}
                                                         >
-                                                            <UserPlus className="w-3.5 h-3.5" />
-                                                            <span>ASSIGN</span>
+                                                            {actionLoadingAdminId === adm.admin_id ? (
+                                                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                                            ) : (
+                                                                <UserPlus className="w-3.5 h-3.5" />
+                                                            )}
+                                                            <span>{actionLoadingAdminId === adm.admin_id ? 'ASSIGNING...' : 'ASSIGN'}</span>
                                                         </button>
                                                     </div>
                                                 ))}

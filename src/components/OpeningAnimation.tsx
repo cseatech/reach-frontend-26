@@ -71,7 +71,7 @@ export const OpeningAnimation: React.FC<OpeningAnimationProps> = ({ onComplete }
       {/* Photorealistic Ocean Background with Pulsing Caustics */}
       <div 
         className="absolute inset-0 bg-cover bg-center opacity-65 mix-blend-screen scale-110 animate-pulse-glow"
-        style={{ backgroundImage: `url('/ocean_bg.jpg')` }}
+        style={{ backgroundImage: `url('https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789220025/ocean_bg.jpg')` }}
       />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(0,240,255,0.22)_0%,_rgba(1,6,18,0.95)_80%)]" />
 
