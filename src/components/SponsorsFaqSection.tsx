@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import sponsorsData from '../data/sponsors.json';
+// import sponsorsData from '../data/sponsors.json';
 import contactsData from '../data/contacts.json';
 import { DevelopersSection } from './DevelopersSection';
 import { Footer } from './Footer';
@@ -12,9 +12,9 @@ interface SponsorsFaqSectionProps {
 export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRegister }) => {
   return (
     <div className="relative font-jakarta">
-      {/* Sponsors Section */}
+      {/* Sponsors Section - Currently commented out */}
+      {/* 
       <section id="sponsors" className="relative pt-12 lg:pt-16 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-24">
-        {/* Section Title at Top */}
         <div className="text-center max-w-3xl mx-auto mb-6">
           <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
             SPONSORS & PARTNERS
@@ -31,12 +31,10 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
               rel="noreferrer"
               className="aquatic-card p-8 sm:p-10 rounded-3xl border border-cyan-500/30 aquatic-card-hover flex flex-col items-center justify-between text-center group cursor-pointer shadow-[0_15px_40px_rgba(0,10,30,0.6)] hover:border-cyan-400/60 hover:shadow-[0_0_35px_rgba(0,240,255,0.3)] transition-all duration-300 min-h-[240px]"
             >
-              {/* Category Pill Tag */}
               <span className="text-xs font-mono uppercase tracking-widest text-cyan-300 px-4 py-1.5 rounded-full bg-cyan-950/80 border border-cyan-500/30 mb-6">
                 {sp.category}
               </span>
 
-              {/* Stored Image File from public/sponsors/ */}
               <div className="h-20 sm:h-24 w-full flex items-center justify-center mb-6">
                 <img
                   src={sp.logo}
@@ -46,7 +44,6 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
                 />
               </div>
 
-              {/* Sponsor Name */}
               <div>
                 <h3 className="font-outfit text-xl sm:text-2xl font-extrabold text-white group-hover:text-cyan-300 transition-colors">
                   {sp.name}
@@ -56,6 +53,7 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
           ))}
         </div>
       </section>
+      */}
 
       {/* Developers Section: Circular 6-Member Auto-Revolving Carousel after Sponsors */}
       <DevelopersSection />
