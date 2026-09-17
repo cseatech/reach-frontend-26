@@ -102,9 +102,9 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
             {/* Stats Bar */}
             <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-12 max-w-2xl mx-auto">
                 {[
-                    { label: 'Total Events', value: `${events.length > 0 ? events.length : 12}+` },
+                    { label: 'Total Events', value: `15+` },
                     { label: 'Event Tracks', value: '3' },
-                    { label: 'Prize Pool', value: '₹50K+' },
+                    { label: 'Prize Pool', value: '₹25K+' },
                 ].map(({ label, value }) => (
                     <div key={label} className="text-center aquatic-card rounded-2xl py-3 px-1.5 sm:py-4 sm:px-2 border border-cyan-500/20 shadow-[0_4px_20px_rgba(0,10,30,0.5)]">
                         <p className="font-outfit text-xl sm:text-3xl font-black text-cyan-400">{value}</p>
