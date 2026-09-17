@@ -9,8 +9,8 @@ import { AboutSection } from './components/AboutSection';
 import { EventHighlightsSection } from './components/EventHighlightsSection';
 import { EventsPage } from './components/EventsPage';
 import { EventDetailPage } from './components/events/EventDetailPage';
-import { WorkshopsPage } from './components/WorkshopsPage';
-import { WorkshopDetailPage } from './components/WorkshopDetailPage';
+//import { WorkshopsPage } from './components/WorkshopsPage';
+//import { WorkshopDetailPage } from './components/WorkshopDetailPage';
 import { SponsorsFaqSection } from './components/SponsorsFaqSection';
 import { Footer } from './components/Footer';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -146,23 +146,23 @@ function EventDetailRoute() {
   );
 }
 
-function WorkshopsRoute() {
-  const navigate = useNavigate();
-  return (
-    <PageWrapper>
-      <WorkshopsPage onBackToHome={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
-    </PageWrapper>
-  );
-}
+// function WorkshopsRoute() {
+//   const navigate = useNavigate();
+//   return (
+//     <PageWrapper>
+//       <WorkshopsPage onBackToHome={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+//     </PageWrapper>
+//   );
+// }
 
-function WorkshopDetailRoute() {
-  const navigate = useNavigate();
-  return (
-    <PageWrapper>
-      <WorkshopDetailPage onBack={() => { navigate('/workshops'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
-    </PageWrapper>
-  );
-}
+// function WorkshopDetailRoute() {
+//   const navigate = useNavigate();
+//   return (
+//     <PageWrapper>
+//       <WorkshopDetailPage onBack={() => { navigate('/workshops'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+//     </PageWrapper>
+//   );
+// }
 
 function MainLayout() {
   const location = useLocation();
@@ -177,9 +177,9 @@ function MainLayout() {
     if (view === 'events') {
       navigate('/events');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    /* } else if (view === 'workshops') {
-      navigate('/workshops');
-      window.scrollTo({ top: 0, behavior: 'smooth' }); */
+      /* } else if (view === 'workshops') {
+        navigate('/workshops');
+        window.scrollTo({ top: 0, behavior: 'smooth' }); */
     } else {
       if (location.pathname === '/') {
         scrollToSection(sectionId, true);
