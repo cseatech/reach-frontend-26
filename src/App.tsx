@@ -172,14 +172,14 @@ function MainLayout() {
   // Determine current navbar view
   let currentView: AppView = 'home';
   if (location.pathname === '/events' || location.pathname.startsWith('/events/')) currentView = 'events';
-  else if (location.pathname === '/workshops' || location.pathname.startsWith('/workshops/')) currentView = 'workshops';
+  // else if (location.pathname === '/workshops' || location.pathname.startsWith('/workshops/')) currentView = 'workshops';
   const handleNavigate = (view: AppView, sectionId?: string) => {
     if (view === 'events') {
       navigate('/events');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (view === 'workshops') {
+    /* } else if (view === 'workshops') {
       navigate('/workshops');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' }); */
     } else {
       if (location.pathname === '/') {
         scrollToSection(sectionId, true);
@@ -231,8 +231,8 @@ function MainLayout() {
             <Route path="/" element={<Home />} />
             <Route path="/events" element={<EventsRoute />} />
             <Route path="/events/:event_id" element={<EventDetailRoute />} />
-            <Route path="/workshops" element={<WorkshopsRoute />} />
-            <Route path="/workshops/:id" element={<WorkshopDetailRoute />} />
+            {/* <Route path="/workshops" element={<WorkshopsRoute />} /> */}
+            {/* <Route path="/workshops/:id" element={<WorkshopDetailRoute />} /> */}
             <Route
               path="/login"
               element={
