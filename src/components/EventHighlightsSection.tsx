@@ -11,7 +11,7 @@ export const EventHighlightsSection: React.FC<EventHighlightsSectionProps> = ({
   const highlights = [
     {
       icon: <Calendar className="w-8 h-8 text-cyan-400" />,
-      title: 'September 26-27, 2026',
+      title: 'September 24-26, 2026',
       subtitle: 'Two days of immersive experiences',
     },
     {
