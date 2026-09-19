@@ -146,7 +146,7 @@ export const OpeningAnimation: React.FC<OpeningAnimationProps> = ({ onComplete }
           </div>
 
           <p className="font-outfit text-[11px] tracking-[0.25em] text-cyan-200 uppercase mb-3 font-bold">
-            CSE SYMPOSIUM 2025
+            CSE SYMPOSIUM 2026
           </p>
 
           {/* Dynamic Depth Counter HUD in Outfit */}
