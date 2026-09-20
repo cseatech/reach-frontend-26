@@ -26,9 +26,10 @@ import type {
 
 interface CertAdminDashboardProps {
   token: string;
+  onLogout?: () => void;
 }
 
-export default function CertAdminDashboard({ token }: CertAdminDashboardProps) {
+export default function CertAdminDashboard({ token, onLogout }: CertAdminDashboardProps) {
   // State for events & winners data
   const [eventsList, setEventsList] = useState<EventItem[]>([]);
   const [winnersList, setWinnersList] = useState<WinnerItem[]>([]);
@@ -53,8 +54,30 @@ export default function CertAdminDashboard({ token }: CertAdminDashboardProps) {
   const [downloadingCert, setDownloadingCert] = useState<string>(''); // key: `${csea_code}-${event_name}`
   const [certError, setCertError] = useState<string>('');
 
+  const checkAuthFailure = (err: any): boolean => {
+    if (
+      err?.status === 401 ||
+      err?.status === 403 ||
+      (typeof err?.message === 'string' &&
+        (err.message.toLowerCase().includes('token') ||
+          err.message.toLowerCase().includes('unauthorized') ||
+          err.message.toLowerCase().includes('authentication') ||
+          err.message.toLowerCase().includes('401')))
+    ) {
+      if (onLogout) {
+        onLogout();
+        return true;
+      }
+    }
+    return false;
+  };
+
   // Load Events & Winners on Mount
   useEffect(() => {
+    if (!token || token.trim() === '' || token === 'undefined' || token === 'null') {
+      onLogout?.();
+      return;
+    }
     loadEvents();
     loadWinners();
   }, [token]);
@@ -83,7 +106,9 @@ export default function CertAdminDashboard({ token }: CertAdminDashboardProps) {
         setWinnersList(res.data);
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load winners verification list.');
+      if (!checkAuthFailure(err)) {
+        setErrorMessage(err.message || 'Failed to load winners verification list.');
+      }
     } finally {
       setLoadingWinners(false);
     }
@@ -130,7 +155,9 @@ export default function CertAdminDashboard({ token }: CertAdminDashboardProps) {
         await loadWinners();
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to insert winner. Please check input details.');
+      if (!checkAuthFailure(err)) {
+        setErrorMessage(err.message || 'Failed to insert winner. Please check input details.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -212,7 +239,9 @@ export default function CertAdminDashboard({ token }: CertAdminDashboardProps) {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      setCertError(err.message || 'Failed to download certificate.');
+      if (!checkAuthFailure(err)) {
+        setCertError(err.message || 'Failed to download certificate.');
+      }
     } finally {
       setDownloadingCert('');
     }

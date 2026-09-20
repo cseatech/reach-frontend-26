@@ -8,7 +8,8 @@ import '../../styles/certAdmin.css';
 export default function CertAdminPage() {
   const navigate = useNavigate();
   const [token, setToken] = useState<string | null>(() => {
-    return localStorage.getItem('cert_admin_token') || null;
+    const saved = localStorage.getItem('cert_admin_token');
+    return saved && saved !== 'undefined' && saved !== 'null' && saved.trim() !== '' ? saved : null;
   });
 
   const handleLoginSuccess = (newToken: string) => {
@@ -51,7 +52,7 @@ export default function CertAdminPage() {
         {!token ? (
           <CertAdminLogin onLoginSuccess={handleLoginSuccess} />
         ) : (
-          <CertAdminDashboard token={token} />
+          <CertAdminDashboard token={token} onLogout={handleLogout} />
         )}
       </main>
     </div>

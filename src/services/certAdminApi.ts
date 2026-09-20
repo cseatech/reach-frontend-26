@@ -47,11 +47,17 @@ export interface InsertWinnerResult {
   awarded_at: string;
 }
 
+export interface ApiError extends Error {
+  status?: number;
+}
+
 async function handleResponse<T = any>(response: Response): Promise<ApiResponse<T>> {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const errorMsg = data.message || data.error || `Request failed with status ${response.status}`;
-    throw new Error(errorMsg);
+    const err: ApiError = new Error(errorMsg);
+    err.status = response.status;
+    throw err;
   }
   return data;
 }
@@ -141,7 +147,9 @@ export async function adminDownloadCertificate(
   });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw new Error((data as any).message || `Failed to download certificate (${response.status})`);
+    const err: ApiError = new Error((data as any).message || `Failed to download certificate (${response.status})`);
+    err.status = response.status;
+    throw err;
   }
   return response.blob();
 }
