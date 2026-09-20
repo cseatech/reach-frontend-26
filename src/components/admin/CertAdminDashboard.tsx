@@ -38,7 +38,7 @@ export default function CertAdminDashboard({ token, onLogout }: CertAdminDashboa
 
   // Form State
   const [selectedEventId, setSelectedEventId] = useState<string>('');
-  const [cseaCode, setCseaCode] = useState<string>('');
+  const [participantName, setParticipantName] = useState<string>('');
   const [position, setPosition] = useState<string>('1');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
@@ -119,15 +119,10 @@ export default function CertAdminDashboard({ token, onLogout }: CertAdminDashboa
     setSuccessMessage('');
     setErrorMessage('');
 
-    const formattedCode = cseaCode.trim().toUpperCase();
+    const trimmedName = participantName.trim();
 
-    if (!formattedCode) {
-      setErrorMessage('Please enter a valid CSEA Code (e.g. CS1234).');
-      return;
-    }
-
-    if (!/^[A-Z]{2}\d{4}$/.test(formattedCode)) {
-      setErrorMessage('CSEA code must match format AA0000 (2 letters followed by 4 numbers, e.g., CS1234).');
+    if (!trimmedName) {
+      setErrorMessage('Please enter the participant\'s registered name.');
       return;
     }
 
@@ -140,7 +135,7 @@ export default function CertAdminDashboard({ token, onLogout }: CertAdminDashboa
 
     try {
       const payload: InsertWinnerPayload = {
-        csea_code: formattedCode,
+        name: trimmedName,
         event_id: Number(selectedEventId),
         position: Number(position),
       };
@@ -151,7 +146,7 @@ export default function CertAdminDashboard({ token, onLogout }: CertAdminDashboa
         setSuccessMessage(
           `Winner recorded successfully! ${winnerData.full_name} (${winnerData.csea_code}) added as Position ${winnerData.position} for ${winnerData.event_name}.`
         );
-        setCseaCode('');
+        setParticipantName('');
         await loadWinners();
       }
     } catch (err: any) {
@@ -333,7 +328,7 @@ export default function CertAdminDashboard({ token, onLogout }: CertAdminDashboa
               <PlusCircle className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
               <h3 className="text-base sm:text-lg font-bold text-white">Insert Winner Record</h3>
             </div>
-            <span className="subtitle text-xs text-slate-400">Select event, CSEA code, &amp; award rank</span>
+            <span className="subtitle text-xs text-slate-400">Select event, participant name, &amp; award rank</span>
           </div>
 
           {successMessage && (
@@ -375,18 +370,17 @@ export default function CertAdminDashboard({ token, onLogout }: CertAdminDashboa
             </div>
 
             <div className="form-group space-y-1">
-              <label htmlFor="csea-code" className="text-xs font-mono font-medium uppercase tracking-wider text-cyan-300/80">Participant CSEA Code</label>
+              <label htmlFor="participant-name" className="text-xs font-mono font-medium uppercase tracking-wider text-cyan-300/80">Participant Name</label>
               <input
-                id="csea-code"
+                id="participant-name"
                 type="text"
-                value={cseaCode}
-                onChange={(e) => setCseaCode(e.target.value.toUpperCase())}
-                placeholder="e.g. CS1001"
-                maxLength={6}
+                value={participantName}
+                onChange={(e) => setParticipantName(e.target.value)}
+                placeholder="e.g. Jane Doe"
                 required
-                className="w-full text-xs sm:text-sm bg-[#020d20] border border-cyan-500/30 rounded-xl px-3 py-2.5 text-white font-mono placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                className="w-full text-xs sm:text-sm bg-[#020d20] border border-cyan-500/30 rounded-xl px-3 py-2.5 text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
               />
-              <span className="field-hint text-[11px] text-slate-400">Format: AA0000 (e.g. CS1001)</span>
+              <span className="field-hint text-[11px] text-slate-400">Enter the registered full name of the participant</span>
             </div>
 
             <div className="form-group space-y-1">

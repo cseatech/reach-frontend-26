@@ -33,7 +33,9 @@ export interface WinnerItem {
 }
 
 export interface InsertWinnerPayload {
-  csea_code: string;
+  name?: string;
+  full_name?: string;
+  csea_code?: string;
   event_id: number | string;
   position: number | string;
 }
@@ -106,7 +108,8 @@ export async function insertWinner(
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
-      csea_code: payload.csea_code.trim(),
+      name: payload.name?.trim() || payload.full_name?.trim() || undefined,
+      csea_code: payload.csea_code?.trim() || undefined,
       event_id: Number(payload.event_id),
       position: Number(payload.position),
     }),
