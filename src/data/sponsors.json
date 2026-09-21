@@ -4,21 +4,21 @@
     "name": "Excel Prodigy",
     "category": "Sponsor",
     "logo": "/sponsors/Excel Prodigy.jpeg",
-    "website": "https://excelprodigy.com"
+    "website": "https://excelprodigy.in"
   },
   {
     "id": "sp-2",
     "name": "Food Park",
     "category": "Sponsor",
     "logo": "/sponsors/Food Park.png",
-    "website": "#"
+    "website": "https://share.google/3hy7Y6TQ9yDkRQLQy"
   },
   {
     "id": "sp-3",
     "name": "Globe Ecologistics",
     "category": "Sponsor",
     "logo": "/sponsors/Globe Ecologistics.jpeg",
-    "website": "https://globeecologistics.com"
+    "website": "http://globeecologistics.com"
   },
   {
     "id": "sp-4",
@@ -32,6 +32,6 @@
     "name": "Rajams",
     "category": "Sponsor",
     "logo": "/sponsors/Rajams.jpeg",
-    "website": "#"
+    "website": "https://rajams.in/"
   }
 ]
