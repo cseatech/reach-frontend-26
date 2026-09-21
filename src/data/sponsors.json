@@ -1,16 +1,37 @@
 [
   {
     "id": "sp-1",
-    "name": "Bonbloc",
-    "category": "Title Sponsor",
-    "logo": "/sponsors/bonbloc.png",
-    "website": "https://bonbloc.com"
+    "name": "Excel Prodigy",
+    "category": "Sponsor",
+    "logo": "/sponsors/Excel Prodigy.jpeg",
+    "website": "https://excelprodigy.com"
   },
   {
     "id": "sp-2",
-    "name": "Sri Kaliswari",
-    "category": "Associate Sponsor",
-    "logo": "/sponsors/srikaliswari.png",
-    "website": "https://kaliswari.com"
+    "name": "Food Park",
+    "category": "Sponsor",
+    "logo": "/sponsors/Food Park.png",
+    "website": "#"
+  },
+  {
+    "id": "sp-3",
+    "name": "Globe Ecologistics",
+    "category": "Sponsor",
+    "logo": "/sponsors/Globe Ecologistics.jpeg",
+    "website": "https://globeecologistics.com"
+  },
+  {
+    "id": "sp-4",
+    "name": "Gurunath",
+    "category": "Refreshment Partner",
+    "logo": "/sponsors/Gurunath.jpeg",
+    "website": "#"
+  },
+  {
+    "id": "sp-5",
+    "name": "Rajams",
+    "category": "Sponsor",
+    "logo": "/sponsors/Rajams.jpeg",
+    "website": "#"
   }
 ]

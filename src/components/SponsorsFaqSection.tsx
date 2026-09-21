@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-// import sponsorsData from '../data/sponsors.json';
+import sponsorsData from '../data/sponsors.json';
 import contactsData from '../data/contacts.json';
 import { DevelopersSection } from './DevelopersSection';
 import { Footer } from './Footer';
@@ -12,8 +12,7 @@ interface SponsorsFaqSectionProps {
 export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRegister }) => {
   return (
     <div className="relative font-jakarta">
-      {/* Sponsors Section - Currently commented out */}
-      {/* 
+      {/* Sponsors Section */}
       <section id="sponsors" className="relative pt-12 lg:pt-16 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-24">
         <div className="text-center max-w-3xl mx-auto mb-6">
           <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
@@ -53,7 +52,6 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
           ))}
         </div>
       </section>
-      */}
 
       {/* Developers Section: Circular 6-Member Auto-Revolving Carousel after Sponsors */}
       <DevelopersSection />

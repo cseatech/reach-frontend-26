@@ -37,7 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   useEffect(() => {
     if (currentView !== 'home') return;
 
-    const sections = ['hero', 'about', /* 'sponsors', */ 'contact'];
+    const sections = ['hero', 'about', 'sponsors', 'contact'];
     const handleScrollSpy = () => {
       // If near the bottom of the page, activate contact
       // const isAtBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 50;
@@ -80,7 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'ABOUT', view: 'home' as const, id: 'about' },
     { label: 'EVENTS', view: 'events' as const, id: 'events' },
     // { label: 'WORKSHOPS', view: 'workshops' as const, id: 'workshops' },
-    // { label: 'SPONSORS', view: 'home' as const, id: 'sponsors' },
+    { label: 'SPONSORS', view: 'home' as const, id: 'sponsors' },
     { label: 'CONTACT', view: 'home' as const, id: 'contact' },
   ];
 
