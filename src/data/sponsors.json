@@ -22,13 +22,20 @@
   },
   {
     "id": "sp-4",
+    "name": "Apollo",
+    "category": "Event Sponsor",
+    "logo": "/sponsors/Apollo.jpg",
+    "website": "https://www.apollocomputereducation.com/"
+  },
+  {
+    "id": "sp-5",
     "name": "Gurunath",
     "category": "Refreshment Partner",
     "logo": "/sponsors/Gurunath.jpeg",
     "website": "https://maps.app.goo.gl/3DdTYESUGWVPM6Rv6"
   },
   {
-    "id": "sp-5",
+    "id": "sp-6",
     "name": "Rajams",
     "category": "Printing Partner",
     "logo": "/sponsors/Rajams.jpeg",
