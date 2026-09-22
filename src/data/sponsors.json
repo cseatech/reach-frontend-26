@@ -1,36 +1,36 @@
 [
   {
     "id": "sp-1",
-    "name": "Excel Prodigy",
-    "category": "Sponsor",
-    "logo": "/sponsors/Excel Prodigy.jpeg",
-    "website": "https://excelprodigy.in"
+    "name": "E2W",
+    "category": "Associate Sponsor",
+    "logo": "/sponsors/E2W.jpeg",
+    "website": "https://www.e2wstudy.com/"
   },
   {
     "id": "sp-2",
-    "name": "Food Park",
-    "category": "Sponsor",
-    "logo": "/sponsors/Food Park.png",
-    "website": "https://share.google/3hy7Y6TQ9yDkRQLQy"
+    "name": "Globe Ecologistics",
+    "category": "Associate Sponsor",
+    "logo": "/sponsors/Globe Ecologistics.jpeg",
+    "website": "http://globeecologistics.com"
   },
   {
     "id": "sp-3",
-    "name": "Globe Ecologistics",
-    "category": "Sponsor",
-    "logo": "/sponsors/Globe Ecologistics.jpeg",
-    "website": "http://globeecologistics.com"
+    "name": "Food Park",
+    "category": "Event Sponsor",
+    "logo": "/sponsors/Food Park.png",
+    "website": "https://share.google/3hy7Y6TQ9yDkRQLQy"
   },
   {
     "id": "sp-4",
     "name": "Gurunath",
     "category": "Refreshment Partner",
     "logo": "/sponsors/Gurunath.jpeg",
-    "website": "#"
+    "website": "https://maps.app.goo.gl/3DdTYESUGWVPM6Rv6"
   },
   {
     "id": "sp-5",
     "name": "Rajams",
-    "category": "Sponsor",
+    "category": "Printing Partner",
     "logo": "/sponsors/Rajams.jpeg",
     "website": "https://rajams.in/"
   }
