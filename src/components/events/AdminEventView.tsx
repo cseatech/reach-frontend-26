@@ -15,6 +15,7 @@ import {
     Filter,
     QrCode,
     ChevronDown,
+    Download,
 } from 'lucide-react';
 import {
     fetchAdminAssignedEvents,
@@ -24,6 +25,7 @@ import {
     addEventParticipants,
     fetchParticipantProfile,
 } from '../../services/eventsApi';
+import { exportParticipantsToCsv } from '../../utils/csvExport';
 import type {
     EventItem,
     ParticipantUser,
@@ -103,6 +105,28 @@ export const AdminEventView: React.FC = () => {
         } catch (err) {
         } finally {
             setRosterLoading(false);
+        }
+    };
+
+    // ── Export CSV Handler ─────────────────────────────────────────
+    const handleExportCsv = () => {
+        if (!selectedEvent) return;
+        if (participants.length === 0) {
+            setActionMessage({ type: 'error', text: 'No registered participants to export.' });
+            return;
+        }
+
+        try {
+            exportParticipantsToCsv(selectedEvent.event_name, participants);
+            setActionMessage({
+                type: 'success',
+                text: `Exported ${participants.length} participant(s) for "${selectedEvent.event_name}" to CSV successfully.`,
+            });
+        } catch (err: any) {
+            setActionMessage({
+                type: 'error',
+                text: err?.message || 'Failed to export CSV. Please try again.',
+            });
         }
     };
 
@@ -396,27 +420,39 @@ export const AdminEventView: React.FC = () => {
                                     <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block">EVENT CONTROL BOARD</span>
                                     <h3 className="font-outfit text-xl sm:text-3xl font-extrabold text-white uppercase">{selectedEvent.event_name}</h3>
                                 </div>
-                                <div className="flex items-center gap-2 p-1 bg-cyan-950 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
+                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
                                     <button
-                                        onClick={() => setAdminTab('roster')}
-                                        className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${adminTab === 'roster'
-                                            ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
-                                            : 'text-slate-300 hover:text-white'}`}
+                                        onClick={handleExportCsv}
+                                        disabled={rosterLoading || participants.length === 0}
+                                        className="px-4 py-2.5 rounded-2xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/30 hover:border-cyan-400 text-cyan-300 hover:text-white shadow-[0_0_15px_rgba(0,240,255,0.15)] hover:shadow-[0_0_20px_rgba(0,240,255,0.35)] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                                        title={participants.length === 0 ? 'No participants to export' : `Export all ${participants.length} registered participants to CSV`}
                                     >
-                                        <Users className="w-3.5 h-3.5" />
-                                        <span className="hidden sm:inline">PARTICIPANTS ({participants.length})</span>
-                                        <span className="sm:hidden">ROSTER ({participants.length})</span>
+                                        <Download className="w-3.5 h-3.5 text-cyan-400" />
+                                        <span>EXPORT CSV ({participants.length})</span>
                                     </button>
-                                    <button
-                                        onClick={() => setAdminTab('teamup')}
-                                        className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${adminTab === 'teamup'
-                                            ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
-                                            : 'text-slate-300 hover:text-white'}`}
-                                    >
-                                        <UserPlus className="w-3.5 h-3.5" />
-                                        <span className="hidden sm:inline">CHECKLIST &amp; TEAM UP</span>
-                                        <span className="sm:hidden">TEAM UP</span>
-                                    </button>
+
+                                    <div className="flex items-center gap-2 p-1 bg-cyan-950 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
+                                        <button
+                                            onClick={() => setAdminTab('roster')}
+                                            className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${adminTab === 'roster'
+                                                ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
+                                                : 'text-slate-300 hover:text-white'}`}
+                                        >
+                                            <Users className="w-3.5 h-3.5" />
+                                            <span className="hidden sm:inline">PARTICIPANTS ({participants.length})</span>
+                                            <span className="sm:hidden">ROSTER ({participants.length})</span>
+                                        </button>
+                                        <button
+                                            onClick={() => setAdminTab('teamup')}
+                                            className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${adminTab === 'teamup'
+                                                ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
+                                                : 'text-slate-300 hover:text-white'}`}
+                                        >
+                                            <UserPlus className="w-3.5 h-3.5" />
+                                            <span className="hidden sm:inline">CHECKLIST &amp; TEAM UP</span>
+                                            <span className="sm:hidden">TEAM UP</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -605,7 +641,7 @@ export const AdminEventView: React.FC = () => {
                                                                     <div>
                                                                         <div className="font-bold text-white text-sm">{p.full_name}</div>
                                                                         <div className="text-cyan-400 text-[11px]">{p.csea_code} • Roll: {p.register_number}</div>
-                                                                        <div className="text-slate-400 text-[10px]">{p.department} ({p.year}) • {p.email}</div>
+                                                                        <div className="text-slate-400 text-[10px]">{p.department} ({p.year}) • {p.phone}</div>
                                                                     </div>
                                                                     <button
                                                                         onClick={() => handleRemoveParticipantByCsea(p.csea_code)}
