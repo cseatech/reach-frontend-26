@@ -24,6 +24,7 @@ import type {
     AdminUser,
 } from '../../services/eventsApi';
 import { AdminEventView } from './AdminEventView';
+import { SuperAdminStatsView } from './SuperAdminStatsView';
 
 
 export const SuperAdminEventView: React.FC = () => {
@@ -38,8 +39,8 @@ export const SuperAdminEventView: React.FC = () => {
     const [actionLoadingAdminId, setActionLoadingAdminId] = useState<number | null>(null);
     const [superMessage, setSuperMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-    // Active Super Admin Mode: 'admin-features' | 'admin-assignment'
-    const [superMode, setSuperMode] = useState<'admin-features' | 'admin-assignment'>('admin-assignment');
+    // Active Super Admin Mode: 'admin-stats' | 'admin-features' | 'admin-assignment'
+    const [superMode, setSuperMode] = useState<'admin-stats' | 'admin-features' | 'admin-assignment'>('admin-stats');
 
     // Search Query State for Super Admin Filtering (by Name / Email)
     const [searchAdminQuery, setSearchAdminQuery] = useState<string>('');
@@ -179,30 +180,39 @@ export const SuperAdminEventView: React.FC = () => {
 
                     <div className="flex items-center gap-2 bg-blue-950 p-1 rounded-2xl border border-blue-500/40 w-full sm:w-auto">
                         <button
-                            onClick={() => setSuperMode('admin-assignment')}
-                            className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-assignment'
-                                    ? 'bg-blue-500 text-black shadow-[0_0_15px_rgba(0,119,190,0.4)]'
-                                    : 'text-slate-300 hover:text-white'
+                            onClick={() => setSuperMode('admin-stats')}
+                            className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-stats'
+                                ? 'bg-blue-500 text-black shadow-[0_0_15px_rgba(0,119,190,0.4)]'
+                                : 'text-slate-300 hover:text-white'
                                 }`}
                         >
-                            <span className="hidden sm:inline">ADMIN ASSIGNMENT</span>
-                            <span className="sm:hidden">ASSIGNMENT</span>
+                            <span>STATS</span>
+                        </button>
+                        <button
+                            onClick={() => setSuperMode('admin-assignment')}
+                            className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-assignment'
+                                ? 'bg-blue-500 text-black shadow-[0_0_15px_rgba(0,119,190,0.4)]'
+                                : 'text-slate-300 hover:text-white'
+                                }`}
+                        >
+                            <span>ASSIGNMENT</span>
                         </button>
                         <button
                             onClick={() => setSuperMode('admin-features')}
                             className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer ${superMode === 'admin-features'
-                                    ? 'bg-blue-500 text-black shadow-[0_0_15px_rgba(0,119,190,0.4)]'
-                                    : 'text-slate-300 hover:text-white'
+                                ? 'bg-blue-500 text-black shadow-[0_0_15px_rgba(0,119,190,0.4)]'
+                                : 'text-slate-300 hover:text-white'
                                 }`}
                         >
-                            <span className="hidden sm:inline">ADMIN PARTICIPANTS VIEW</span>
-                            <span className="sm:hidden">PARTICIPANTS</span>
+                            <span>PARTICIPANTS</span>
                         </button>
                     </div>
                 </div>
             </div>
 
-            {superMode === 'admin-features' ? (
+            {superMode === 'admin-stats' ? (
+                <SuperAdminStatsView />
+            ) : superMode === 'admin-features' ? (
                 <AdminEventView />
             ) : (
                 <div className="space-y-6">
@@ -249,8 +259,8 @@ export const SuperAdminEventView: React.FC = () => {
                                                     key={ev.event_id}
                                                     onClick={() => handleSelectEvent(ev)}
                                                     className={`p-4 rounded-2xl border transition-all cursor-pointer ${isSelected
-                                                            ? 'bg-blue-950/90 border-blue-400 shadow-[0_0_25px_rgba(0,119,190,0.3)]'
-                                                            : 'aquatic-card border-blue-500/20 hover:border-blue-400/50'
+                                                        ? 'bg-blue-950/90 border-blue-400 shadow-[0_0_25px_rgba(0,119,190,0.3)]'
+                                                        : 'aquatic-card border-blue-500/20 hover:border-blue-400/50'
                                                         }`}
                                                 >
                                                     <div className="flex items-center justify-between mb-1">
@@ -297,24 +307,24 @@ export const SuperAdminEventView: React.FC = () => {
 
                                     {/* Notification message */}
                                     {superMessage && (
-                                    <div
-                                        className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] ${superMessage.type === 'success'
-                                        ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
-                                        : 'bg-rose-950/80 border-rose-400 text-rose-200'
-                                        }`}
-                                    >
-                                        <div className="flex items-center gap-2">
-                                            {superMessage.type === 'success' ? (
-                                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                            ) : (
-                                            <AlertTriangle className="w-4 h-4 text-rose-400" />
-                                            )}
-                                            <span>{superMessage.text}</span>
+                                        <div
+                                            className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] ${superMessage.type === 'success'
+                                                ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
+                                                : 'bg-rose-950/80 border-rose-400 text-rose-200'
+                                                }`}
+                                        >
+                                            <div className="flex items-center gap-2">
+                                                {superMessage.type === 'success' ? (
+                                                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                                                ) : (
+                                                    <AlertTriangle className="w-4 h-4 text-rose-400" />
+                                                )}
+                                                <span>{superMessage.text}</span>
+                                            </div>
+                                            <button onClick={() => setSuperMessage(null)} className="font-bold opacity-80 hover:opacity-100">
+                                                DISMISS
+                                            </button>
                                         </div>
-                                        <button onClick={() => setSuperMessage(null)} className="font-bold opacity-80 hover:opacity-100">
-                                            DISMISS
-                                        </button>
-                                    </div>
                                     )}
 
                                     {/* ── SEARCH BAR FOR SUPER ADMIN (Name / Email) ── */}
@@ -386,11 +396,10 @@ export const SuperAdminEventView: React.FC = () => {
                                                         <button
                                                             disabled={actionLoadingAdminId !== null}
                                                             onClick={() => handleRemoveAdmin(adm.admin_id)}
-                                                            className={`px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 font-outfit text-xs font-bold uppercase transition-all flex items-center gap-1 flex-shrink-0 ${
-                                                                actionLoadingAdminId !== null
+                                                            className={`px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 font-outfit text-xs font-bold uppercase transition-all flex items-center gap-1 flex-shrink-0 ${actionLoadingAdminId !== null
                                                                     ? 'opacity-50 cursor-not-allowed'
                                                                     : 'hover:bg-rose-800 cursor-pointer'
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {actionLoadingAdminId === adm.admin_id ? (
                                                                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -434,11 +443,10 @@ export const SuperAdminEventView: React.FC = () => {
                                                         <button
                                                             disabled={actionLoadingAdminId !== null}
                                                             onClick={() => handleAssignAdmin(adm.admin_id)}
-                                                            className={`px-4 py-2 rounded-xl text-black font-outfit text-xs font-extrabold uppercase transition-all flex items-center gap-1 flex-shrink-0 ${
-                                                                actionLoadingAdminId !== null
+                                                            className={`px-4 py-2 rounded-xl text-black font-outfit text-xs font-extrabold uppercase transition-all flex items-center gap-1 flex-shrink-0 ${actionLoadingAdminId !== null
                                                                     ? 'bg-emerald-500/50 opacity-50 cursor-not-allowed shadow-none'
                                                                     : 'bg-emerald-500 hover:bg-emerald-400 cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {actionLoadingAdminId === adm.admin_id ? (
                                                                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
