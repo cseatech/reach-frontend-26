@@ -56,8 +56,6 @@ export const AdminEventView: React.FC = () => {
     const [adminTab, setAdminTab] = useState<'roster' | 'teamup'>('roster');
 
     // Single Participant removal inputs / states
-    const [removeCseaInput, setRemoveCseaInput] = useState<string>('');
-    const [removeTeamNoInput, setRemoveTeamNoInput] = useState<string>('');
     const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
     // Checklist & Team-up Search States
@@ -72,8 +70,6 @@ export const AdminEventView: React.FC = () => {
 
     // Team Shortlisting & CSV Export States
     const [selectedShortlistTeams, setSelectedShortlistTeams] = useState<number[]>([]);
-    // const [isShortlistModalOpen, setIsShortlistModalOpen] = useState<boolean>(false);
-    // const [shortlistSearchQuery, setShortlistSearchQuery] = useState<string>('');
 
     // Auto-dismiss actionMessage after 5 seconds
     useEffect(() => {
@@ -106,8 +102,6 @@ export const AdminEventView: React.FC = () => {
         setActionMessage(null);
         setSelectedChecklistCodes([]);
         setSelectedShortlistTeams([]);
-        // setIsShortlistModalOpen(false);
-        // setShortlistSearchQuery('');
         try {
             const data = await fetchEventParticipants(event.event_id);
             setParticipants(data.participants || []);
@@ -348,15 +342,6 @@ export const AdminEventView: React.FC = () => {
         );
     };
 
-    // const handleSelectAllTeams = () => {
-    //     const allNos = Object.keys(allTeamsMap).map(Number);
-    //     setSelectedShortlistTeams(allNos);
-    // };
-
-    // const handleClearShortlistTeams = () => {
-    //     setSelectedShortlistTeams([]);
-    // };
-
     const handleDownloadShortlistCsv = () => {
         if (!selectedEvent) return;
         if (selectedShortlistTeams.length === 0) {
@@ -398,24 +383,6 @@ export const AdminEventView: React.FC = () => {
         }
     };
 
-    // const modalFilteredTeamNumbers = Object.keys(allTeamsMap)
-    //     .map(Number)
-    //     .sort((a, b) => a - b)
-    //     .filter((tNo) => {
-    //         if (!shortlistSearchQuery.trim()) return true;
-    //         const q = shortlistSearchQuery.trim().toLowerCase();
-    //         if (String(tNo).includes(q) || `team #${tNo}`.toLowerCase().includes(q) || `team ${tNo}`.toLowerCase().includes(q)) {
-    //             return true;
-    //         }
-    //         const members = allTeamsMap[tNo] || [];
-    //         return members.some(
-    //             (m) =>
-    //                 m.full_name.toLowerCase().includes(q) ||
-    //                 m.csea_code.toLowerCase().includes(q) ||
-    //                 m.register_number.toLowerCase().includes(q)
-    //         );
-    //     });
-
     return (
         <div className="space-y-8 font-inter">
             {/* QR Scanner Modal */}
@@ -425,148 +392,6 @@ export const AdminEventView: React.FC = () => {
                     onClose={() => setScannerTarget(null)}
                 />
             )}
-
-            {/* Shortlist Teams Modal
-            {isShortlistModalOpen && selectedEvent && (
-                <div
-                    className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
-                    onClick={() => setIsShortlistModalOpen(false)}
-                >
-                    <div
-                        className="aquatic-card w-full max-w-2xl max-h-[90vh] rounded-3xl border border-cyan-500/40 p-5 sm:p-6 flex flex-col space-y-4 shadow-[0_0_50px_rgba(0,240,255,0.25)] overflow-hidden"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {/* Modal Header }
-                        <div className="flex items-center justify-between border-b border-cyan-500/20 pb-3">
-                            <div className="flex items-center gap-2.5">
-                                <div className="p-2 rounded-xl bg-cyan-500/20 border border-cyan-400 text-cyan-300">
-                                    <CheckSquare className="w-5 h-5 text-cyan-400" />
-                                </div>
-                                <div>
-                                    <h3 className="font-outfit text-base sm:text-lg font-extrabold text-white uppercase tracking-wider">
-                                        SHORTLIST TEAMS FOR CSV EXPORT
-                                    </h3>
-                                    <p className="text-slate-400 text-xs font-mono">
-                                        {selectedEvent.event_name} • {selectedShortlistTeams.length} of {Object.keys(allTeamsMap).length} Teams Selected
-                                    </p>
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsShortlistModalOpen(false)}
-                                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-cyan-950 transition-all cursor-pointer"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-
-                        {Filter and Quick Actions Bar }
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-                            <div className="relative flex-1">
-                                <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-2.5" />
-                                <input
-                                    type="text"
-                                    value={shortlistSearchQuery}
-                                    onChange={(e) => setShortlistSearchQuery(e.target.value)}
-                                    placeholder="Filter teams by team # or student name..."
-                                    className="w-full pl-9 pr-3 py-1.5 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500"
-                                />
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={handleSelectAllTeams}
-                                    className="px-3 py-1.5 rounded-xl text-[11px] font-mono text-cyan-300 bg-cyan-950/80 border border-cyan-500/30 hover:border-cyan-400 hover:text-white cursor-pointer"
-                                >
-                                    Select All
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleClearShortlistTeams}
-                                    disabled={selectedShortlistTeams.length === 0}
-                                    className="px-3 py-1.5 rounded-xl text-[11px] font-mono text-rose-300 bg-rose-950/50 border border-rose-500/30 hover:border-rose-400 hover:text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                                >
-                                    Deselect All
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Teams Checklist }
-                        <div className="flex-1 overflow-y-auto pr-1 space-y-2 max-h-[50vh]">
-                            {modalFilteredTeamNumbers.length === 0 ? (
-                                <div className="py-8 text-center text-slate-400 font-mono text-xs bg-cyan-950/30 rounded-2xl">
-                                    No teams match your filter.
-                                </div>
-                            ) : (
-                                modalFilteredTeamNumbers.map((tNo) => {
-                                    const members = allTeamsMap[tNo] || [];
-                                    const isChecked = selectedShortlistTeams.includes(tNo);
-                                    return (
-                                        <div
-                                            key={tNo}
-                                            onClick={() => toggleSelectTeam(tNo)}
-                                            className={`p-3 rounded-xl border flex items-center justify-between text-xs font-mono cursor-pointer transition-all ${
-                                                isChecked
-                                                    ? 'bg-cyan-950/90 border-cyan-400 text-white shadow-[0_0_15px_rgba(0,240,255,0.2)]'
-                                                    : 'bg-cyan-950/20 border-cyan-500/20 text-slate-300 hover:border-cyan-400/40'
-                                            }`}
-                                        >
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                {isChecked ? (
-                                                    <CheckSquare className="w-4 h-4 text-cyan-400 shrink-0" />
-                                                ) : (
-                                                    <Square className="w-4 h-4 text-slate-500 shrink-0" />
-                                                )}
-                                                <div className="min-w-0">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="font-bold text-white">Team #{tNo}</span>
-                                                        <span className="text-[10px] text-cyan-400">({members.length} member{members.length !== 1 ? 's' : ''})</span>
-                                                    </div>
-                                                    <div className="text-[11px] text-slate-400 truncate">
-                                                        {members.map((m) => `${m.full_name} (${m.csea_code})`).join(' • ')}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ml-2 ${
-                                                isChecked ? 'bg-cyan-400 text-black' : 'bg-slate-800 text-slate-400'
-                                            }`}>
-                                                {isChecked ? 'SELECTED' : 'UNCHECKED'}
-                                            </span>
-                                        </div>
-                                    );
-                                })
-                            )}
-                        </div>
-
-                        {/* Modal Footer }
-                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-cyan-500/20">
-                            <div className="text-xs font-mono text-cyan-300 text-center sm:text-left">
-                                <span className="font-bold text-white">{selectedShortlistTeams.length}</span> team(s) selected ({shortlistedParticipantsCount} participant(s))
-                            </div>
-                            <div className="flex items-center gap-2 w-full sm:w-auto">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsShortlistModalOpen(false)}
-                                    className="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-mono text-slate-400 hover:text-white bg-cyan-950/50 border border-cyan-500/30 cursor-pointer"
-                                >
-                                    Close
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        handleDownloadShortlistCsv();
-                                    }}
-                                    disabled={selectedShortlistTeams.length === 0}
-                                    className="flex-1 sm:flex-none px-5 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black shadow-[0_0_20px_rgba(16,185,129,0.45)] disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    <Download className="w-3.5 h-3.5" />
-                                    <span>DOWNLOAD CSV ({shortlistedParticipantsCount})</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )} */}
 
             {/* Header Banner */}
             <div className="aquatic-card p-6 sm:p-8 rounded-3xl border border-cyan-500/30 shadow-[0_0_40px_rgba(0,240,255,0.15)]">
@@ -733,74 +558,11 @@ export const AdminEventView: React.FC = () => {
                             {/* TAB 1: ROSTER */}
                             {adminTab === 'roster' && (
                                 <div className="space-y-6">
-                                    {/* Manual Removal Actions (Commented Out) */}
-                                    {false && (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            {/* Remove participant */}
-                                            <div className="bg-cyan-950/60 p-4 rounded-2xl border border-rose-500/30 space-y-2 overflow-hidden">
-                                                <label className="text-[11px] font-mono text-rose-300 font-bold block flex items-center gap-1.5 flex-wrap">
-                                                    <X className="w-4 h-4 text-rose-400 font-bold stroke-[3] shrink-0" />
-                                                    <span className="break-words">REMOVE PARTICIPANT BY CSEA CODE</span>
-                                                </label>
-                                                <div className="flex flex-col sm:flex-row gap-2">
-                                                    <input
-                                                        type="text"
-                                                        value={removeCseaInput}
-                                                        onChange={(e) => setRemoveCseaInput(e.target.value)}
-                                                        placeholder="e.g. AB0000"
-                                                        className="flex-1 min-w-0 px-3 py-2 bg-[#020d20] border border-rose-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-rose-400"
-                                                    />
-                                                    <button
-                                                        onClick={() => {
-                                                            if (removeCseaInput.trim()) {
-                                                                handleRemoveParticipantByCsea(removeCseaInput.trim());
-                                                                setRemoveCseaInput('');
-                                                            }
-                                                        }}
-                                                        className="w-full sm:w-auto px-4 py-2 bg-rose-900/80 hover:bg-rose-700 text-white text-xs font-outfit font-bold rounded-xl cursor-pointer transition-all shrink-0 whitespace-nowrap"
-                                                    >
-                                                        REMOVE
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            {/* Delete team */}
-                                            <div className="bg-cyan-950/60 p-4 rounded-2xl border border-amber-500/30 space-y-2 overflow-hidden">
-                                                <label className="text-[11px] font-mono text-amber-300 font-bold block flex items-center gap-1.5 flex-wrap">
-                                                    <Trash2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                                    <span className="break-words">DELETE TEAM BY TEAM NUMBER</span>
-                                                </label>
-                                                <div className="flex flex-col sm:flex-row gap-2">
-                                                    <input
-                                                        type="number"
-                                                        value={removeTeamNoInput}
-                                                        onChange={(e) => setRemoveTeamNoInput(e.target.value)}
-                                                        placeholder="e.g. 101"
-                                                        className="flex-1 min-w-0 px-3 py-2 bg-[#020d20] border border-amber-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-amber-400"
-                                                    />
-                                                    <button
-                                                        onClick={() => {
-                                                            if (removeTeamNoInput.trim()) {
-                                                                handleRemoveTeamByNo(removeTeamNoInput.trim());
-                                                                setRemoveTeamNoInput('');
-                                                            }
-                                                        }}
-                                                        className="w-full sm:w-auto px-4 py-2 bg-amber-800/80 hover:bg-amber-600 text-white text-xs font-outfit font-bold rounded-xl cursor-pointer transition-all shrink-0 whitespace-nowrap"
-                                                    >
-                                                        DELETE TEAM
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
 
                                     {/* Shortlist & Multi-Team Export Section */}
-                                    <div className="bg-gradient-to-r from-cyan-950/70 via-[#031b33] to-cyan-950/70 p-4 sm:p-5 rounded-2xl border border-cyan-500/40 shadow-[0_0_30px_rgba(0,240,255,0.12)] space-y-4">
+                                    <div className="bg-gradient-to-r from-cyan-950/70 via-[#031b33] to-cyan-950/70 p-4 sm:p-5 rounded-2xl border border-cyan-500/40 space-y-4">
                                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                                             <div className="flex items-center gap-2.5">
-                                                <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-400/40 text-cyan-300">
-                                                    <CheckSquare className="w-5 h-5 text-cyan-400" />
-                                                </div>
                                                 <div>
                                                     <div className="flex items-center gap-2">
                                                         <h4 className="font-outfit text-sm font-bold text-white uppercase tracking-wider">
@@ -810,7 +572,7 @@ export const AdminEventView: React.FC = () => {
                                                             {selectedShortlistTeams.length} / {Object.keys(allTeamsMap).length} TEAMS
                                                         </span>
                                                     </div>
-                                                    <p className="text-slate-400 text-xs mt-0.5">
+                                                    <p className="text-slate-400 text-xs mt-2">
                                                         {selectedShortlistTeams.length === 0
                                                             ? 'Select multiple teams below to shortlist.'
                                                             : `${selectedShortlistTeams.length} team(s) selected (${shortlistedParticipantsCount} participant(s)) ready to export.`}
@@ -820,23 +582,13 @@ export const AdminEventView: React.FC = () => {
 
                                             {/* Action Buttons */}
                                             <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
-                                                {/* <button
-                                                    type="button"
-                                                    onClick={() => setIsShortlistModalOpen(true)}
-                                                    className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 hover:text-white shadow-[0_0_15px_rgba(0,240,255,0.15)]"
-                                                    title="Open Team Shortlist Modal"
-                                                >
-                                                    <CheckSquare className="w-3.5 h-3.5 text-cyan-400" />
-                                                    <span>SHORTLIST TEAMS</span>
-                                                </button> */}
-
                                                 <button
                                                     type="button"
                                                     onClick={handleDownloadShortlistCsv}
                                                     disabled={selectedShortlistTeams.length === 0}
                                                     className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 ${
                                                         selectedShortlistTeams.length > 0
-                                                            ? 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black shadow-[0_0_20px_rgba(16,185,129,0.45)]'
+                                                            ? "btn-pill-glow disabled:opacity-50"
                                                             : 'bg-cyan-950/40 border border-cyan-500/20 text-slate-500 opacity-60 cursor-not-allowed'
                                                     }`}
                                                     title={
@@ -846,80 +598,10 @@ export const AdminEventView: React.FC = () => {
                                                     }
                                                 >
                                                     <Download className="w-3.5 h-3.5" />
-                                                    <span>DOWNLOAD SHORTLISTED {selectedShortlistTeams.length > 0 ? `(${shortlistedParticipantsCount})` : ''}</span>
+                                                    <span>DOWNLOAD SHORTLISTED {selectedShortlistTeams.length > 0 ? `(${selectedShortlistTeams.length})` : ''}</span>
                                                 </button>
-{/* 
-                                                {selectedShortlistTeams.length > 0 && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleClearShortlistTeams}
-                                                        className="px-2.5 py-2 rounded-xl text-xs font-mono text-rose-400 hover:text-rose-200 hover:bg-rose-950/40 border border-rose-500/30 transition-all cursor-pointer"
-                                                        title="Clear selected teams"
-                                                    >
-                                                        CLEAR
-                                                    </button>
-                                                )} */}
                                             </div>
                                         </div>
-
-                                        {/* Quick Team Chips Carousel/Grid */}
-                                        {/* {Object.keys(allTeamsMap).length > 0 && (
-                                            <div className="space-y-1.5">
-                                                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                                                    <span>QUICK SELECT TEAMS:</span>
-                                                    <div className="flex items-center gap-2">
-                                                        <button
-                                                            type="button"
-                                                            onClick={handleSelectAllTeams}
-                                                            className="text-cyan-400 hover:text-white underline cursor-pointer text-[10px]"
-                                                        >
-                                                            Select All
-                                                        </button>
-                                                        {selectedShortlistTeams.length > 0 && (
-                                                            <>
-                                                                <span>•</span>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={handleClearShortlistTeams}
-                                                                    className="text-slate-400 hover:text-rose-300 underline cursor-pointer text-[10px]"
-                                                                >
-                                                                    Deselect All
-                                                                </button>
-                                                            </>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                                <div className="flex flex-wrap gap-2 max-h-28 overflow-y-auto pr-1">
-                                                    {Object.keys(allTeamsMap).map((tNoStr) => {
-                                                        const tNo = Number(tNoStr);
-                                                        const isSelected = selectedShortlistTeams.includes(tNo);
-                                                        const memberCount = allTeamsMap[tNo]?.length || 0;
-                                                        return (
-                                                            <button
-                                                                key={tNo}
-                                                                type="button"
-                                                                onClick={() => toggleSelectTeam(tNo)}
-                                                                className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
-                                                                    isSelected
-                                                                        ? 'bg-cyan-500 text-black border-cyan-400 shadow-[0_0_15px_rgba(0,240,255,0.35)]'
-                                                                        : 'bg-[#020d20] text-slate-300 border-cyan-500/30 hover:border-cyan-400/60 hover:text-white'
-                                                                }`}
-                                                            >
-                                                                {isSelected ? (
-                                                                    <CheckSquare className="w-3.5 h-3.5 text-black" />
-                                                                ) : (
-                                                                    <Square className="w-3.5 h-3.5 text-slate-500" />
-                                                                )}
-                                                                <span>Team #{tNo}</span>
-                                                                <span className={`text-[10px] ${isSelected ? 'text-black/80' : 'text-slate-400'}`}>
-                                                                    ({memberCount})
-                                                                </span>
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </div>
-                                            </div>
-                                        )} */}
                                     </div>
 
                                     {/* Search section with QR scan on CSEA field */}
@@ -1022,7 +704,7 @@ export const AdminEventView: React.FC = () => {
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => toggleSelectTeam(Number(tNo))}
-                                                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
+                                                                    className={`px-1 py-1 rounded-lg text-[11px] font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
                                                                         selectedShortlistTeams.includes(Number(tNo))
                                                                             ? 'bg-cyan-500 text-black border-cyan-400 shadow-[0_0_12px_rgba(0,240,255,0.4)]'
                                                                             : 'bg-cyan-950/80 text-cyan-300 border-cyan-500/30 hover:border-cyan-400 hover:text-white'
@@ -1037,7 +719,7 @@ export const AdminEventView: React.FC = () => {
                                                                     {/* <span>{selectedShortlistTeams.includes(Number(tNo)) ? 'SHORTLISTED' : 'SHORTLIST'}</span> */}
                                                                 </button>
                                                                 <span className="font-mono text-xs font-bold text-cyan-300">
-                                                                    TEAM #{tNo} ({teamMembers.length} member(s))
+                                                                    TEAM #{tNo}
                                                                 </span>
                                                             </div>
                                                             <button
