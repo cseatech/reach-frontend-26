@@ -110,7 +110,11 @@ export function generateParticipantsCsv(participants: ParticipantUser[]): string
 /**
  * Downloads the event participants CSV file directly in the browser.
  */
-export function exportParticipantsToCsv(eventName: string, participants: ParticipantUser[]): void {
+export function exportParticipantsToCsv(
+    eventName: string,
+    participants: ParticipantUser[],
+    fileLabel: string = 'participants'
+): void {
     if (!participants || participants.length === 0) {
         throw new Error('No participants to export.');
     }
@@ -125,7 +129,7 @@ export function exportParticipantsToCsv(eventName: string, participants: Partici
         .replace(/\s+/g, '_');
 
     const today = new Date().toISOString().split('T')[0];
-    const filename = `${sanitizedEventName}_participants_${today}.csv`;
+    const filename = `${sanitizedEventName}_${fileLabel}_${today}.csv`;
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
