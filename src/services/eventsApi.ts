@@ -299,3 +299,74 @@ export async function removeEventAdmin(
         throw handleApiError(err, 'Failed to remove admin from event');
     }
 }
+
+export interface RoundDetail {
+    round_num: number;
+    date?: string | null;
+    start_time?: string | null;
+    end_time?: string | null;
+    venue?: string | null;
+}
+
+export interface EventStatItem {
+    event_id: number;
+    event_name: string;
+    event_type: string;
+    description: string | null;
+    max_team_size: number | null;
+    prize: number | null;
+    participation_count: number;
+    team_count: number;
+    rounds_count: number;
+    admin_count: number;
+    winner_count: number;
+    rounds: RoundDetail[];
+}
+
+export interface SuperAdminStatsSummary {
+    total_events: number;
+    total_participations: number;
+    total_unique_participants: number;
+    total_users_registered: number;
+    total_teams: number;
+    total_rounds: number;
+    tech_events_count: number;
+    non_tech_events_count: number;
+    tech_participations: number;
+    non_tech_participations: number;
+    tech_teams: number;
+    non_tech_teams: number;
+}
+
+export interface RoundSummary {
+    total_rounds: number;
+    events_by_round_count: Record<string, number>;
+    venues: Array<{ venue: string; count: number }>;
+    rounds_per_event: Array<{
+        event_id: number;
+        event_name: string;
+        event_type: string;
+        rounds_count: number;
+        rounds: RoundDetail[];
+    }>;
+}
+
+export interface SuperAdminStatsResponse {
+    summary: SuperAdminStatsSummary;
+    round_summary: RoundSummary;
+    events: EventStatItem[];
+}
+
+/**
+ * GET /api/v1/superadmin/stats
+ * Returns aggregated statistics across all events, teams, participations, and rounds
+ */
+export async function fetchSuperAdminStats(): Promise<SuperAdminStatsResponse> {
+    try {
+        const { data } = await apiClient.get('/superadmin/stats');
+        return data.data;
+    } catch (err) {
+        throw handleApiError(err, 'Failed to fetch superadmin statistics');
+    }
+}
+
