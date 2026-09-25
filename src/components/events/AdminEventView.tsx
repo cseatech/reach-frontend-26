@@ -419,6 +419,8 @@ export const AdminEventView: React.FC = () => {
                                 <div>
                                     <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block">EVENT CONTROL BOARD</span>
                                     <h3 className="font-outfit text-xl sm:text-3xl font-extrabold text-white uppercase">{selectedEvent.event_name}</h3>
+                                    <span className=" inline font-outfit text-sm sm:text-l font-extrabold text-white">TEAMS ({Object.keys(teamsMap).length})</span>
+
                                 </div>
                                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
                                     <button
