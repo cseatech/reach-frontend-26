@@ -20,9 +20,9 @@ import {
   Shield,
   Save,
   QrCode,
-  Trophy,
-  Award,
-  Download,
+  // Trophy,
+  // Award,
+  // Download,
   Sparkles,
   Zap,
   Users,
@@ -33,7 +33,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../context/AuthContext";
 import { authAPI } from "../services/api";
-import { env } from "../config/env";
+// import { env } from "../config/env";
 import PasswordInput from "./PasswordInput";
 
 const ProfilePage: React.FC = () => {
@@ -61,12 +61,12 @@ const ProfilePage: React.FC = () => {
   // ── New sections state ──
   const [participatedEvents, setParticipatedEvents] = useState<any[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
-  const [certificates, setCertificates] = useState<any[]>([]);
-  const [certsLoading, setCertsLoading] = useState(false);
+  // const [certificates, setCertificates] = useState<any[]>([]);
+  // const [certsLoading, setCertsLoading] = useState(false);
   const [showQrCode, setShowQrCode] = useState(true);
   const [expandedEvents, setExpandedEvents] = useState(true);
-  const [expandedCerts, setExpandedCerts] = useState(true);
-  const [downloadingCert, setDownloadingCert] = useState<string | null>(null);
+  // const [expandedCerts, setExpandedCerts] = useState(true);
+  // const [downloadingCert, setDownloadingCert] = useState<string | null>(null);
   const passwordRequirements = [
     { label: "At least 8 characters", valid: passwordForm.newPassword.length >= 8 },
     { label: "At least one uppercase letter", valid: /[A-Z]/.test(passwordForm.newPassword) },
@@ -127,61 +127,61 @@ const ProfilePage: React.FC = () => {
       setEventsLoading(false);
     }
 
-    // Fetch certificates
-    setCertsLoading(true);
-    try {
-      const certsRes = await authAPI.getCertificates(cseaCode);
-      setCertificates(certsRes?.data || []);
-    } catch (err) {
-      setCertificates([]);
-    } finally {
-      setCertsLoading(false);
-    }
+    // Fetch certificates (Commented out)
+    // setCertsLoading(true);
+    // try {
+    //   const certsRes = await authAPI.getCertificates(cseaCode);
+    //   setCertificates(certsRes?.data || []);
+    // } catch (err) {
+    //   setCertificates([]);
+    // } finally {
+    //   setCertsLoading(false);
+    // }
   }, [auth.user?.csea_code, isAdmin]);
 
   useEffect(() => {
     fetchProfileData();
   }, [fetchProfileData]);
 
-  // ── Certificate download handler ──
-  const handleCertificateDownload = async (eventId: number) => {
-    const cseaCode = auth.user?.csea_code;
-    if (!cseaCode || !eventId) return;
+  // ── Certificate download handler (Commented out) ──
+  // const handleCertificateDownload = async (eventId: number) => {
+  //   const cseaCode = auth.user?.csea_code;
+  //   if (!cseaCode || !eventId) return;
 
-    setDownloadingCert(String(eventId));
-    try {
-      const downloadUrl = `${env.apiUrl}/certificates/download?cseaCode=${encodeURIComponent(cseaCode)}&eventId=${eventId}`;
-      window.open(downloadUrl, "_blank");
-    } finally {
-      setTimeout(() => setDownloadingCert(null), 1500);
-    }
-  };
+  //   setDownloadingCert(String(eventId));
+  //   try {
+  //     const downloadUrl = `${env.apiUrl}/certificates/download?cseaCode=${encodeURIComponent(cseaCode)}&eventId=${eventId}`;
+  //     window.open(downloadUrl, "_blank");
+  //   } finally {
+  //     setTimeout(() => setDownloadingCert(null), 1500);
+  //   }
+  // };
 
-  // Position helpers
-  const getPositionLabel = (pos: number) => {
-    if (pos === 1) return "1st Place";
-    if (pos === 2) return "2nd Place";
-    if (pos === 3) return "3rd Place";
-    return `${pos}th Place`;
-  };
-  const getPositionEmoji = (pos: number) => {
-    if (pos === 1) return "🥇";
-    if (pos === 2) return "🥈";
-    if (pos === 3) return "🥉";
-    return "🏅";
-  };
-  const getPositionGradient = (pos: number) => {
-    if (pos === 1) return "from-amber-400/20 via-yellow-500/10 to-amber-600/5";
-    if (pos === 2) return "from-slate-300/20 via-gray-400/10 to-slate-500/5";
-    if (pos === 3) return "from-orange-400/20 via-amber-600/10 to-orange-700/5";
-    return "from-cyan-400/20 via-cyan-500/10 to-cyan-600/5";
-  };
-  const getPositionBorder = (pos: number) => {
-    if (pos === 1) return "border-amber-400/40 hover:border-amber-400/70";
-    if (pos === 2) return "border-slate-400/40 hover:border-slate-300/70";
-    if (pos === 3) return "border-orange-400/40 hover:border-orange-400/70";
-    return "border-cyan-400/40 hover:border-cyan-400/70";
-  };
+  // Position helpers (Commented out)
+  // const getPositionLabel = (pos: number) => {
+  //   if (pos === 1) return "1st Place";
+  //   if (pos === 2) return "2nd Place";
+  //   if (pos === 3) return "3rd Place";
+  //   return `${pos}th Place`;
+  // };
+  // const getPositionEmoji = (pos: number) => {
+  //   if (pos === 1) return "🥇";
+  //   if (pos === 2) return "🥈";
+  //   if (pos === 3) return "🥉";
+  //   return "🏅";
+  // };
+  // const getPositionGradient = (pos: number) => {
+  //   if (pos === 1) return "from-amber-400/20 via-yellow-500/10 to-amber-600/5";
+  //   if (pos === 2) return "from-slate-300/20 via-gray-400/10 to-slate-500/5";
+  //   if (pos === 3) return "from-orange-400/20 via-amber-600/10 to-orange-700/5";
+  //   return "from-cyan-400/20 via-cyan-500/10 to-cyan-600/5";
+  // };
+  // const getPositionBorder = (pos: number) => {
+  //   if (pos === 1) return "border-amber-400/40 hover:border-amber-400/70";
+  //   if (pos === 2) return "border-slate-400/40 hover:border-slate-300/70";
+  //   if (pos === 3) return "border-orange-400/40 hover:border-orange-400/70";
+  //   return "border-cyan-400/40 hover:border-cyan-400/70";
+  // };
 
 
   const handleChange = (
@@ -823,9 +823,9 @@ const ProfilePage: React.FC = () => {
         )}
 
         {/* ═══════════════════════════════════════════════════════════ */}
-        {/* Section: Won Events & Certificates — Trophy cards         */}
+        {/* Section: Won Events & Certificates — Trophy cards (Commented out) */}
         {/* ═══════════════════════════════════════════════════════════ */}
-        {!isAdmin && (
+        {/* {!isAdmin && (
           <div className="space-y-4">
             <button
               onClick={() => setExpandedCerts(!expandedCerts)}
@@ -883,7 +883,6 @@ const ProfilePage: React.FC = () => {
                           className={`group relative rounded-2xl p-4 sm:p-5 border transition-all duration-300 cursor-default bg-gradient-to-r ${getPositionGradient(cert.position)} ${getPositionBorder(cert.position)} hover:shadow-lg`}
                         >
                           <div className="flex items-center gap-4">
-                            {/* Trophy / Medal icon */}
                             <div className="relative shrink-0">
                               <div className={`w-14 h-14 rounded-xl flex items-center justify-center text-2xl ${
                                 cert.position === 1
@@ -896,13 +895,11 @@ const ProfilePage: React.FC = () => {
                               }`}>
                                 {getPositionEmoji(cert.position)}
                               </div>
-                              {/* Sparkle animation on gold */}
                               {cert.position === 1 && (
                                 <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-amber-400 animate-pulse" />
                               )}
                             </div>
 
-                            {/* Info */}
                             <div className="flex-1 min-w-0">
                               <h3 className="text-sm sm:text-base font-bold text-white truncate group-hover:text-cyan-100 transition-colors">
                                 {cert.event_name}
@@ -921,7 +918,6 @@ const ProfilePage: React.FC = () => {
                               </div>
                             </div>
 
-                            {/* Download button */}
                             <button
                               onClick={() => handleCertificateDownload(cert.event_id)}
                               disabled={downloadingCert === String(cert.event_id)}
@@ -942,7 +938,6 @@ const ProfilePage: React.FC = () => {
                             </button>
                           </div>
 
-                          {/* Subtle shimmer on hover */}
                           <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-transparent via-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
                         </motion.div>
                       ))}
@@ -952,7 +947,7 @@ const ProfilePage: React.FC = () => {
               )}
             </AnimatePresence>
           </div>
-        )}
+        )} */}
 
         {/* Section 3: Security & Password Change */}
         {
