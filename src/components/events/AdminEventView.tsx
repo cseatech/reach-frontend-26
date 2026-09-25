@@ -247,8 +247,8 @@ export const AdminEventView: React.FC = () => {
             setActionMessage({ type: 'error', text: err.message || 'Error teaming up students.' });
         } finally {
             setTeamUpLoading(false);
+            setSearchedCandidates(searchedCandidates.filter((c) => !selectedChecklistCodes.includes(c.csea_code)));
             setSelectedChecklistCodes([]);
-            setSearchedCandidates([]);
             setCandidateCseaInput('');
         }
     };
