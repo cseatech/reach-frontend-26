@@ -818,7 +818,7 @@ export const AdminEventView: React.FC = () => {
                                         <div className="py-12 text-center text-cyan-400 font-mono text-xs">Loading Roster...</div>
                                     ) : filteredParticipants.length === 0 ? (
                                         <div className="py-12 text-center text-slate-400 font-mono text-xs bg-cyan-950/40 rounded-2xl">
-                                            No participants found matching your criteria.
+                                            No participants found matching your filters.
                                         </div>
                                     ) : (
                                         <div className="space-y-4">
