@@ -16,6 +16,8 @@ import {
     QrCode,
     ChevronDown,
     Download,
+    Star,
+    ArrowUpDown,
 } from 'lucide-react';
 import {
     fetchAdminAssignedEvents,
@@ -24,7 +26,10 @@ import {
     removeEventTeam,
     addEventParticipants,
     fetchParticipantProfile,
+    fetchEventMarks,
+    upsertTeamMarks,
 } from '../../services/eventsApi';
+import type { TeamMark } from '../../services/eventsApi';
 import { exportParticipantsToCsv } from '../../utils/csvExport';
 import type {
     EventItem,
@@ -71,6 +76,16 @@ export const AdminEventView: React.FC = () => {
     // Team Shortlisting & CSV Export States
     const [selectedShortlistTeams, setSelectedShortlistTeams] = useState<number[]>([]);
 
+    // Marks State
+    const [teamMarks, setTeamMarks] = useState<Record<number, number | null>>({});
+    // Mark modal: null=closed, otherwise the team_no being edited
+    const [markModalTeamNo, setMarkModalTeamNo] = useState<number | null>(null);
+    const [markInput, setMarkInput] = useState<string>('');
+    const [markSaving, setMarkSaving] = useState<boolean>(false);
+    // Sort state
+    const [sortedByMarks, setSortedByMarks] = useState<boolean>(false);
+    const [teamOrder, setTeamOrder] = useState<number[]>([]);
+
     // Auto-dismiss actionMessage after 5 seconds
     useEffect(() => {
         if (!actionMessage) return;
@@ -102,9 +117,20 @@ export const AdminEventView: React.FC = () => {
         setActionMessage(null);
         setSelectedChecklistCodes([]);
         setSelectedShortlistTeams([]);
+        setSortedByMarks(false);
+        setTeamOrder([]);
         try {
-            const data = await fetchEventParticipants(event.event_id);
-            setParticipants(data.participants || []);
+            const [participantsData, marksData] = await Promise.all([
+                fetchEventParticipants(event.event_id),
+                fetchEventMarks(event.event_id).catch(() => ({ marks: [] })),
+            ]);
+            setParticipants(participantsData.participants || []);
+            // Build teamMarks map
+            const marksMap: Record<number, number | null> = {};
+            (marksData.marks || []).forEach((m: TeamMark) => {
+                marksMap[m.team_no] = m.marks !== null ? parseFloat(m.marks as string) : null;
+            });
+            setTeamMarks(marksMap);
         } catch (err) {
         } finally {
             setRosterLoading(false);
@@ -324,6 +350,52 @@ export const AdminEventView: React.FC = () => {
         setSearchTeamQuery('');
     };
 
+    // ── Marks Handlers ───────────────────────────────────────────
+    const openMarkModal = (teamNo: number) => {
+        setMarkModalTeamNo(teamNo);
+        const existing = teamMarks[teamNo];
+        setMarkInput(existing !== undefined && existing !== null ? String(existing) : '');
+    };
+
+    const closeMarkModal = () => {
+        setMarkModalTeamNo(null);
+        setMarkInput('');
+    };
+
+    const handleSaveMark = async () => {
+        if (!selectedEvent || markModalTeamNo === null) return;
+        const parsed = parseFloat(markInput);
+        if (isNaN(parsed)) {
+            setActionMessage({ type: 'error', text: 'Please enter a valid number for marks.' });
+            return;
+        }
+        setMarkSaving(true);
+        try {
+            const res = await upsertTeamMarks(selectedEvent.event_id, markModalTeamNo, parsed);
+            if (res.success) {
+                setTeamMarks((prev) => ({ ...prev, [markModalTeamNo]: parsed }));
+                setActionMessage({ type: 'success', text: `Marks for Team #${markModalTeamNo} updated to ${parsed}.` });
+                closeMarkModal();
+            }
+        } catch (err: any) {
+            setActionMessage({ type: 'error', text: err.message || 'Failed to save marks.' });
+        } finally {
+            setMarkSaving(false);
+        }
+    };
+
+    // ── Sort by Marks ─────────────────────────────────────────────
+    const handleSortByMarks = () => {
+        const allTeamNos = Object.keys(teamsMap).map(Number);
+        const sorted = [...allTeamNos].sort((a, b) => {
+            const ma = teamMarks[a] ?? -Infinity;
+            const mb = teamMarks[b] ?? -Infinity;
+            return mb - ma; // descending
+        });
+        setTeamOrder(sorted);
+        setSortedByMarks(true);
+    };
+
     // ── Team Shortlisting Logic ──────────────────────────────────
     const allTeamsMap: { [teamNo: number]: ParticipantUser[] } = {};
     participants.forEach((p) => {
@@ -391,6 +463,53 @@ export const AdminEventView: React.FC = () => {
                     onScan={handleQrScan}
                     onClose={() => setScannerTarget(null)}
                 />
+            )}
+
+            {/* Mark Modal */}
+            {markModalTeamNo !== null && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+                    <div className="aquatic-card border border-amber-500/40 rounded-2xl p-6 w-full max-w-sm mx-4 shadow-[0_0_40px_rgba(245,158,11,0.25)] space-y-5">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <div className="text-[10px] font-mono text-amber-400 uppercase tracking-widest">TEAM #{markModalTeamNo}</div>
+                                <h3 className="font-outfit font-extrabold text-white text-lg uppercase tracking-tight">Add / Edit Mark</h3>
+                            </div>
+                            <button onClick={closeMarkModal} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-cyan-900/60 cursor-pointer transition-all">
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-xs font-mono text-slate-300 uppercase tracking-wider block">Marks</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={markInput}
+                                onChange={(e) => setMarkInput(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSaveMark()}
+                                placeholder="e.g. 85.50"
+                                autoFocus
+                                className="w-full px-4 py-3 bg-[#020d20] border border-amber-500/40 rounded-xl text-sm font-mono text-white focus:border-amber-400 focus:outline-none placeholder:text-slate-500"
+                            />
+                        </div>
+                        <div className="flex gap-3 pt-1">
+                            <button
+                                onClick={closeMarkModal}
+                                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-outfit font-bold uppercase text-slate-300 border border-cyan-500/30 hover:border-cyan-400 hover:text-white transition-all cursor-pointer"
+                            >
+                                CANCEL
+                            </button>
+                            <button
+                                onClick={handleSaveMark}
+                                disabled={markSaving || markInput.trim() === ''}
+                                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-outfit font-bold uppercase bg-amber-500 hover:bg-amber-400 text-black transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(245,158,11,0.4)] flex items-center justify-center gap-2"
+                            >
+                                <Star className="w-3.5 h-3.5" />
+                                {markSaving ? 'SAVING...' : 'SAVE MARK'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
 
             {/* Header Banner */}
@@ -581,7 +700,16 @@ export const AdminEventView: React.FC = () => {
                                             </div>
 
                                             {/* Action Buttons */}
-                                            <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+                                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                                                <button
+                                                    type="button"
+                                                    onClick={handleSortByMarks}
+                                                    className="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:bg-amber-900/60 hover:border-amber-400 hover:text-white shadow-[0_0_12px_rgba(245,158,11,0.15)] hover:shadow-[0_0_20px_rgba(245,158,11,0.35)]"
+                                                    title="Sort teams by marks (descending)"
+                                                >
+                                                    <ArrowUpDown className="w-3.5 h-3.5" />
+                                                    <span>SORT BY MARKS</span>
+                                                </button>
                                                 <button
                                                     type="button"
                                                     onClick={handleDownloadShortlistCsv}
@@ -694,40 +822,70 @@ export const AdminEventView: React.FC = () => {
                                         </div>
                                     ) : (
                                         <div className="space-y-4">
-                                            {Object.keys(teamsMap).map((tNo) => {
-                                                const teamMembers = teamsMap[Number(tNo)];
-                                                if (teamMembers.length === 0) return null;
+                                            {(sortedByMarks ? teamOrder : Object.keys(teamsMap).map(Number))
+                                                .filter((tNo) => teamsMap[tNo] && teamsMap[tNo].length > 0)
+                                                .map((tNoNum) => {
+                                                const tNo = String(tNoNum);
+                                                const teamMembers = teamsMap[tNoNum];
+                                                if (!teamMembers || teamMembers.length === 0) return null;
+                                                const currentMark = teamMarks[tNoNum];
                                                 return (
                                                     <div key={tNo} className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/25 space-y-3">
-                                                        <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2">
-                                                            <div className="flex items-center gap-2.5">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => toggleSelectTeam(Number(tNo))}
-                                                                    className={`px-1 py-1 rounded-lg text-[11px] font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
-                                                                        selectedShortlistTeams.includes(Number(tNo))
-                                                                            ? 'bg-cyan-500 text-black border-cyan-400 shadow-[0_0_12px_rgba(0,240,255,0.4)]'
-                                                                            : 'bg-cyan-950/80 text-cyan-300 border-cyan-500/30 hover:border-cyan-400 hover:text-white'
-                                                                    }`}
-                                                                    title={selectedShortlistTeams.includes(Number(tNo)) ? 'Remove from shortlist' : 'Add to shortlist'}
-                                                                >
-                                                                    {selectedShortlistTeams.includes(Number(tNo)) ? (
-                                                                        <CheckSquare className="w-3.5 h-3.5 text-black" />
-                                                                    ) : (
-                                                                        <Square className="w-3.5 h-3.5 text-cyan-400" />
+                                                        <div className="border-b border-cyan-500/20 pb-2">
+                                                            {/* Mobile: 2-row. Desktop: single flex row */}
+                                                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-0">
+                                                                {/* Row 1: Shortlist checkbox + Team No + badge (mobile right-end only) */}
+                                                                <div className="flex items-center gap-2.5">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => toggleSelectTeam(tNoNum)}
+                                                                        className={`px-1 py-1 rounded-lg text-[11px] font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
+                                                                            selectedShortlistTeams.includes(tNoNum)
+                                                                                ? 'bg-cyan-500 text-black border-cyan-400 shadow-[0_0_12px_rgba(0,240,255,0.4)]'
+                                                                                : 'bg-cyan-950/80 text-cyan-300 border-cyan-500/30 hover:border-cyan-400 hover:text-white'
+                                                                        }`}
+                                                                        title={selectedShortlistTeams.includes(tNoNum) ? 'Remove from shortlist' : 'Add to shortlist'}
+                                                                    >
+                                                                        {selectedShortlistTeams.includes(tNoNum) ? (
+                                                                            <CheckSquare className="w-3.5 h-3.5 text-black" />
+                                                                        ) : (
+                                                                            <Square className="w-3.5 h-3.5 text-cyan-400" />
+                                                                        )}
+                                                                    </button>
+                                                                    <span className="font-mono text-xs font-bold text-cyan-300">
+                                                                        TEAM #{tNo}
+                                                                    </span>
+                                                                    {/* Badge: mobile only, pushed to the far right of row 1 */}
+                                                                    {currentMark !== undefined && currentMark !== null && (
+                                                                        <span className="ml-auto sm:hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                                                                            {currentMark} pts
+                                                                        </span>
                                                                     )}
-                                                                    {/* <span>{selectedShortlistTeams.includes(Number(tNo)) ? 'SHORTLISTED' : 'SHORTLIST'}</span> */}
-                                                                </button>
-                                                                <span className="font-mono text-xs font-bold text-cyan-300">
-                                                                    TEAM #{tNo}
-                                                                </span>
+                                                                </div>
+                                                                {/* Row 2 (mobile) / right side (desktop): action buttons */}
+                                                                <div className="flex items-center justify-between sm:justify-start gap-3 pl-[calc(0.25rem+0.875rem+0.625rem)] sm:pl-0">
+                                                                    {/* Badge: desktop only, beside the edit mark button */}
+                                                                    {currentMark !== undefined && currentMark !== null && (
+                                                                        <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                                                                            {currentMark} pts
+                                                                        </span>
+                                                                    )}
+                                                                    <button
+                                                                        onClick={() => openMarkModal(tNoNum)}
+                                                                        className="text-[11px] font-mono text-amber-400 hover:text-amber-200 flex items-center gap-1 cursor-pointer transition-colors"
+                                                                        title={`Add or edit mark for Team #${tNo}`}
+                                                                    >
+                                                                        <Star className="w-3.5 h-3.5" />
+                                                                        {currentMark !== undefined && currentMark !== null ? 'EDIT MARK' : 'ADD MARK'}
+                                                                    </button>
+                                                                    <button
+                                                                        onClick={() => handleRemoveTeamByNo(tNo)}
+                                                                        className="text-[11px] font-mono text-rose-400 hover:text-rose-200 flex items-center gap-1 cursor-pointer"
+                                                                    >
+                                                                        <Trash2 className="w-3.5 h-3.5" /> Remove Team #{tNo}
+                                                                    </button>
+                                                                </div>
                                                             </div>
-                                                            <button
-                                                                onClick={() => handleRemoveTeamByNo(tNo)}
-                                                                className="text-[11px] font-mono text-rose-400 hover:text-rose-200 flex items-center gap-1 cursor-pointer"
-                                                            >
-                                                                <Trash2 className="w-3.5 h-3.5" /> Remove Team #{tNo}
-                                                            </button>
                                                         </div>
                                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                             {teamMembers.map((p) => (
@@ -737,8 +895,8 @@ export const AdminEventView: React.FC = () => {
                                                                 >
                                                                     <div>
                                                                         <div className="font-bold text-white text-sm">{p.full_name}</div>
-                                                                        <div className="text-cyan-400 text-[11px]">{p.csea_code} • Roll: {p.register_number}</div>
-                                                                        <div className="text-slate-400 text-[10px]">{p.department} ({p.year}) • {p.phone}</div>
+                                                                        <div className="text-cyan-400 text-[11px]">{p.csea_code} • {p.phone}</div>
+                                                                        <div className="text-slate-400 text-[10px]">{p.department} ({p.year}) • Roll: {p.register_number}</div>
                                                                     </div>
                                                                     <button
                                                                         onClick={() => handleRemoveParticipantByCsea(p.csea_code)}
