@@ -370,3 +370,45 @@ export async function fetchSuperAdminStats(): Promise<SuperAdminStatsResponse> {
     }
 }
 
+// ── 4. MARKS ENDPOINTS ─────────────────────────────────────────
+
+export interface TeamMark {
+    team_no: number;
+    marks: string | null;
+    updated_at?: string | null;
+}
+
+/**
+ * GET /api/v1/admin/events/:event_id/marks
+ * Returns all team marks for a given event
+ */
+export async function fetchEventMarks(
+    eventId: number | string,
+): Promise<{ event: { event_id: number; event_name: string }; marks: TeamMark[] }> {
+    try {
+        const { data } = await apiClient.get(`/admin/events/${eventId}/marks`);
+        return data.data;
+    } catch (err) {
+        throw handleApiError(err, `Failed to fetch marks for event ${eventId}`);
+    }
+}
+
+/**
+ * PUT /api/v1/admin/events/:event_id/team/:team_no/marks
+ * Upsert marks for a specific team in an event
+ */
+export async function upsertTeamMarks(
+    eventId: number | string,
+    teamNo: number | string,
+    marks: number,
+): Promise<{ success: boolean; message: string; data?: any }> {
+    try {
+        const { data } = await apiClient.put(
+            `/admin/events/${eventId}/team/${teamNo}/marks`,
+            { marks }
+        );
+        return data;
+    } catch (err: any) {
+        throw handleApiError(err, 'Failed to update team marks');
+    }
+}
