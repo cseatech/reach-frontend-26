@@ -25,8 +25,19 @@ axiosInstance.interceptors.response.use(
   (response) => {
     return response.data;
   },
-  (error) => {
-    const message = error.response?.data?.message || error.message || "API request failed";
+  async (error) => {
+    let message = "API request failed";
+    if (error.response?.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text();
+        const json = JSON.parse(text);
+        message = json.message || json.error || message;
+      } catch {
+        message = error.message || message;
+      }
+    } else {
+      message = error.response?.data?.message || error.message || message;
+    }
     throw new Error(message);
   }
 );
@@ -127,6 +138,20 @@ export const authAPI = {
     apiCall(`/users/${cseaCode}/certificates`, {
       method: "GET",
     }),
+
+  downloadCertificateBlob: async (
+    cseaCode: string,
+    eventId: number,
+    type: "winner" | "participation" = "winner"
+  ): Promise<Blob> => {
+    const response = await axiosInstance.get(
+      `/certificates/download?cseaCode=${encodeURIComponent(cseaCode)}&eventId=${eventId}&type=${type}`,
+      {
+        responseType: "blob",
+      }
+    );
+    return response as unknown as Blob;
+  },
 };
 
 // ── ADMIN ENDPOINTS ──
