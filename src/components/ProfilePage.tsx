@@ -20,9 +20,9 @@ import {
   Shield,
   Save,
   QrCode,
-  // Trophy,
-  // Award,
-  // Download,
+  Trophy,
+  Award,
+  Download,
   Sparkles,
   Zap,
   Users,
@@ -33,7 +33,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../context/AuthContext";
 import { authAPI } from "../services/api";
-// import { env } from "../config/env";
 import PasswordInput from "./PasswordInput";
 
 const ProfilePage: React.FC = () => {
@@ -61,12 +60,12 @@ const ProfilePage: React.FC = () => {
   // ── New sections state ──
   const [participatedEvents, setParticipatedEvents] = useState<any[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
-  // const [certificates, setCertificates] = useState<any[]>([]);
-  // const [certsLoading, setCertsLoading] = useState(false);
+  const [certificates, setCertificates] = useState<any[]>([]);
+  const [certsLoading, setCertsLoading] = useState(false);
   const [showQrCode, setShowQrCode] = useState(true);
   const [expandedEvents, setExpandedEvents] = useState(true);
-  // const [expandedCerts, setExpandedCerts] = useState(true);
-  // const [downloadingCert, setDownloadingCert] = useState<string | null>(null);
+  const [expandedCerts, setExpandedCerts] = useState(true);
+  const [downloadingCert, setDownloadingCert] = useState<string | null>(null);
   const passwordRequirements = [
     { label: "At least 8 characters", valid: passwordForm.newPassword.length >= 8 },
     { label: "At least one uppercase letter", valid: /[A-Z]/.test(passwordForm.newPassword) },
@@ -127,61 +126,82 @@ const ProfilePage: React.FC = () => {
       setEventsLoading(false);
     }
 
-    // Fetch certificates (Commented out)
-    // setCertsLoading(true);
-    // try {
-    //   const certsRes = await authAPI.getCertificates(cseaCode);
-    //   setCertificates(certsRes?.data || []);
-    // } catch (err) {
-    //   setCertificates([]);
-    // } finally {
-    //   setCertsLoading(false);
-    // }
+    //Fetch certificates (Commented out)
+    setCertsLoading(true);
+    try {
+      const certsRes = await authAPI.getCertificates(cseaCode);
+      setCertificates(certsRes?.data || []);
+    } catch (err) {
+      setCertificates([]);
+    } finally {
+      setCertsLoading(false);
+    }
   }, [auth.user?.csea_code, isAdmin]);
 
   useEffect(() => {
     fetchProfileData();
   }, [fetchProfileData]);
 
-  // ── Certificate download handler (Commented out) ──
-  // const handleCertificateDownload = async (eventId: number) => {
-  //   const cseaCode = auth.user?.csea_code;
-  //   if (!cseaCode || !eventId) return;
+  // ── Certificate download handler (Supports both Appreciation & Participation) ──
+  const handleCertificateDownload = async (
+    eventId: number,
+    certType: "appreciation" | "participation" = "appreciation",
+    eventName?: string
+  ) => {
+    const cseaCode = auth.user?.csea_code;
+    if (!cseaCode || !eventId) return;
 
-  //   setDownloadingCert(String(eventId));
-  //   try {
-  //     const downloadUrl = `${env.apiUrl}/certificates/download?cseaCode=${encodeURIComponent(cseaCode)}&eventId=${eventId}`;
-  //     window.open(downloadUrl, "_blank");
-  //   } finally {
-  //     setTimeout(() => setDownloadingCert(null), 1500);
-  //   }
-  // };
+    const downloadKey = `${eventId}-${certType}`;
+    setDownloadingCert(downloadKey);
+    try {
+      const typeParam = certType === "participation" ? "participation" : "winner";
+      const blob = await authAPI.downloadCertificateBlob(cseaCode, eventId, typeParam);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const cleanEvent = (eventName || "Event").replace(/[^a-zA-Z0-9_-]/g, "_");
+      a.download = `Certificate_${certType === "participation" ? "Participation" : "Appreciation"}_${cseaCode}_${cleanEvent}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (err: any) {
+      console.error("Certificate download error:", err);
+      alert(err.message || "Failed to download certificate. Please try again.");
+    } finally {
+      setDownloadingCert(null);
+    }
+  };
 
-  // Position helpers (Commented out)
-  // const getPositionLabel = (pos: number) => {
-  //   if (pos === 1) return "1st Place";
-  //   if (pos === 2) return "2nd Place";
-  //   if (pos === 3) return "3rd Place";
-  //   return `${pos}th Place`;
-  // };
-  // const getPositionEmoji = (pos: number) => {
-  //   if (pos === 1) return "🥇";
-  //   if (pos === 2) return "🥈";
-  //   if (pos === 3) return "🥉";
-  //   return "🏅";
-  // };
-  // const getPositionGradient = (pos: number) => {
-  //   if (pos === 1) return "from-amber-400/20 via-yellow-500/10 to-amber-600/5";
-  //   if (pos === 2) return "from-slate-300/20 via-gray-400/10 to-slate-500/5";
-  //   if (pos === 3) return "from-orange-400/20 via-amber-600/10 to-orange-700/5";
-  //   return "from-cyan-400/20 via-cyan-500/10 to-cyan-600/5";
-  // };
-  // const getPositionBorder = (pos: number) => {
-  //   if (pos === 1) return "border-amber-400/40 hover:border-amber-400/70";
-  //   if (pos === 2) return "border-slate-400/40 hover:border-slate-300/70";
-  //   if (pos === 3) return "border-orange-400/40 hover:border-orange-400/70";
-  //   return "border-cyan-400/40 hover:border-cyan-400/70";
-  // };
+  // Position & certificate badge helpers
+  const getPositionLabel = (pos?: number | null, certType?: string) => {
+    if (certType === "Participation" || !pos) return "Participation";
+    if (pos === 1) return "1st Place";
+    if (pos === 2) return "2nd Place";
+    if (pos === 3) return "3rd Place";
+    return `${pos}th Place`;
+  };
+  const getPositionEmoji = (pos?: number | null, certType?: string) => {
+    if (certType === "Participation" || !pos) return "📜";
+    if (pos === 1) return "🥇";
+    if (pos === 2) return "🥈";
+    if (pos === 3) return "🥉";
+    return "🏅";
+  };
+  const getPositionGradient = (pos?: number | null, certType?: string) => {
+    if (certType === "Participation" || !pos) return "from-cyan-500/15 via-blue-500/10 to-cyan-700/5";
+    if (pos === 1) return "from-amber-400/20 via-yellow-500/10 to-amber-600/5";
+    if (pos === 2) return "from-slate-300/20 via-gray-400/10 to-slate-500/5";
+    if (pos === 3) return "from-orange-400/20 via-amber-600/10 to-orange-700/5";
+    return "from-cyan-400/20 via-cyan-500/10 to-cyan-600/5";
+  };
+  const getPositionBorder = (pos?: number | null, certType?: string) => {
+    if (certType === "Participation" || !pos) return "border-cyan-400/30 hover:border-cyan-300/60";
+    if (pos === 1) return "border-amber-400/40 hover:border-amber-400/70";
+    if (pos === 2) return "border-slate-400/40 hover:border-slate-300/70";
+    if (pos === 3) return "border-orange-400/40 hover:border-orange-400/70";
+    return "border-cyan-400/40 hover:border-cyan-400/70";
+  };
 
 
   const handleChange = (
@@ -810,6 +830,24 @@ const ProfilePage: React.FC = () => {
                             </p>
                           )}
 
+                          {/* Participation certificate download button */}
+                          <div className="mt-3 pt-2.5 border-t border-cyan-500/10 flex items-center justify-between">
+                            <span className="text-[10px] text-slate-400 font-mono">Certificate</span>
+                            <button
+                              onClick={() => handleCertificateDownload(event.event_id, "participation", event.event_name)}
+                              disabled={downloadingCert === `${event.event_id}-participation`}
+                              className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all duration-300 bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 hover:border-cyan-400/60 hover:text-white hover:shadow-[0_0_10px_rgba(0,240,255,0.2)] active:scale-95 cursor-pointer disabled:opacity-50"
+                              title="Download Participation Certificate"
+                            >
+                              {downloadingCert === `${event.event_id}-participation` ? (
+                                <Loader2 className="w-3 h-3 animate-spin text-cyan-400" />
+                              ) : (
+                                <Download className="w-3 h-3 text-cyan-400" />
+                              )}
+                              <span>{downloadingCert === `${event.event_id}-participation` ? "Opening..." : "Download"}</span>
+                            </button>
+                          </div>
+
                           {/* Subtle shine effect on hover */}
                           <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-transparent via-cyan-400/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                         </motion.div>
@@ -825,7 +863,7 @@ const ProfilePage: React.FC = () => {
         {/* ═══════════════════════════════════════════════════════════ */}
         {/* Section: Won Events & Certificates — Trophy cards (Commented out) */}
         {/* ═══════════════════════════════════════════════════════════ */}
-        {/* {!isAdmin && (
+        {!isAdmin && (
           <div className="space-y-4">
             <button
               onClick={() => setExpandedCerts(!expandedCerts)}
@@ -874,80 +912,88 @@ const ProfilePage: React.FC = () => {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {certificates.map((cert: any, idx: number) => (
-                        <motion.div
-                          key={`${cert.event_name}-${idx}`}
-                          initial={{ opacity: 0, x: -16 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ duration: 0.35, delay: idx * 0.08 }}
-                          className={`group relative rounded-2xl p-4 sm:p-5 border transition-all duration-300 cursor-default bg-gradient-to-r ${getPositionGradient(cert.position)} ${getPositionBorder(cert.position)} hover:shadow-lg`}
-                        >
-                          <div className="flex items-center gap-4">
-                            <div className="relative shrink-0">
-                              <div className={`w-14 h-14 rounded-xl flex items-center justify-center text-2xl ${
-                                cert.position === 1
-                                  ? "bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.2)]"
-                                  : cert.position === 2
-                                  ? "bg-slate-400/15 shadow-[0_0_20px_rgba(148,163,184,0.15)]"
-                                  : cert.position === 3
-                                  ? "bg-orange-500/15 shadow-[0_0_20px_rgba(249,115,22,0.15)]"
-                                  : "bg-cyan-500/15"
-                              }`}>
-                                {getPositionEmoji(cert.position)}
-                              </div>
-                              {cert.position === 1 && (
-                                <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-amber-400 animate-pulse" />
-                              )}
-                            </div>
+                      {certificates.map((cert: any, idx: number) => {
+                        const isParticipation = cert.certificate_type === "Participation";
+                        const certTypeParam = isParticipation ? "participation" : "appreciation";
+                        const downloadKey = `${cert.event_id}-${certTypeParam}`;
+                        const isDownloading = downloadingCert === downloadKey;
 
-                            <div className="flex-1 min-w-0">
-                              <h3 className="text-sm sm:text-base font-bold text-white truncate group-hover:text-cyan-100 transition-colors">
-                                {cert.event_name}
-                              </h3>
-                              <div className="flex items-center gap-2 mt-1">
-                                <span className={`text-xs font-semibold ${
-                                  cert.position === 1 ? "text-amber-400" :
-                                  cert.position === 2 ? "text-slate-300" :
-                                  cert.position === 3 ? "text-orange-400" : "text-cyan-400"
+                        return (
+                          <motion.div
+                            key={`${cert.event_name}-${cert.certificate_type}-${idx}`}
+                            initial={{ opacity: 0, x: -16 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.35, delay: idx * 0.08 }}
+                            className={`group relative rounded-2xl p-4 sm:p-5 border transition-all duration-300 cursor-default bg-gradient-to-r ${getPositionGradient(cert.position, cert.certificate_type)} ${getPositionBorder(cert.position, cert.certificate_type)} hover:shadow-lg`}
+                          >
+                            <div className="flex items-center gap-4">
+                              <div className="relative shrink-0">
+                                <div className={`w-14 h-14 rounded-xl flex items-center justify-center text-2xl ${
+                                  isParticipation
+                                    ? "bg-cyan-500/15 shadow-[0_0_15px_rgba(6,182,212,0.15)]"
+                                    : cert.position === 1
+                                    ? "bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.2)]"
+                                    : cert.position === 2
+                                    ? "bg-slate-400/15 shadow-[0_0_20px_rgba(148,163,184,0.15)]"
+                                    : cert.position === 3
+                                    ? "bg-orange-500/15 shadow-[0_0_20px_rgba(249,115,22,0.15)]"
+                                    : "bg-cyan-500/15"
                                 }`}>
-                                  {getPositionLabel(cert.position)}
-                                </span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-500/20 text-cyan-400/70 font-mono uppercase">
-                                  {cert.certificate_type}
-                                </span>
+                                  {getPositionEmoji(cert.position, cert.certificate_type)}
+                                </div>
+                                {cert.position === 1 && !isParticipation && (
+                                  <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-amber-400 animate-pulse" />
+                                )}
                               </div>
+
+                              <div className="flex-1 min-w-0">
+                                <h3 className="text-sm sm:text-base font-bold text-white truncate group-hover:text-cyan-100 transition-colors">
+                                  {cert.event_name}
+                                </h3>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <span className={`text-xs font-semibold ${
+                                    isParticipation ? "text-cyan-300" :
+                                    cert.position === 1 ? "text-amber-400" :
+                                    cert.position === 2 ? "text-slate-300" :
+                                    cert.position === 3 ? "text-orange-400" : "text-cyan-400"
+                                  }`}>
+                                    {getPositionLabel(cert.position, cert.certificate_type)}
+                                  </span>
+                                  
+                                </div>
+                              </div>
+
+                              <button
+                                onClick={() => handleCertificateDownload(cert.event_id, certTypeParam, cert.event_name)}
+                                disabled={isDownloading}
+                                className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
+                                  isDownloading
+                                    ? "bg-cyan-950/40 border border-cyan-500/20 text-cyan-400/50"
+                                    : "bg-gradient-to-r from-cyan-950/60 to-cyan-900/40 border border-cyan-500/30 text-cyan-300 hover:border-cyan-400/60 hover:text-white hover:shadow-[0_0_15px_rgba(0,240,255,0.2)] active:scale-95"
+                                }`}
+                              >
+                                {isDownloading ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Download className="w-3.5 h-3.5" />
+                                )}
+                                <span className="hidden sm:inline">
+                                  {isDownloading ? "Downloading..." : "Download"}
+                                </span>
+                              </button>
                             </div>
 
-                            <button
-                              onClick={() => handleCertificateDownload(cert.event_id)}
-                              disabled={downloadingCert === String(cert.event_id)}
-                              className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
-                                downloadingCert === String(cert.event_id)
-                                  ? "bg-cyan-950/40 border border-cyan-500/20 text-cyan-400/50"
-                                  : "bg-gradient-to-r from-cyan-950/60 to-cyan-900/40 border border-cyan-500/30 text-cyan-300 hover:border-cyan-400/60 hover:text-white hover:shadow-[0_0_15px_rgba(0,240,255,0.2)] active:scale-95"
-                              }`}
-                            >
-                              {downloadingCert === String(cert.event_id) ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Download className="w-3.5 h-3.5" />
-                              )}
-                              <span className="hidden sm:inline">
-                                {downloadingCert === String(cert.event_id) ? "Opening..." : "Download"}
-                              </span>
-                            </button>
-                          </div>
-
-                          <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-transparent via-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-                        </motion.div>
-                      ))}
+                            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-transparent via-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+                          </motion.div>
+                        );
+                      })}
                     </div>
                   )}
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
-        )} */}
+        )} 
 
         {/* Section 3: Security & Password Change */}
         {
