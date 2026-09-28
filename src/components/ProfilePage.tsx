@@ -25,7 +25,7 @@ import {
   Download,
   Sparkles,
   Zap,
-  Users,
+  HelpCircle,
   CalendarDays,
   ChevronDown,
 } from "lucide-react";
@@ -799,29 +799,25 @@ const ProfilePage: React.FC = () => {
                           transition={{ duration: 0.3, delay: idx * 0.05 }}
                           className="group relative bg-gradient-to-br from-[#0a1628]/80 to-[#061020]/80 rounded-2xl p-4 border border-cyan-500/15 hover:border-cyan-400/40 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.1)] cursor-default"
                         >
-                          {/* Event type badge */}
-                          <div className="flex items-start justify-between mb-2.5">
-                            <span
-                              className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border ${
-                                event.event_type === "Tech"
+                          <div className="flex justify-between w-full">
+                            {/* Event name */}
+                            <h3 className="text-sm font-semibold text-white group-hover:text-cyan-200 transition-colors leading-snug">
+                              {event.event_name}
+                            </h3>
+
+                            {/* Event type badge */}
+                            <div className="flex items-start justify-between mb-2.5">
+                              <span
+                                className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                                  event.event_type === "Tech"
                                   ? "bg-emerald-950/60 border-emerald-500/30 text-emerald-400"
                                   : "bg-purple-950/60 border-purple-500/30 text-purple-400"
-                              }`}
-                            >
-                              {event.event_type || "Event"}
-                            </span>
-                            {event.team_no && (
-                              <span className="text-[10px] font-mono text-cyan-400/50 flex items-center gap-1">
-                                <Users className="w-3 h-3" />
-                                Team {event.team_no}
+                                }`}
+                              >
+                                {event.event_type || "Event"}
                               </span>
-                            )}
+                            </div>
                           </div>
-
-                          {/* Event name */}
-                          <h3 className="text-sm font-semibold text-white group-hover:text-cyan-200 transition-colors leading-snug">
-                            {event.event_name}
-                          </h3>
 
                           {/* Prize info */}
                           {event.prize && (
@@ -831,8 +827,8 @@ const ProfilePage: React.FC = () => {
                           )}
 
                           {/* Participation certificate download button */}
-                          <div className="mt-3 pt-2.5 border-t border-cyan-500/10 flex items-center justify-between">
-                            <span className="text-[10px] text-slate-400 font-mono">Certificate</span>
+                          <div className="mt-3 pt-2.5 border-t border-cyan-500/10 flex items-center justify-center">
+                            {/* <span className="text-[10px] text-slate-400 font-mono">Certificate</span> */}
                             <button
                               onClick={() => handleCertificateDownload(event.event_id, "participation", event.event_name)}
                               disabled={downloadingCert === `${event.event_id}-participation`}
@@ -844,7 +840,7 @@ const ProfilePage: React.FC = () => {
                               ) : (
                                 <Download className="w-3 h-3 text-cyan-400" />
                               )}
-                              <span>{downloadingCert === `${event.event_id}-participation` ? "Opening..." : "Download"}</span>
+                              <span>{downloadingCert === `${event.event_id}-participation` ? "Downloading..." : "Download Certificate"}</span>
                             </button>
                           </div>
 
@@ -994,6 +990,56 @@ const ProfilePage: React.FC = () => {
             </AnimatePresence>
           </div>
         )} 
+
+        {/* Section 3: Contact for Certificate Queries */}
+        {!isAdmin && (
+          <div className="space-y-4 pt-2">
+            <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-cyan-400" />
+                <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                  Contact for Queries
+                </h2>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-400 font-light">
+              For any queries or issues related to certificates, please contact:
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {[
+                { name: "Siva Sanjay", phone: "+91 7871610716" },
+                { name: "Sheevani", phone: "+91 8270005275" },
+              ].map((contact) => (
+                <a
+                  key={contact.name}
+                  href={`tel:${contact.phone}`}
+                  className="group relative flex items-center justify-between p-4 rounded-2xl bg-[#020b18]/60 border border-cyan-500/15 hover:border-cyan-400/40 hover:bg-cyan-950/30 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.1)] overflow-hidden"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-105 group-hover:bg-cyan-500/20 group-hover:border-cyan-400/40 transition-all shrink-0 shadow-[0_0_10px_rgba(0,240,255,0.1)]">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-white group-hover:text-cyan-200 transition-colors">
+                        {contact.name}
+                      </h3>
+                      <p className="text-xs font-mono text-cyan-400/80 mt-0.5 flex items-center gap-1.5">
+                        <span>{contact.phone}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono uppercase tracking-wider bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 group-hover:border-cyan-400/60 group-hover:text-white group-hover:shadow-[0_0_12px_rgba(0,240,255,0.25)] transition-all shrink-0">
+                    <Phone className="w-3 h-3 text-cyan-400" />
+                    <span>Call</span>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Section 3: Security & Password Change */}
         {
