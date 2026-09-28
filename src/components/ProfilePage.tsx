@@ -1010,7 +1010,7 @@ const ProfilePage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {[
                 { name: "Siva Sanjay", phone: "+91 7871610716" },
-                { name: "Sheevani", phone: "+91 8270005275" },
+                { name: "Shevaani", phone: "+91 8270005275" },
               ].map((contact) => (
                 <a
                   key={contact.name}
