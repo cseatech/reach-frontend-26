@@ -142,10 +142,11 @@ export const authAPI = {
   downloadCertificateBlob: async (
     cseaCode: string,
     eventId: number,
-    type: "winner" | "participation" = "winner"
+    type: "winner" | "participation" | "appreciation" = "winner"
   ): Promise<Blob> => {
+    const normalizedType = type === "participation" ? "participation" : "winner";
     const response = await axiosInstance.get(
-      `/certificates/download?cseaCode=${encodeURIComponent(cseaCode)}&eventId=${eventId}&type=${type}`,
+      `/certificates/download?cseaCode=${encodeURIComponent(cseaCode)}&eventId=${eventId}&type=${normalizedType}`,
       {
         responseType: "blob",
       }

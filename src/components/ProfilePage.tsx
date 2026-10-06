@@ -5,20 +5,20 @@ import {
   User,
   Mail,
   Phone,
-  Building2,
-  GraduationCap,
-  Calendar,
+  // Building2, (Commented out - Update Profile disabled)
+  // GraduationCap, (Commented out - Update Profile disabled)
+  // Calendar, (Commented out - Update Profile disabled)
   Hash,
   KeyRound,
   Lock,
   Check,
   X,
   AlertCircle,
-  Edit3,
+  // Edit3, (Commented out - Update Profile disabled)
   LogOut,
   Loader2,
   Shield,
-  Save,
+  // Save, (Commented out - Update Profile disabled)
   QrCode,
   Trophy,
   Award,
@@ -39,14 +39,15 @@ const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const auth = useAuth();
   const isAdmin = auth.user?.role === "admin" || auth.user?.role === "superadmin";
-  const [isEditing, setIsEditing] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  // ── Update Profile States (Commented out) ──
+  // const [isEditing, setIsEditing] = useState(false);
+  // const [isLoading, setIsLoading] = useState(false);
+  // const [profileMessage, setProfileMessage] = useState({
+  //   type: "" as "success" | "error" | "",
+  //   text: "",
+  // });
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
-  const [profileMessage, setProfileMessage] = useState({
-    type: "" as "success" | "error" | "",
-    text: "",
-  });
   const [passwordMessage, setPasswordMessage] = useState({
     type: "" as "success" | "error" | "",
     text: "",
@@ -126,7 +127,7 @@ const ProfilePage: React.FC = () => {
       setEventsLoading(false);
     }
 
-    //Fetch certificates (Commented out)
+    // ── Fetch certificates ──
     setCertsLoading(true);
     try {
       const certsRes = await authAPI.getCertificates(cseaCode);
@@ -142,7 +143,7 @@ const ProfilePage: React.FC = () => {
     fetchProfileData();
   }, [fetchProfileData]);
 
-  // ── Certificate download handler (Supports both Appreciation & Participation) ──
+  // ── Certificate download handler (Supports both Winner / Appreciation & Participation) ──
   const handleCertificateDownload = async (
     eventId: number,
     certType: "appreciation" | "participation" = "appreciation",
@@ -156,15 +157,27 @@ const ProfilePage: React.FC = () => {
     try {
       const typeParam = certType === "participation" ? "participation" : "winner";
       const blob = await authAPI.downloadCertificateBlob(cseaCode, eventId, typeParam);
-      const url = window.URL.createObjectURL(blob);
+
+      // Verify blob is valid PDF
+      if (blob.type === "application/json") {
+        const text = await blob.text();
+        const json = JSON.parse(text);
+        throw new Error(json.message || "Failed to download certificate");
+      }
+
+      const pdfBlob = new Blob([blob], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(pdfBlob);
       const a = document.createElement("a");
       a.href = url;
       const cleanEvent = (eventName || "Event").replace(/[^a-zA-Z0-9_-]/g, "_");
-      a.download = `Certificate_${certType === "participation" ? "Participation" : "Appreciation"}_${cseaCode}_${cleanEvent}.pdf`;
+      const certLabel = certType === "participation" ? "Participation" : "Winner";
+      a.download = `Certificate_${certLabel}_${cseaCode}_${cleanEvent}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 1000);
     } catch (err: any) {
       console.error("Certificate download error:", err);
       alert(err.message || "Failed to download certificate. Please try again.");
@@ -204,49 +217,50 @@ const ProfilePage: React.FC = () => {
   };
 
 
-  const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === "year" ? parseInt(value) : value,
-    }));
-  };
+  // ── Update Profile Handlers (Commented out) ──
+  // const handleChange = (
+  //   e: React.ChangeEvent<
+  //     HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+  //   >
+  // ) => {
+  //   const { name, value } = e.target;
+  //   setFormData((prev) => ({
+  //     ...prev,
+  //     [name]: name === "year" ? parseInt(value) : value,
+  //   }));
+  // };
 
-  const handleSave = async () => {
-    setIsLoading(true);
-    setProfileMessage({ type: "", text: "" });
-    try {
-      await auth.updateProfile(formData);
-      setIsEditing(false);
-      setProfileMessage({ type: "success", text: "Profile updated successfully!" });
-    } catch (error) {
-      setProfileMessage({
-        type: "error",
-        text: error instanceof Error ? error.message : "Failed to update profile",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  // const handleSave = async () => {
+  //   setIsLoading(true);
+  //   setProfileMessage({ type: "", text: "" });
+  //   try {
+  //     await auth.updateProfile(formData);
+  //     setIsEditing(false);
+  //     setProfileMessage({ type: "success", text: "Profile updated successfully!" });
+  //   } catch (error) {
+  //     setProfileMessage({
+  //       type: "error",
+  //       text: error instanceof Error ? error.message : "Failed to update profile",
+  //     });
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
 
-  const handleCancel = () => {
-    if (auth.user) {
-      setFormData({
-        full_name: auth.user.full_name || "",
-        phone: auth.user.phone || "",
-        college: auth.user.college || "",
-        department: auth.user.department || "",
-        year: auth.user.year || 1,
-        gender: auth.user.gender || "Male",
-      });
-    }
-    setProfileMessage({ type: "", text: "" });
-    setIsEditing(false);
-  };
+  // const handleCancel = () => {
+  //   if (auth.user) {
+  //     setFormData({
+  //       full_name: auth.user.full_name || "",
+  //       phone: auth.user.phone || "",
+  //       college: auth.user.college || "",
+  //       department: auth.user.department || "",
+  //       year: auth.user.year || 1,
+  //       gender: auth.user.gender || "Male",
+  //     });
+  //   }
+  //   setProfileMessage({ type: "", text: "" });
+  //   setIsEditing(false);
+  // };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -368,8 +382,8 @@ const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Profile Save Feedback */}
-        {profileMessage.text && (
+        {/* Profile Save Feedback (Commented out) */}
+        {/* {profileMessage.text && (
           <div
             className={`border text-xs px-4 py-3 rounded-xl flex items-center gap-2 shadow-lg ${
               profileMessage.type === "success"
@@ -384,7 +398,7 @@ const ProfilePage: React.FC = () => {
             )}
             <span>{profileMessage.text}</span>
           </div>
-        )}
+        )} */}
 
         {/* Section 1: Account Information (Read-only) */}
         <div className="space-y-4">
@@ -429,7 +443,7 @@ const ProfilePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Section 2: Personal Information */}
+        {/* Section 2: Personal Information (Read-only; Update Profile commented out) */}
         {!isAdmin && (
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
@@ -439,7 +453,8 @@ const ProfilePage: React.FC = () => {
                   Personal Information
                 </h2>
               </div>
-              {!isEditing && (
+              {/* Edit Profile Button (Commented out) */}
+              {/* {!isEditing && (
                 <button
                   className="btn-pill-outline px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_12px_rgba(0,240,255,0.15)]"
                   onClick={() => setIsEditing(true)}
@@ -447,10 +462,11 @@ const ProfilePage: React.FC = () => {
                   <Edit3 className="w-3 h-3 text-cyan-400" />
                   <span>Edit</span>
                 </button>
-              )}
+              )} */}
             </div>
 
-            {isEditing ? (
+            {/* Update Profile Form (Commented out) */}
+            {/* {isEditing ? (
               <div className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
@@ -595,7 +611,7 @@ const ProfilePage: React.FC = () => {
                   </button>
                 </div>
               </div>
-            ) : (
+            ) : ( */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
                   <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
@@ -659,7 +675,7 @@ const ProfilePage: React.FC = () => {
                   </p>
                 </div>
               </div>
-            )}
+            {/* )} */}
           </div>
         )}
 
@@ -826,9 +842,27 @@ const ProfilePage: React.FC = () => {
                             </p>
                           )}
 
-                          {/* Participation certificate download button */}
-                          <div className="mt-3 pt-2.5 border-t border-cyan-500/10 flex items-center justify-center">
-                            {/* <span className="text-[10px] text-slate-400 font-mono">Certificate</span> */}
+                          {/* Certificate download actions (Participation & Winner if awarded) */}
+                          <div className="mt-3 pt-2.5 border-t border-cyan-500/10 flex flex-wrap items-center justify-center gap-2">
+                            {certificates.some(
+                              (c: any) => c.event_id === event.event_id && c.certificate_type === "Appreciation"
+                            ) && (
+                              <button
+                                onClick={() => handleCertificateDownload(event.event_id, "appreciation", event.event_name)}
+                                disabled={downloadingCert === `${event.event_id}-appreciation`}
+                                className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all duration-300 bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:border-amber-400/70 hover:text-white hover:shadow-[0_0_10px_rgba(245,158,11,0.25)] active:scale-95 cursor-pointer disabled:opacity-50"
+                                title="Download Winner / Appreciation Certificate"
+                              >
+                                {downloadingCert === `${event.event_id}-appreciation` ? (
+                                  <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
+                                ) : (
+                                  <Trophy className="w-3 h-3 text-amber-400" />
+                                )}
+                                <span>{downloadingCert === `${event.event_id}-appreciation` ? "Downloading..." : "Winner Certificate"}</span>
+                              </button>
+                            )}
+
+                            {/* Participation certificate download button */}
                             <button
                               onClick={() => handleCertificateDownload(event.event_id, "participation", event.event_name)}
                               disabled={downloadingCert === `${event.event_id}-participation`}
@@ -840,7 +874,7 @@ const ProfilePage: React.FC = () => {
                               ) : (
                                 <Download className="w-3 h-3 text-cyan-400" />
                               )}
-                              <span>{downloadingCert === `${event.event_id}-participation` ? "Downloading..." : "Download Certificate"}</span>
+                              <span>{downloadingCert === `${event.event_id}-participation` ? "Downloading..." : "Participation Certificate"}</span>
                             </button>
                           </div>
 
@@ -857,7 +891,7 @@ const ProfilePage: React.FC = () => {
         )}
 
         {/* ═══════════════════════════════════════════════════════════ */}
-        {/* Section: Won Events & Certificates — Trophy cards (Commented out) */}
+        {/* Section: Won Events & Certificates — Trophy cards          */}
         {/* ═══════════════════════════════════════════════════════════ */}
         {!isAdmin && (
           <div className="space-y-4">
