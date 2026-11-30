@@ -1,27 +1,27 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { OceanCanvas } from './components/OceanCanvas';
-import { OpeningAnimation } from './components/OpeningAnimation';
-import { Navbar, type AppView } from './components/Navbar';
-import { HeroSection } from './components/HeroSection';
-import { AboutSection } from './components/AboutSection';
-import { EventHighlightsSection } from './components/EventHighlightsSection';
-import { EventsPage } from './components/EventsPage';
-import { EventDetailPage } from './components/events/EventDetailPage';
+import { OceanCanvas } from './userSide/components/OceanCanvas';
+import { OpeningAnimation } from './userSide/components/OpeningAnimation';
+import { Navbar, type AppView } from './userSide/components/Navbar';
+import { HeroSection } from './userSide/components/HeroSection';
+import { AboutSection } from './userSide/components/AboutSection';
+import { EventHighlightsSection } from './userSide/components/EventHighlightsSection';
+import { EventsPage } from './userSide/pages/EventsPage';
+import { EventDetailPage } from './userSide/pages/EventDetailPage';
 //import { WorkshopsPage } from './components/WorkshopsPage';
 //import { WorkshopDetailPage } from './components/WorkshopDetailPage';
-import { SponsorsFaqSection } from './components/SponsorsFaqSection';
-import { Footer } from './components/Footer';
+import { SponsorsFaqSection } from './userSide/components/SponsorsFaqSection';
+import { Footer } from './userSide/components/Footer';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import LoginPage from './components/LoginPage';
-import RegisterPage from './components/RegisterPage';
-import ForgotPasswordPage from './components/ForgotPasswordPage';
-import ProfilePage from './components/ProfilePage';
-import ProtectedRoute from './components/ProtectedRoute';
-import PublicRoute from './components/PublicRoute';
-import AdminLoginPage from './components/AdminLoginPage';
-import CertAdminPage from './components/admin/CertAdminPage';
+import LoginPage from './userSide/pages/LoginPage';
+import RegisterPage from './userSide/pages/RegisterPage';
+import ForgotPasswordPage from './userSide/pages/ForgotPasswordPage';
+import ProfilePage from './userSide/pages/ProfilePage';
+import ProtectedRoute from './userSide/components/ProtectedRoute';
+import PublicRoute from './userSide/components/PublicRoute';
+import AdminLoginPage from './adminSide/pages/AdminLoginPage';
+import CertAdminPage from './adminSide/pages/CertAdminPage';
 
 // Ensure browser does not interfere with custom smooth scrolls
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
