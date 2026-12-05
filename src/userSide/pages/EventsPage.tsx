@@ -3,9 +3,6 @@ import { ArrowLeft } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
 import { PublicEventView } from '../components/events/PublicEventView';
-import { AdminEventView } from '../../adminSide/components/eventAdmin/AdminEventView';
-import { SuperAdminEventView } from '../../adminSide/components/eventAdmin/SuperAdminEventView';
-import type { UserRole } from '../../context/AuthContext';
 
 interface EventsPageProps {
   onBackToHome: () => void;
@@ -14,44 +11,15 @@ interface EventsPageProps {
 export const EventsPage: React.FC<EventsPageProps> = ({
   onBackToHome,
 }) => {
-  const { role, tokenRole, user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
 
   const isLoggedIn = Boolean(isAuthenticated && user);
-
-  // Derive effective role from AuthContext state and user details
-  const effectiveRole: UserRole =
-    role !== 'public'
-      ? role
-      : tokenRole !== 'public'
-        ? tokenRole
-        : user?.role === 'superadmin' || (user?.role === 'admin' && user?.privileged)
-          ? 'superadmin'
-          : user?.role === 'admin'
-            ? 'admin'
-            : 'public';
-
-  // Role access checks based on authenticated role
-  const canAccessAdmin =
-    role === 'admin' ||
-    role === 'superadmin' ||
-    tokenRole === 'admin' ||
-    tokenRole === 'superadmin' ||
-    user?.role === 'admin' ||
-    user?.role === 'superadmin';
-
-  const canAccessSuperAdmin =
-    role === 'superadmin' ||
-    tokenRole === 'superadmin' ||
-    user?.role === 'superadmin' ||
-    (user?.role === 'admin' && Boolean(user?.privileged));
-
-  const isStaffRole = isLoggedIn && (effectiveRole === 'admin' || effectiveRole === 'superadmin');
 
   return (
     <div className="flex-1 pt-28 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-inter flex flex-col space-y-8">
 
       {/* Top Header Navigation Bar */}
-      <div className={`flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${isStaffRole ? 'border-b border-cyan-500/20 pb-6' : 'border-b border-cyan-500/20 pb-6 lg:hidden'}`}>
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-cyan-500/20 pb-6 lg:hidden">
 
         {/* Back Button */}
         <button
@@ -63,17 +31,11 @@ export const EventsPage: React.FC<EventsPageProps> = ({
         </button>
       </div>
 
-      {/* Render Single View Matching User Role */}
+      {/* Render Public Events View */}
       <div className="flex-1">
-        {effectiveRole === 'superadmin' && canAccessSuperAdmin ? (
-          <SuperAdminEventView />
-        ) : effectiveRole === 'admin' && canAccessAdmin ? (
-          <AdminEventView />
-        ) : (
-          <PublicEventView
-            isLoggedIn={isLoggedIn}
-          />
-        )}
+        <PublicEventView
+          isLoggedIn={isLoggedIn}
+        />
       </div>
     </div>
   );

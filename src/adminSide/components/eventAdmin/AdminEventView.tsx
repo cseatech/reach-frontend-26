@@ -18,10 +18,15 @@ import {
     Download,
     Star,
     ArrowUpDown,
+    Award,
+    Plus,
 } from 'lucide-react';
 import {
     fetchAdminAssignedEvents,
     fetchEventParticipants,
+    fetchR2Participants,
+    addR2Team,
+    removeR2Team,
     removeEventParticipant,
     removeEventTeam,
     addEventParticipants,
@@ -41,9 +46,26 @@ import { QrScannerModal } from './QrScannerModal';
 // ── Mobile detection (once) ──────────────────────────────────────
 const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
+// ── Shared Grouping Helper ───────────────────────────────────────
+function groupParticipantsByTeam(list: ParticipantUser[]): { [teamNo: number]: ParticipantUser[] } {
+    const map: { [teamNo: number]: ParticipantUser[] } = {};
+    list.forEach((p) => {
+        const tNo = p.team_no || 0;
+        if (!map[tNo]) map[tNo] = [];
+        map[tNo].push(p);
+    });
+    return map;
+}
+
 // ── Main Component ───────────────────────────────────────────────
 export const AdminEventView: React.FC = () => {
-    const { user } = useAuth();
+    const { user, role, tokenRole } = useAuth();
+    const isSuperAdmin =
+        role === 'superadmin' ||
+        tokenRole === 'superadmin' ||
+        user?.role === 'superadmin' ||
+        (user?.role === 'admin' && Boolean(user?.privileged));
+
     const [assignedEvents, setAssignedEvents] = useState<EventItem[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
@@ -51,14 +73,22 @@ export const AdminEventView: React.FC = () => {
     const [participants, setParticipants] = useState<ParticipantUser[]>([]);
     const [rosterLoading, setRosterLoading] = useState<boolean>(false);
 
+    // Round 2 (R2) States
+    const [r2Participants, setR2Participants] = useState<ParticipantUser[]>([]);
+    const [r2Loading, setR2Loading] = useState<boolean>(false);
+    const [r2Error, setR2Error] = useState<string | null>(null);
+    const [r2Expanded, setR2Expanded] = useState<boolean>(true);
+    const [r2SearchQuery, setR2SearchQuery] = useState<string>('');
+    const [r2TeamNoInput, setR2TeamNoInput] = useState<string>('');
+    const [r2ActionTeamNo, setR2ActionTeamNo] = useState<number | string | null>(null);
+
     // 4 Distinct Search Query States for Roster Filtering
     const [searchCseaQuery, setSearchCseaQuery] = useState<string>('');
     const [searchRollQuery, setSearchRollQuery] = useState<string>('');
     const [searchNameQuery, setSearchNameQuery] = useState<string>('');
     const [searchTeamQuery, setSearchTeamQuery] = useState<string>('');
 
-    // Active Admin Sub-Tab: 'roster' | 'teamup'
-    const [adminTab, setAdminTab] = useState<'roster' | 'teamup'>('roster');
+    // Active Admin Sub-Tab removed: Team Up and Roster are both rendered sequentially
 
     // Single Participant removal inputs / states
     const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -111,20 +141,44 @@ export const AdminEventView: React.FC = () => {
         }
     };
 
+    const refreshR2Participants = async (eventId: number | string) => {
+        setR2Loading(true);
+        setR2Error(null);
+        try {
+            const r2Data = await fetchR2Participants(eventId);
+            setR2Participants(r2Data.participants || []);
+        } catch (err: any) {
+            setR2Participants([]);
+            setR2Error(err?.message || 'Failed to load Round 2 participants.');
+        } finally {
+            setR2Loading(false);
+        }
+    };
+
     const handleSelectEvent = async (event: EventItem) => {
         setSelectedEvent(event);
         setRosterLoading(true);
+        setR2Loading(true);
+        setR2Error(null);
+        setR2SearchQuery('');
+        setR2TeamNoInput('');
+        setR2ActionTeamNo(null);
         setActionMessage(null);
         setSelectedChecklistCodes([]);
         setSelectedShortlistTeams([]);
         setSortedByMarks(false);
         setTeamOrder([]);
         try {
-            const [participantsData, marksData] = await Promise.all([
+            const [participantsData, marksData, r2Result] = await Promise.all([
                 fetchEventParticipants(event.event_id),
                 fetchEventMarks(event.event_id).catch(() => ({ marks: [] })),
+                fetchR2Participants(event.event_id)
+                    .then((data) => ({ data, error: null as string | null }))
+                    .catch((err: any) => ({ data: { participants: [] as ParticipantUser[] }, error: err?.message || null })),
             ]);
             setParticipants(participantsData.participants || []);
+            setR2Participants(r2Result.data?.participants || []);
+            setR2Error(r2Result.error);
             // Build teamMarks map
             const marksMap: Record<number, number | null> = {};
             (marksData.marks || []).forEach((m: TeamMark) => {
@@ -134,10 +188,11 @@ export const AdminEventView: React.FC = () => {
         } catch (err) {
         } finally {
             setRosterLoading(false);
+            setR2Loading(false);
         }
     };
 
-    // ── Export CSV Handler ─────────────────────────────────────────
+    // ── Export CSV Handlers ────────────────────────────────────────
     const handleExportCsv = () => {
         if (!selectedEvent) return;
         if (participants.length === 0) {
@@ -156,6 +211,94 @@ export const AdminEventView: React.FC = () => {
                 type: 'error',
                 text: err?.message || 'Failed to export CSV. Please try again.',
             });
+        }
+    };
+
+    const handleExportR2Csv = () => {
+        if (!selectedEvent) return;
+        if (r2Participants.length === 0) {
+            setActionMessage({ type: 'error', text: 'No Round 2 participants to export.' });
+            return;
+        }
+
+        try {
+            exportParticipantsToCsv(selectedEvent.event_name, r2Participants, 'round2');
+            setActionMessage({
+                type: 'success',
+                text: `Exported ${r2Participants.length} Round 2 participant(s) for "${selectedEvent.event_name}" to CSV successfully.`,
+            });
+        } catch (err: any) {
+            setActionMessage({
+                type: 'error',
+                text: err?.message || 'Failed to export Round 2 CSV.',
+            });
+        }
+    };
+
+    // ── Round 2 (R2) Add / Remove Handlers (Superadmin only) ───────
+    const handleAddR2Team = async (teamNoInput: number | string) => {
+        if (!selectedEvent || !isSuperAdmin || r2ActionTeamNo !== null) return;
+        const trimmed = String(teamNoInput).trim();
+        const parsedTeamNo = Number(trimmed);
+        if (!trimmed || !Number.isInteger(parsedTeamNo) || parsedTeamNo <= 0) {
+            setActionMessage({ type: 'error', text: 'Please enter a valid positive team number.' });
+            return;
+        }
+
+        setR2ActionTeamNo(parsedTeamNo);
+        setActionMessage(null);
+        try {
+            const res = await addR2Team(selectedEvent.event_id, parsedTeamNo);
+            if (res.success) {
+                await refreshR2Participants(selectedEvent.event_id);
+                setR2TeamNoInput('');
+                setActionMessage({
+                    type: 'success',
+                    text: res.message || `Team #${parsedTeamNo} added to Round 2.`,
+                });
+            } else {
+                setActionMessage({
+                    type: 'error',
+                    text: res.message || 'Failed to add team to Round 2.',
+                });
+            }
+        } catch (err: any) {
+            setActionMessage({
+                type: 'error',
+                text: err?.message || 'Error adding team to Round 2.',
+            });
+        } finally {
+            setR2ActionTeamNo(null);
+        }
+    };
+
+    const handleRemoveR2Team = async (teamNo: number | string) => {
+        if (!selectedEvent || !isSuperAdmin || r2ActionTeamNo !== null) return;
+        if (!window.confirm(`Are you sure you want to remove Team #${teamNo} from Round 2?`)) return;
+
+        setR2ActionTeamNo(teamNo);
+        setActionMessage(null);
+        try {
+            const res = await removeR2Team(selectedEvent.event_id, teamNo);
+            if (res.success) {
+                await refreshR2Participants(selectedEvent.event_id);
+                setActionMessage({
+                    type: 'success',
+                    text: res.message || `Team #${teamNo} removed from Round 2.`,
+                });
+            } else {
+                setActionMessage({
+                    type: 'error',
+                    text: res.message || 'Failed to remove team from Round 2.',
+                });
+            }
+        } catch (err: any) {
+            setActionMessage({
+                type: 'error',
+                text: err?.message || 'Error removing team from Round 2.',
+            });
+        } finally {
+            setR2ActionTeamNo(null);
         }
     };
 
@@ -268,7 +411,6 @@ export const AdminEventView: React.FC = () => {
                 });
                 setSelectedChecklistCodes([]);
                 handleSelectEvent(selectedEvent);
-                setAdminTab('roster');
             } else {
                 setActionMessage({ type: 'error', text: res.message || 'Failed to team up.' });
             }
@@ -335,13 +477,25 @@ export const AdminEventView: React.FC = () => {
     };
 
     const filteredParticipants = getFilteredParticipants();
+    const teamsMap = groupParticipantsByTeam(filteredParticipants);
 
-    const teamsMap: { [teamNo: number]: ParticipantUser[] } = {};
-    filteredParticipants.forEach((p) => {
-        const tNo = p.team_no || 0;
-        if (!teamsMap[tNo]) teamsMap[tNo] = [];
-        teamsMap[tNo].push(p);
-    });
+    // R2 Filtering & Grouping
+    const r2TeamsMap = groupParticipantsByTeam(r2Participants);
+    const r2TeamNos = new Set(Object.keys(r2TeamsMap).map(Number));
+    const trimmedR2Query = r2SearchQuery.trim().toLowerCase();
+    const normalizedR2TeamQuery = trimmedR2Query.replace(/^(team\s*#?\s*|#\s*)/i, '').trim();
+    const filteredR2Participants = !trimmedR2Query
+        ? r2Participants
+        : r2Participants.filter((p) => {
+              const tNoStr = p.team_no !== undefined && p.team_no !== null ? String(p.team_no) : '';
+              return (
+                  p.csea_code.toLowerCase().includes(trimmedR2Query) ||
+                  p.register_number.toLowerCase().includes(trimmedR2Query) ||
+                  p.full_name.toLowerCase().includes(trimmedR2Query) ||
+                  (normalizedR2TeamQuery !== '' && tNoStr.toLowerCase().includes(normalizedR2TeamQuery))
+              );
+          });
+    const filteredR2TeamsMap = groupParticipantsByTeam(filteredR2Participants);
 
     const clearRosterSearches = () => {
         setSearchCseaQuery('');
@@ -397,12 +551,7 @@ export const AdminEventView: React.FC = () => {
     };
 
     // ── Team Shortlisting Logic ──────────────────────────────────
-    const allTeamsMap: { [teamNo: number]: ParticipantUser[] } = {};
-    participants.forEach((p) => {
-        const tNo = p.team_no || 0;
-        if (!allTeamsMap[tNo]) allTeamsMap[tNo] = [];
-        allTeamsMap[tNo].push(p);
-    });
+    const allTeamsMap = groupParticipantsByTeam(participants);
 
     const shortlistedParticipantsCount = participants.filter((p) =>
         selectedShortlistTeams.includes(p.team_no || 0)
@@ -614,42 +763,24 @@ export const AdminEventView: React.FC = () => {
                                 <div>
                                     <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block">EVENT CONTROL BOARD</span>
                                     <h3 className="font-outfit text-xl sm:text-3xl font-extrabold text-white uppercase">{selectedEvent.event_name}</h3>
-                                    <span className=" inline font-outfit text-sm sm:text-l font-extrabold text-white">TEAMS ({Object.keys(teamsMap).length})</span>
+                                    <div className="flex flex-wrap items-center gap-3 mt-1">
+                                        <span className="font-outfit text-sm sm:text-base font-extrabold text-white">TEAMS ({Object.keys(teamsMap).length})</span>
+                                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-950/70 border border-amber-500/40 text-amber-300">
+                                            R2 TEAMS ({Object.keys(r2TeamsMap).length})
+                                        </span>
+                                    </div>
 
                                 </div>
-                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+                                <div className="flex items-center gap-2.5 w-full sm:w-auto">
                                     <button
                                         onClick={handleExportCsv}
                                         disabled={rosterLoading || participants.length === 0}
-                                        className="px-4 py-2.5 rounded-2xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/30 hover:border-cyan-400 text-cyan-300 hover:text-white shadow-[0_0_15px_rgba(0,240,255,0.15)] hover:shadow-[0_0_20px_rgba(0,240,255,0.35)] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                                        className="w-full sm:w-auto px-4 py-2.5 rounded-2xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/30 hover:border-cyan-400 text-cyan-300 hover:text-white shadow-[0_0_15px_rgba(0,240,255,0.15)] hover:shadow-[0_0_20px_rgba(0,240,255,0.35)] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                                         title={participants.length === 0 ? 'No participants to export' : `Export all ${participants.length} registered participants to CSV`}
                                     >
                                         <Download className="w-3.5 h-3.5 text-cyan-400" />
                                         <span>EXPORT CSV ({participants.length})</span>
                                     </button>
-
-                                    <div className="flex items-center gap-2 p-1 bg-cyan-950 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
-                                        <button
-                                            onClick={() => setAdminTab('roster')}
-                                            className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${adminTab === 'roster'
-                                                ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
-                                                : 'text-slate-300 hover:text-white'}`}
-                                        >
-                                            <Users className="w-3.5 h-3.5" />
-                                            <span className="hidden sm:inline">PARTICIPANTS ({participants.length})</span>
-                                            <span className="sm:hidden">ROSTER ({participants.length})</span>
-                                        </button>
-                                        <button
-                                            onClick={() => setAdminTab('teamup')}
-                                            className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${adminTab === 'teamup'
-                                                ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
-                                                : 'text-slate-300 hover:text-white'}`}
-                                        >
-                                            <UserPlus className="w-3.5 h-3.5" />
-                                            <span className="hidden sm:inline">CHECKLIST &amp; TEAM UP</span>
-                                            <span className="sm:hidden">TEAM UP</span>
-                                        </button>
-                                    </div>
                                 </div>
                             </div>
 
@@ -674,352 +805,540 @@ export const AdminEventView: React.FC = () => {
                             </div>
                             )}
 
-                            {/* TAB 1: ROSTER */}
-                            {adminTab === 'roster' && (
-                                <div className="space-y-6">
-
-                                    {/* Shortlist & Multi-Team Export Section */}
-                                    <div className="bg-gradient-to-r from-cyan-950/70 via-[#031b33] to-cyan-950/70 p-4 sm:p-5 rounded-2xl border border-cyan-500/40 space-y-4">
-                                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                                            <div className="flex items-center gap-2.5">
-                                                <div>
-                                                    <div className="flex items-center gap-2">
-                                                        <h4 className="font-outfit text-sm font-bold text-white uppercase tracking-wider">
-                                                            SHORTLIST
-                                                        </h4>
-                                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-950 border border-cyan-400/40 text-cyan-300">
-                                                            {selectedShortlistTeams.length} / {Object.keys(allTeamsMap).length} TEAMS
-                                                        </span>
-                                                    </div>
-                                                    <p className="text-slate-400 text-xs mt-2">
-                                                        {selectedShortlistTeams.length === 0
-                                                            ? 'Select multiple teams below to shortlist.'
-                                                            : `${selectedShortlistTeams.length} team(s) selected (${shortlistedParticipantsCount} participant(s)) ready to export.`}
-                                                    </p>
-                                                </div>
+                            {/* SECTION 1: TEAM UP */}
+                            <div className="space-y-6">
+                                <div className="p-4 rounded-2xl bg-cyan-950/60 border border-cyan-500/30 space-y-3">
+                                    <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
+                                        <Search className="w-4 h-4 text-cyan-400" />
+                                        <span className="hidden sm:inline">SEARCH NON-PARTICIPATED STUDENT BY CSEA CODE</span>
+                                        <span className="sm:hidden">SEARCH BY CSEA CODE</span>
+                                    </h4>
+                                    <form onSubmit={handleSearchStudent} className="flex flex-col sm:flex-row gap-3">
+                                        <div className="flex items-center gap-2 flex-1">
+                                            <div className="relative flex-1">
+                                                <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" />
+                                                <input
+                                                    type="text"
+                                                    value={candidateCseaInput}
+                                                    onChange={(e) => setCandidateCseaInput(e.target.value)}
+                                                    placeholder="e.g. AB0000"
+                                                    className="w-full pl-10 pr-3.5 py-2.5 bg-[#020d20] border border-cyan-500/40 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-400 placeholder:text-slate-500"
+                                                />
                                             </div>
-
-                                            {/* Action Buttons */}
-                                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                                            {isMobile && (
                                                 <button
                                                     type="button"
-                                                    onClick={handleSortByMarks}
-                                                    className="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:bg-amber-900/60 hover:border-amber-400 hover:text-white shadow-[0_0_12px_rgba(245,158,11,0.15)] hover:shadow-[0_0_20px_rgba(245,158,11,0.35)]"
-                                                    title="Sort teams by marks (descending)"
+                                                    onClick={() => setScannerTarget('teamup')}
+                                                    title="Scan QR Code"
+                                                    className="flex-shrink-0 p-2.5 rounded-xl bg-cyan-900/60 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-800 hover:text-white transition-all cursor-pointer"
                                                 >
-                                                    <ArrowUpDown className="w-3.5 h-3.5" />
-                                                    <span>SORT BY MARKS</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleDownloadShortlistCsv}
-                                                    disabled={selectedShortlistTeams.length === 0}
-                                                    className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                                                        selectedShortlistTeams.length > 0
-                                                            ? "btn-pill-glow disabled:opacity-50"
-                                                            : 'bg-cyan-950/40 border border-cyan-500/20 text-slate-500 opacity-60 cursor-not-allowed'
-                                                    }`}
-                                                    title={
-                                                        selectedShortlistTeams.length === 0
-                                                            ? 'Select at least one team to download CSV'
-                                                            : `Download CSV for ${selectedShortlistTeams.length} shortlisted team(s)`
-                                                    }
-                                                >
-                                                    <Download className="w-3.5 h-3.5" />
-                                                    <span>DOWNLOAD SHORTLISTED {selectedShortlistTeams.length > 0 ? `(${selectedShortlistTeams.length})` : ''}</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Search section with QR scan on CSEA field */}
-                                    <div className="bg-cyan-950/40 p-4 rounded-2xl border border-cyan-500/30 space-y-3 overflow-hidden">
-                                        <div className="flex items-center justify-between flex-wrap gap-2">
-                                            <span className="text-xs font-outfit font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
-                                                <Filter className="w-4 h-4 text-cyan-400 shrink-0" />
-                                                <span className="hidden sm:inline">SEARCH PARTICIPANTS (CSEA CODE ➤ ROLL NO ➤ NAME ➤ TEAM NO)</span>
-                                                <span className="sm:hidden">SEARCH PARTICIPANTS</span>
-                                            </span>
-                                            {(searchCseaQuery || searchRollQuery || searchNameQuery || searchTeamQuery) && (
-                                                <button
-                                                    onClick={clearRosterSearches}
-                                                    className="text-[11px] font-mono text-cyan-400 hover:text-white underline cursor-pointer"
-                                                >
-                                                    CLEAR FILTERS
+                                                    <QrCode className="w-4 h-4" />
                                                 </button>
                                             )}
                                         </div>
+                                        <button
+                                            type="submit"
+                                            disabled={candidateLoading || !candidateCseaInput.trim()}
+                                            className="btn-pill-glow px-6 py-2.5 rounded-xl text-xs font-outfit font-bold uppercase cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                                        >
+                                            {candidateLoading ? 'SEARCHING...' : 'SEARCH & ADD TO CHECKLIST'}
+                                        </button>
+                                    </form>
+                                </div>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                            {/* CSEA Code + optional QR button */}
-                                            <div className="flex items-center gap-2 min-w-0">
-                                                <div className="relative flex-1 min-w-0">
-                                                    <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
-                                                    <input
-                                                        type="text"
-                                                        value={searchCseaQuery}
-                                                        onChange={(e) => setSearchCseaQuery(e.target.value)}
-                                                        placeholder="Search CSEA Code (e.g. AB0000)..."
-                                                        className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
-                                                    />
-                                                </div>
-                                                {isMobile && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setScannerTarget('roster')}
-                                                        title="Scan QR Code"
-                                                        className="flex-shrink-0 p-2 rounded-xl bg-cyan-900/60 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-800 hover:text-white transition-all cursor-pointer"
-                                                    >
-                                                        <QrCode className="w-4 h-4" />
-                                                    </button>
-                                                )}
-                                            </div>
-
-                                            {/* Roll No */}
-                                            <div className="relative min-w-0">
-                                                <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
-                                                <input
-                                                    type="text"
-                                                    value={searchRollQuery}
-                                                    onChange={(e) => setSearchRollQuery(e.target.value)}
-                                                    placeholder="Search Roll No / Reg No..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
-                                                />
-                                            </div>
-
-                                            {/* Name */}
-                                            <div className="relative min-w-0">
-                                                <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
-                                                <input
-                                                    type="text"
-                                                    value={searchNameQuery}
-                                                    onChange={(e) => setSearchNameQuery(e.target.value)}
-                                                    placeholder="Search Student Name..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
-                                                />
-                                            </div>
-
-                                            {/* Team Number */}
-                                            <div className="relative min-w-0">
-                                                <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
-                                                <input
-                                                    type="text"
-                                                    value={searchTeamQuery}
-                                                    onChange={(e) => setSearchTeamQuery(e.target.value)}
-                                                    placeholder="Search Team Number (e.g. 1, 101)..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
-                                                />
-                                            </div>
-                                        </div>
+                                {/* Checklist */}
+                                <div>
+                                    <div className="flex items-center justify-between mb-3">
+                                        <h4 className="font-outfit text-xs font-bold text-slate-300 uppercase tracking-wider">
+                                            CHECKLIST ({searchedCandidates.length})
+                                        </h4>
+                                        <span className="text-xs font-mono text-cyan-400">
+                                            Selected: {selectedChecklistCodes.length} / Max allowed: {selectedEvent.max_team_size || 1}
+                                        </span>
                                     </div>
 
-                                    {/* Roster cards */}
-                                    {rosterLoading ? (
-                                        <div className="py-12 text-center text-cyan-400 font-mono text-xs">Loading Roster...</div>
-                                    ) : filteredParticipants.length === 0 ? (
-                                        <div className="py-12 text-center text-slate-400 font-mono text-xs bg-cyan-950/40 rounded-2xl">
-                                            No participants found matching your filters.
+                                    {searchedCandidates.length === 0 ? (
+                                        <div className="p-8 text-center text-slate-400 font-mono text-xs aquatic-card rounded-2xl">
+                                            Enter a student&apos;s CSEA Code above to find and add them to your team formation checklist.
                                         </div>
                                     ) : (
-                                        <div className="space-y-4">
-                                            {(sortedByMarks ? teamOrder : Object.keys(teamsMap).map(Number))
-                                                .filter((tNo) => teamsMap[tNo] && teamsMap[tNo].length > 0)
-                                                .map((tNoNum) => {
-                                                const tNo = String(tNoNum);
-                                                const teamMembers = teamsMap[tNoNum];
-                                                if (!teamMembers || teamMembers.length === 0) return null;
-                                                const currentMark = teamMarks[tNoNum];
+                                        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                                            {searchedCandidates.map((c) => {
+                                                const isChecked = selectedChecklistCodes.includes(c.csea_code);
                                                 return (
-                                                    <div key={tNo} className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/25 space-y-3">
-                                                        <div className="border-b border-cyan-500/20 pb-2">
-                                                            {/* Mobile: 2-row. Desktop: single flex row */}
-                                                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-0">
-                                                                {/* Row 1: Shortlist checkbox + Team No + badge (mobile right-end only) */}
-                                                                <div className="flex items-center gap-2.5">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => toggleSelectTeam(tNoNum)}
-                                                                        className={`px-1 py-1 rounded-lg text-[11px] font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
-                                                                            selectedShortlistTeams.includes(tNoNum)
-                                                                                ? 'bg-cyan-500 text-black border-cyan-400 shadow-[0_0_12px_rgba(0,240,255,0.4)]'
-                                                                                : 'bg-cyan-950/80 text-cyan-300 border-cyan-500/30 hover:border-cyan-400 hover:text-white'
-                                                                        }`}
-                                                                        title={selectedShortlistTeams.includes(tNoNum) ? 'Remove from shortlist' : 'Add to shortlist'}
-                                                                    >
-                                                                        {selectedShortlistTeams.includes(tNoNum) ? (
-                                                                            <CheckSquare className="w-3.5 h-3.5 text-black" />
-                                                                        ) : (
-                                                                            <Square className="w-3.5 h-3.5 text-cyan-400" />
-                                                                        )}
-                                                                    </button>
-                                                                    <span className="font-mono text-xs font-bold text-cyan-300">
-                                                                        TEAM #{tNo}
-                                                                    </span>
-                                                                    {/* Badge: mobile only, pushed to the far right of row 1 */}
-                                                                    {currentMark !== undefined && currentMark !== null && (
-                                                                        <span className="ml-auto sm:hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
-                                                                            {currentMark} pts
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                                {/* Row 2 (mobile) / right side (desktop): action buttons */}
-                                                                <div className="flex items-center justify-between sm:justify-start gap-3 pl-[calc(0.25rem+0.875rem+0.625rem)] sm:pl-0">
-                                                                    {/* Badge: desktop only, beside the edit mark button */}
-                                                                    {currentMark !== undefined && currentMark !== null && (
-                                                                        <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
-                                                                            {currentMark} pts
-                                                                        </span>
-                                                                    )}
-                                                                    <button
-                                                                        onClick={() => openMarkModal(tNoNum)}
-                                                                        className="text-[11px] font-mono text-amber-400 hover:text-amber-200 flex items-center gap-1 cursor-pointer transition-colors"
-                                                                        title={`Add or edit mark for Team #${tNo}`}
-                                                                    >
-                                                                        <Star className="w-3.5 h-3.5" />
-                                                                        {currentMark !== undefined && currentMark !== null ? 'EDIT MARK' : 'ADD MARK'}
-                                                                    </button>
-                                                                    <button
-                                                                        onClick={() => handleRemoveTeamByNo(tNo)}
-                                                                        className="text-[11px] font-mono text-rose-400 hover:text-rose-200 flex items-center gap-1 cursor-pointer"
-                                                                    >
-                                                                        <Trash2 className="w-3.5 h-3.5" /> Remove Team #{tNo}
-                                                                    </button>
-                                                                </div>
+                                                    <div
+                                                        key={c.csea_code}
+                                                        onClick={() => toggleChecklistCode(c.csea_code)}
+                                                        className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-mono cursor-pointer transition-all ${isChecked
+                                                            ? 'bg-cyan-950 border-cyan-400 text-white shadow-[0_0_15px_rgba(0,240,255,0.2)]'
+                                                            : 'bg-cyan-950/30 border-cyan-500/20 text-slate-300 hover:border-cyan-400/40'}`}
+                                                    >
+                                                        <div className="flex items-center gap-3">
+                                                            {isChecked ? (
+                                                                <CheckSquare className="w-5 h-5 text-cyan-400" />
+                                                            ) : (
+                                                                <Square className="w-5 h-5 text-slate-500" />
+                                                            )}
+                                                            <div>
+                                                                <span className="font-bold text-white">{c.full_name}</span>
+                                                                <span className="text-cyan-400 text-[11px] ml-2 font-mono">({c.csea_code}) • Roll: {c.register_number}</span>
+                                                                <span className="text-slate-400 text-[10px] block">{c.department} • {c.college}</span>
                                                             </div>
                                                         </div>
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                            {teamMembers.map((p) => (
-                                                                <div
-                                                                    key={p.csea_code}
-                                                                    className="p-3 rounded-xl bg-cyan-950/70 border border-cyan-500/20 flex items-center justify-between text-xs font-mono"
-                                                                >
-                                                                    <div>
-                                                                        <div className="font-bold text-white text-sm">{p.full_name}</div>
-                                                                        <div className="text-cyan-400 text-[11px]">{p.csea_code} • {p.phone}</div>
-                                                                        <div className="text-slate-400 text-[10px]">{p.department} ({p.year}) • Roll: {p.register_number}</div>
-                                                                    </div>
-                                                                    <button
-                                                                        onClick={() => handleRemoveParticipantByCsea(p.csea_code)}
-                                                                        className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-rose-400 hover:text-white cursor-pointer ml-2 transition-all shadow-[0_0_15px_rgba(244,63,94,0.5)] hover:shadow-[0_0_22px_rgba(244,63,94,0.9)] flex items-center justify-center"
-                                                                        title={`Remove ${p.csea_code}`}
-                                                                    >
-                                                                        <X className="w-4 h-4 stroke-[3]" />
-                                                                    </button>
-                                                                </div>
-                                                            ))}
-                                                        </div>
+                                                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${isChecked ? 'bg-cyan-400 text-black' : 'bg-slate-800 text-slate-400'}`}>
+                                                            {isChecked ? 'SELECTED' : 'UNCHECKED'}
+                                                        </span>
                                                     </div>
                                                 );
                                             })}
                                         </div>
                                     )}
                                 </div>
-                            )}
 
-                            {/* TAB 2: TEAM UP */}
-                            {adminTab === 'teamup' && (
-                                <div className="space-y-6">
-                                    <div className="p-4 rounded-2xl bg-cyan-950/60 border border-cyan-500/30 space-y-3">
-                                        <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
-                                            <Search className="w-4 h-4 text-cyan-400" />
-                                            <span className="hidden sm:inline">SEARCH NON-PARTICIPATED STUDENT BY CSEA CODE</span>
-                                            <span className="sm:hidden">SEARCH BY CSEA CODE</span>
+                                {/* Team Up Button */}
+                                <div className="pt-4 border-t border-cyan-500/20 flex justify-end">
+                                    <button
+                                        onClick={handleTeamUp}
+                                        disabled={teamUpLoading || selectedChecklistCodes.length === 0}
+                                        className="btn-pill-glow px-8 py-3 rounded-full font-outfit font-extrabold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer shadow-[0_0_25px_rgba(0,240,255,0.4)] disabled:opacity-50"
+                                    >
+                                        <UserPlus className="w-4 h-4 text-cyan-300" />
+                                        <span>{teamUpLoading ? 'CREATING TEAM...' : `TEAM UP (${selectedChecklistCodes.length} SELECTED)`}</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* SECTION 2: ROUND 2 (R2) PARTICIPANTS */}
+                            <div className="space-y-4 pt-6 border-t border-cyan-500/20">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => setR2Expanded((prev) => !prev)}
+                                        className="flex items-center gap-2 text-left cursor-pointer group"
+                                    >
+                                        <Award className="w-4 h-4 text-amber-400 shrink-0" />
+                                        <h4 className="font-outfit text-sm font-bold text-amber-300 group-hover:text-amber-200 uppercase tracking-wider">
+                                            ROUND 2 (R2) PARTICIPANTS
                                         </h4>
-                                        <form onSubmit={handleSearchStudent} className="flex flex-col sm:flex-row gap-3">
-                                            <div className="flex items-center gap-2 flex-1">
-                                                <div className="relative flex-1">
-                                                    <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" />
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                                            {Object.keys(r2TeamsMap).length} TEAMS • {r2Participants.length} PARTICIPANTS
+                                        </span>
+                                        <ChevronDown
+                                            className={`w-4 h-4 text-amber-400 transition-transform duration-200 ${r2Expanded ? 'rotate-180' : ''}`}
+                                        />
+                                    </button>
+
+                                    <div className="flex items-center gap-2">
+                                        {r2Participants.length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={handleExportR2Csv}
+                                                className="px-3.5 py-2 rounded-xl text-[11px] font-outfit font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 bg-amber-950/60 hover:bg-amber-900/70 border border-amber-500/40 hover:border-amber-400 text-amber-300 hover:text-white"
+                                            >
+                                                <Download className="w-3.5 h-3.5" />
+                                                <span>EXPORT R2 CSV ({r2Participants.length})</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {r2Expanded && (
+                                    <div className="space-y-4 p-4 sm:p-5 rounded-2xl bg-amber-950/15 border border-amber-500/30">
+                                        {/* Superadmin: Add Team to R2 by Team Number */}
+                                        {isSuperAdmin && (
+                                            <form
+                                                onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    void handleAddR2Team(r2TeamNoInput);
+                                                }}
+                                                className="flex flex-col sm:flex-row gap-3 p-3.5 rounded-xl bg-[#020d20]/80 border border-amber-500/30"
+                                            >
+                                                <div className="flex-1">
                                                     <input
-                                                        type="text"
-                                                        value={candidateCseaInput}
-                                                        onChange={(e) => setCandidateCseaInput(e.target.value)}
-                                                        placeholder="e.g. AB0000"
-                                                        className="w-full pl-10 pr-3.5 py-2.5 bg-[#020d20] border border-cyan-500/40 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-400 placeholder:text-slate-500"
+                                                        type="number"
+                                                        min={1}
+                                                        value={r2TeamNoInput}
+                                                        onChange={(e) => setR2TeamNoInput(e.target.value)}
+                                                        placeholder="Enter Team # to promote to Round 2 (e.g. 12)..."
+                                                        className="w-full px-3.5 py-2 bg-[#020d20] border border-amber-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-amber-400 placeholder:text-slate-500"
                                                     />
                                                 </div>
-                                                {isMobile && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setScannerTarget('teamup')}
-                                                        title="Scan QR Code"
-                                                        className="flex-shrink-0 p-2.5 rounded-xl bg-cyan-900/60 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-800 hover:text-white transition-all cursor-pointer"
-                                                    >
-                                                        <QrCode className="w-4 h-4" />
-                                                    </button>
-                                                )}
+                                                <button
+                                                    type="submit"
+                                                    disabled={r2ActionTeamNo !== null || !r2TeamNoInput.trim()}
+                                                    className="px-5 py-2 rounded-xl text-xs font-outfit font-bold uppercase bg-amber-500 hover:bg-amber-400 text-black transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 whitespace-nowrap shadow-[0_0_15px_rgba(245,158,11,0.3)]"
+                                                >
+                                                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                                                    <span>{r2ActionTeamNo !== null ? 'UPDATING...' : 'ADD TEAM TO R2'}</span>
+                                                </button>
+                                            </form>
+                                        )}
+
+                                        {/* R2 Search Bar */}
+                                        {r2Participants.length > 0 && (
+                                            <div className="relative">
+                                                <Search className="w-4 h-4 text-amber-400 absolute left-3 top-2.5" />
+                                                <input
+                                                    type="text"
+                                                    value={r2SearchQuery}
+                                                    onChange={(e) => setR2SearchQuery(e.target.value)}
+                                                    placeholder="Filter Round 2 by CSEA code, name, roll no, or team #..."
+                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-amber-500/30 rounded-xl text-xs font-mono text-white focus:border-amber-400 focus:outline-none placeholder:text-slate-500"
+                                                />
                                             </div>
-                                            <button
-                                                type="submit"
-                                                disabled={candidateLoading || !candidateCseaInput.trim()}
-                                                className="btn-pill-glow px-6 py-2.5 rounded-xl text-xs font-outfit font-bold uppercase cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                                            >
-                                                {candidateLoading ? 'SEARCHING...' : 'SEARCH & ADD TO CHECKLIST'}
-                                            </button>
-                                        </form>
-                                    </div>
+                                        )}
 
-                                    {/* Checklist */}
-                                    <div>
-                                        <div className="flex items-center justify-between mb-3">
-                                            <h4 className="font-outfit text-xs font-bold text-slate-300 uppercase tracking-wider">
-                                                CHECKLIST ({searchedCandidates.length})
-                                            </h4>
-                                            <span className="text-xs font-mono text-cyan-400">
-                                                Selected: {selectedChecklistCodes.length} / Max allowed: {selectedEvent.max_team_size || 1}
-                                            </span>
-                                        </div>
-
-                                        {searchedCandidates.length === 0 ? (
-                                            <div className="p-8 text-center text-slate-400 font-mono text-xs aquatic-card rounded-2xl">
-                                                Enter a student&apos;s CSEA Code above to find and add them to your team formation checklist.
+                                        {/* R2 Team Cards */}
+                                        {r2Loading ? (
+                                            <div className="py-8 text-center text-amber-400 font-mono text-xs">Loading Round 2 Participants...</div>
+                                        ) : r2Error ? (
+                                            <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-500/30 text-center text-rose-300 font-mono text-xs">
+                                                {r2Error}
+                                            </div>
+                                        ) : r2Participants.length === 0 ? (
+                                            <div className="py-8 text-center text-slate-400 font-mono text-xs bg-[#020d20]/60 rounded-xl border border-amber-500/15">
+                                                {isSuperAdmin
+                                                    ? 'No teams in Round 2 yet. Enter a Team # above or click "ADD TO R2" on a team in the roster below.'
+                                                    : 'No Round 2 participants have been shortlisted yet.'}
+                                            </div>
+                                        ) : filteredR2Participants.length === 0 ? (
+                                            <div className="py-8 text-center text-slate-400 font-mono text-xs bg-[#020d20]/60 rounded-xl">
+                                                No Round 2 participants found matching your filter.
                                             </div>
                                         ) : (
-                                            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                                                {searchedCandidates.map((c) => {
-                                                    const isChecked = selectedChecklistCodes.includes(c.csea_code);
-                                                    return (
-                                                        <div
-                                                            key={c.csea_code}
-                                                            onClick={() => toggleChecklistCode(c.csea_code)}
-                                                            className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-mono cursor-pointer transition-all ${isChecked
-                                                                ? 'bg-cyan-950 border-cyan-400 text-white shadow-[0_0_15px_rgba(0,240,255,0.2)]'
-                                                                : 'bg-cyan-950/30 border-cyan-500/20 text-slate-300 hover:border-cyan-400/40'}`}
-                                                        >
-                                                            <div className="flex items-center gap-3">
-                                                                {isChecked ? (
-                                                                    <CheckSquare className="w-5 h-5 text-cyan-400" />
-                                                                ) : (
-                                                                    <Square className="w-5 h-5 text-slate-500" />
-                                                                )}
-                                                                <div>
-                                                                    <span className="font-bold text-white">{c.full_name}</span>
-                                                                    <span className="text-cyan-400 text-[11px] ml-2 font-mono">({c.csea_code}) • Roll: {c.register_number}</span>
-                                                                    <span className="text-slate-400 text-[10px] block">{c.department} • {c.college}</span>
+                                            <div className="space-y-3">
+                                                {Object.keys(filteredR2TeamsMap)
+                                                    .map(Number)
+                                                    .map((tNoNum) => {
+                                                        const tNo = String(tNoNum);
+                                                        const members = filteredR2TeamsMap[tNoNum];
+                                                        if (!members || members.length === 0) return null;
+                                                        const currentMark = teamMarks[tNoNum];
+                                                        const isBusy = r2ActionTeamNo === tNoNum || r2ActionTeamNo === tNo;
+                                                        return (
+                                                            <div key={`r2-${tNo}`} className="p-4 rounded-2xl bg-[#041428]/90 border border-amber-500/30 space-y-3">
+                                                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 pb-2">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-mono text-[10px] font-bold">
+                                                                            R2
+                                                                        </span>
+                                                                        <span className="font-mono text-xs font-bold text-white">
+                                                                            TEAM #{tNo}
+                                                                        </span>
+                                                                        {currentMark !== undefined && currentMark !== null && (
+                                                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                                                                                {currentMark} pts
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+
+                                                                    {isSuperAdmin && (
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={r2ActionTeamNo !== null}
+                                                                            onClick={() => handleRemoveR2Team(tNoNum)}
+                                                                            className="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-outfit text-[11px] font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                        >
+                                                                            <Trash2 className="w-3.5 h-3.5" />
+                                                                            <span>{isBusy ? 'REMOVING...' : 'REMOVE FROM R2'}</span>
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+
+                                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                                    {members.map((p) => (
+                                                                        <div
+                                                                            key={`r2-${p.csea_code}`}
+                                                                            className="p-3 rounded-xl bg-cyan-950/60 border border-amber-500/20 text-xs font-mono"
+                                                                        >
+                                                                            <div className="font-bold text-white text-sm">{p.full_name}</div>
+                                                                            <div className="text-amber-300 text-[11px]">{p.csea_code} • {p.phone}</div>
+                                                                            <div className="text-slate-400 text-[10px]">{p.department} ({p.year}) • Roll: {p.register_number}</div>
+                                                                        </div>
+                                                                    ))}
                                                                 </div>
                                                             </div>
-                                                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${isChecked ? 'bg-cyan-400 text-black' : 'bg-slate-800 text-slate-400'}`}>
-                                                                {isChecked ? 'SELECTED' : 'UNCHECKED'}
-                                                            </span>
-                                                        </div>
-                                                    );
-                                                })}
+                                                        );
+                                                    })}
                                             </div>
                                         )}
                                     </div>
+                                )}
+                            </div>
 
-                                    {/* Team Up Button */}
-                                    <div className="pt-4 border-t border-cyan-500/20 flex justify-end">
-                                        <button
-                                            onClick={handleTeamUp}
-                                            disabled={teamUpLoading || selectedChecklistCodes.length === 0}
-                                            className="btn-pill-glow px-8 py-3 rounded-full font-outfit font-extrabold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer shadow-[0_0_25px_rgba(0,240,255,0.4)] disabled:opacity-50"
-                                        >
-                                            <UserPlus className="w-4 h-4 text-cyan-300" />
-                                            <span>{teamUpLoading ? 'CREATING TEAM...' : `TEAM UP (${selectedChecklistCodes.length} SELECTED)`}</span>
-                                        </button>
+                            {/* SECTION 3: ROSTER */}
+                            <div className="space-y-6 pt-6 border-t border-cyan-500/20">
+                                <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
+                                    <Users className="w-4 h-4 text-cyan-400" />
+                                    <span>PARTICIPANTS ROSTER ({participants.length})</span>
+                                </h4>
+
+                                {/* Shortlist & Multi-Team Export Section */}
+                                <div className="bg-gradient-to-r from-cyan-950/70 via-[#031b33] to-cyan-950/70 p-4 sm:p-5 rounded-2xl border border-cyan-500/40 space-y-4">
+                                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                        <div className="flex items-center gap-2.5">
+                                            <div>
+                                                <div className="flex items-center gap-2">
+                                                    <h4 className="font-outfit text-sm font-bold text-white uppercase tracking-wider">
+                                                        SHORTLIST
+                                                    </h4>
+                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-950 border border-cyan-400/40 text-cyan-300">
+                                                        {selectedShortlistTeams.length} / {Object.keys(allTeamsMap).length} TEAMS
+                                                    </span>
+                                                </div>
+                                                <p className="text-slate-400 text-xs mt-2">
+                                                    {selectedShortlistTeams.length === 0
+                                                        ? 'Select multiple teams below to shortlist.'
+                                                        : `${selectedShortlistTeams.length} team(s) selected (${shortlistedParticipantsCount} participant(s)) ready to export.`}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {/* Action Buttons */}
+                                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                                            <button
+                                                type="button"
+                                                onClick={handleSortByMarks}
+                                                className="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:bg-amber-900/60 hover:border-amber-400 hover:text-white shadow-[0_0_12px_rgba(245,158,11,0.15)] hover:shadow-[0_0_20px_rgba(245,158,11,0.35)]"
+                                                title="Sort teams by marks (descending)"
+                                            >
+                                                <ArrowUpDown className="w-3.5 h-3.5" />
+                                                <span>SORT BY MARKS</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleDownloadShortlistCsv}
+                                                disabled={selectedShortlistTeams.length === 0}
+                                                className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                                                    selectedShortlistTeams.length > 0
+                                                        ? "btn-pill-glow disabled:opacity-50"
+                                                        : 'bg-cyan-950/40 border border-cyan-500/20 text-slate-500 opacity-60 cursor-not-allowed'
+                                                }`}
+                                                title={
+                                                    selectedShortlistTeams.length === 0
+                                                        ? 'Select at least one team to download CSV'
+                                                        : `Download CSV for ${selectedShortlistTeams.length} shortlisted team(s)`
+                                                }
+                                            >
+                                                <Download className="w-3.5 h-3.5" />
+                                                <span>DOWNLOAD SHORTLISTED {selectedShortlistTeams.length > 0 ? `(${selectedShortlistTeams.length})` : ''}</span>
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
-                            )}
+
+                                {/* Search section with QR scan on CSEA field */}
+                                <div className="bg-cyan-950/40 p-4 rounded-2xl border border-cyan-500/30 space-y-3 overflow-hidden">
+                                    <div className="flex items-center justify-between flex-wrap gap-2">
+                                        <span className="text-xs font-outfit font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
+                                            <Filter className="w-4 h-4 text-cyan-400 shrink-0" />
+                                            <span className="hidden sm:inline">SEARCH PARTICIPANTS (CSEA CODE ➤ ROLL NO ➤ NAME ➤ TEAM NO)</span>
+                                            <span className="sm:hidden">SEARCH PARTICIPANTS</span>
+                                        </span>
+                                        {(searchCseaQuery || searchRollQuery || searchNameQuery || searchTeamQuery) && (
+                                            <button
+                                                onClick={clearRosterSearches}
+                                                className="text-[11px] font-mono text-cyan-400 hover:text-white underline cursor-pointer"
+                                            >
+                                                CLEAR FILTERS
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        {/* CSEA Code + optional QR button */}
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <div className="relative flex-1 min-w-0">
+                                                <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                                                <input
+                                                    type="text"
+                                                    value={searchCseaQuery}
+                                                    onChange={(e) => setSearchCseaQuery(e.target.value)}
+                                                    placeholder="Search CSEA Code (e.g. AB0000)..."
+                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
+                                                />
+                                            </div>
+                                            {isMobile && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setScannerTarget('roster')}
+                                                    title="Scan QR Code"
+                                                    className="flex-shrink-0 p-2 rounded-xl bg-cyan-900/60 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-800 hover:text-white transition-all cursor-pointer"
+                                                >
+                                                    <QrCode className="w-4 h-4" />
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {/* Roll No */}
+                                        <div className="relative min-w-0">
+                                            <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                                            <input
+                                                type="text"
+                                                value={searchRollQuery}
+                                                onChange={(e) => setSearchRollQuery(e.target.value)}
+                                                placeholder="Search Roll No / Reg No..."
+                                                className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
+                                            />
+                                        </div>
+
+                                        {/* Name */}
+                                        <div className="relative min-w-0">
+                                            <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                                            <input
+                                                type="text"
+                                                value={searchNameQuery}
+                                                onChange={(e) => setSearchNameQuery(e.target.value)}
+                                                placeholder="Search Student Name..."
+                                                className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
+                                            />
+                                        </div>
+
+                                        {/* Team Number */}
+                                        <div className="relative min-w-0">
+                                            <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                                            <input
+                                                type="text"
+                                                value={searchTeamQuery}
+                                                onChange={(e) => setSearchTeamQuery(e.target.value)}
+                                                placeholder="Search Team Number (e.g. 1, 101)..."
+                                                className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Roster cards */}
+                                {rosterLoading ? (
+                                    <div className="py-12 text-center text-cyan-400 font-mono text-xs">Loading Roster...</div>
+                                ) : filteredParticipants.length === 0 ? (
+                                    <div className="py-12 text-center text-slate-400 font-mono text-xs bg-cyan-950/40 rounded-2xl">
+                                        No participants found matching your filters.
+                                    </div>
+                                ) : (
+                                    <div className="space-y-4">
+                                        {(sortedByMarks ? teamOrder : Object.keys(teamsMap).map(Number))
+                                            .filter((tNo) => teamsMap[tNo] && teamsMap[tNo].length > 0)
+                                            .map((tNoNum) => {
+                                            const tNo = String(tNoNum);
+                                            const teamMembers = teamsMap[tNoNum];
+                                            if (!teamMembers || teamMembers.length === 0) return null;
+                                            const currentMark = teamMarks[tNoNum];
+                                            return (
+                                                <div key={tNo} className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/25 space-y-3">
+                                                    <div className="border-b border-cyan-500/20 pb-2">
+                                                        {/* Mobile: 2-row. Desktop: single flex row */}
+                                                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-0">
+                                                            {/* Row 1: Shortlist checkbox + Team No + badge (mobile right-end only) */}
+                                                            <div className="flex items-center gap-2.5">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => toggleSelectTeam(tNoNum)}
+                                                                    className={`px-1 py-1 rounded-lg text-[11px] font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
+                                                                        selectedShortlistTeams.includes(tNoNum)
+                                                                            ? 'bg-cyan-500 text-black border-cyan-400 shadow-[0_0_12px_rgba(0,240,255,0.4)]'
+                                                                            : 'bg-cyan-950/80 text-cyan-300 border-cyan-500/30 hover:border-cyan-400 hover:text-white'
+                                                                    }`}
+                                                                    title={selectedShortlistTeams.includes(tNoNum) ? 'Remove from shortlist' : 'Add to shortlist'}
+                                                                >
+                                                                    {selectedShortlistTeams.includes(tNoNum) ? (
+                                                                        <CheckSquare className="w-3.5 h-3.5 text-black" />
+                                                                    ) : (
+                                                                        <Square className="w-3.5 h-3.5 text-cyan-400" />
+                                                                    )}
+                                                                </button>
+                                                                <span className="font-mono text-xs font-bold text-cyan-300">
+                                                                    TEAM #{tNo}
+                                                                </span>
+                                                                {r2TeamNos.has(tNoNum) && (
+                                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300">
+                                                                        IN R2
+                                                                    </span>
+                                                                )}
+                                                                {/* Badge: mobile only, pushed to the far right of row 1 */}
+                                                                {currentMark !== undefined && currentMark !== null && (
+                                                                    <span className="ml-auto sm:hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                                                                        {currentMark} pts
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            {/* Row 2 (mobile) / right side (desktop): action buttons */}
+                                                            <div className="flex items-center justify-between sm:justify-start gap-3 pl-[calc(0.25rem+0.875rem+0.625rem)] sm:pl-0">
+                                                                {/* Badge: desktop only, beside the edit mark button */}
+                                                                {currentMark !== undefined && currentMark !== null && (
+                                                                    <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                                                                        {currentMark} pts
+                                                                    </span>
+                                                                )}
+                                                                <button
+                                                                    onClick={() => openMarkModal(tNoNum)}
+                                                                    className="text-[11px] font-mono text-amber-400 hover:text-amber-200 flex items-center gap-1 cursor-pointer transition-colors"
+                                                                    title={`Add or edit mark for Team #${tNo}`}
+                                                                >
+                                                                    <Star className="w-3.5 h-3.5" />
+                                                                    {currentMark !== undefined && currentMark !== null ? 'EDIT MARK' : 'ADD MARK'}
+                                                                </button>
+                                                                {isSuperAdmin && (
+                                                                    r2TeamNos.has(tNoNum) ? (
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={r2ActionTeamNo !== null}
+                                                                            onClick={() => handleRemoveR2Team(tNoNum)}
+                                                                            className="text-[11px] font-mono text-amber-300 hover:text-amber-100 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                                                            title={`Remove Team #${tNo} from Round 2`}
+                                                                        >
+                                                                            <Award className="w-3.5 h-3.5" />
+                                                                            <span>{r2ActionTeamNo === tNoNum ? 'UPDATING...' : 'REMOVE R2'}</span>
+                                                                        </button>
+                                                                    ) : (
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={r2ActionTeamNo !== null}
+                                                                            onClick={() => handleAddR2Team(tNoNum)}
+                                                                            className="text-[11px] font-mono text-emerald-400 hover:text-emerald-200 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                                                            title={`Add Team #${tNo} to Round 2`}
+                                                                        >
+                                                                            <Plus className="w-3.5 h-3.5" />
+                                                                            <span>{r2ActionTeamNo === tNoNum ? 'ADDING...' : 'ADD TO R2'}</span>
+                                                                        </button>
+                                                                    )
+                                                                )}
+                                                                <button
+                                                                    onClick={() => handleRemoveTeamByNo(tNo)}
+                                                                    className="text-[11px] font-mono text-rose-400 hover:text-rose-200 flex items-center gap-1 cursor-pointer"
+                                                                >
+                                                                    <Trash2 className="w-3.5 h-3.5" /> Remove Team #{tNo}
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        {teamMembers.map((p) => (
+                                                            <div
+                                                                key={p.csea_code}
+                                                                className="p-3 rounded-xl bg-cyan-950/70 border border-cyan-500/20 flex items-center justify-between text-xs font-mono"
+                                                            >
+                                                                <div>
+                                                                    <div className="font-bold text-white text-sm">{p.full_name}</div>
+                                                                    <div className="text-cyan-400 text-[11px]">{p.csea_code} • {p.phone}</div>
+                                                                    <div className="text-slate-400 text-[10px]">{p.department} ({p.year}) • Roll: {p.register_number}</div>
+                                                                </div>
+                                                                <button
+                                                                    onClick={() => handleRemoveParticipantByCsea(p.csea_code)}
+                                                                    className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-rose-400 hover:text-white cursor-pointer ml-2 transition-all shadow-[0_0_15px_rgba(244,63,94,0.5)] hover:shadow-[0_0_22px_rgba(244,63,94,0.9)] flex items-center justify-center"
+                                                                    title={`Remove ${p.csea_code}`}
+                                                                >
+                                                                    <X className="w-4 h-4 stroke-[3]" />
+                                                                </button>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     )}
                 </div>

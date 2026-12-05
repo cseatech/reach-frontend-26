@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { OceanCanvas } from './userSide/components/OceanCanvas';
 import { OpeningAnimation } from './userSide/components/OpeningAnimation';
@@ -22,7 +22,6 @@ import ProtectedRoute from './userSide/components/ProtectedRoute';
 import PublicRoute from './userSide/components/PublicRoute';
 import AdminLoginPage from './adminSide/pages/AdminLoginPage';
 import CertAdminPage from './adminSide/pages/CertAdminPage';
-
 // Ensure browser does not interfere with custom smooth scrolls
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
@@ -202,11 +201,9 @@ function MainLayout() {
     }
     : null;
 
+    function LayoutWithNavbar() {
   return (
-    <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black flex flex-col justify-between">
-      {/* Persistent 3D Ocean Canvas */}
-      <OceanCanvas />
-
+    <>
       {/* Global Fixed Navbar */}
       <Navbar
         onOpenRegister={() => navigate('/register')}
@@ -216,6 +213,16 @@ function MainLayout() {
         currentView={currentView}
         onNavigate={handleNavigate}
       />
+      <Outlet />
+    </>
+  );
+}
+  return (
+    <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black flex flex-col justify-between">
+      {/* Persistent 3D Ocean Canvas */}
+      <OceanCanvas />
+
+      
 
       {/* Smoothly Animated Route Transitions */}
       <AnimatePresence mode="wait">
@@ -228,6 +235,7 @@ function MainLayout() {
           className="flex-1 flex flex-col"
         >
           <Routes location={location}>
+            <Route element={<LayoutWithNavbar />}>
             <Route path="/" element={<Home />} />
             <Route path="/events" element={<EventsRoute />} />
             <Route path="/events/:event_id" element={<EventDetailRoute />} />
@@ -243,16 +251,7 @@ function MainLayout() {
                 </PublicRoute>
               }
             />
-            <Route
-              path="/admin/login"
-              element={
-                <PublicRoute>
-                  <PageWrapper>
-                    <AdminLoginPage />
-                  </PageWrapper>
-                </PublicRoute>
-              }
-            />
+            
             <Route path="/admin/certificates" element={<CertAdminPage />} />
             <Route path="/admin/certificate" element={<CertAdminPage />} />
             <Route
@@ -286,6 +285,15 @@ function MainLayout() {
               }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+            <Route
+              path="/admin/login"
+              element={
+                <PageWrapper>
+                  <AdminLoginPage />
+                </PageWrapper>
+              }
+            />
           </Routes>
         </motion.div>
       </AnimatePresence>

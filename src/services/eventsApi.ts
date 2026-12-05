@@ -177,6 +177,24 @@ export async function fetchEventParticipants(
 }
 
 /**
+ * GET /api/v1/admin/events/:event_id/r2participants
+ * Returns all participants registered for an event with team_no
+ */
+export async function fetchR2Participants(
+    eventId: number | string,
+): Promise<{ event: { event_id: number; event_name: string }; participants: ParticipantUser[] }> {
+    try {
+        const { data } = await apiClient.get(
+            `/admin/events/${eventId}/r2participants`
+        );
+        console.log('R2 Participants Data:', data.data); // Debug log
+        return data.data;
+    } catch (err) {
+        throw handleApiError(err, `Failed to fetch participants for event ${eventId}`);
+    }
+}
+
+/**
  * POST /api/v1/admin/events/:event_id/participants
  * Team up / add participants by array of csea_codes
  */
@@ -195,6 +213,40 @@ export async function addEventParticipants(
     }
 }
 
+/**
+ * POST /api/v1/admin/events/:event_id/r2participants/:team_no
+ * add entire team to r2 by team_no
+ */
+export async function addR2Team(
+    eventId: number | string,
+    teamNo: number | string,
+): Promise<{ success: boolean; message: string; data?: any }> {
+    try {
+        const { data } = await apiClient.post(
+            `/admin/events/${eventId}/r2participants/${teamNo}`
+        );
+        return data;
+    } catch (err: any) {
+        throw handleApiError(err, 'Failed to add team to r2');
+    }
+}
+/**
+ * DELETE /api/v1/admin/events/:event_id/r2participants/:team_no
+ * Remove entire team by team_no from r2
+ */
+export async function removeR2Team(
+    eventId: number | string,
+    teamNo: number | string,
+): Promise<{ success: boolean; message: string; data?: any }> {
+    try {
+        const { data } = await apiClient.delete(
+            `/admin/events/${eventId}/r2participants/${teamNo}`
+        );
+        return data;
+    } catch (err: any) {
+        throw handleApiError(err, 'Failed to remove team from r2');
+    }
+}
 /**
  * DELETE /api/v1/admin/events/:event_id/participant
  * Remove single participant by csea_code
