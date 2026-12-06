@@ -17,6 +17,7 @@ import type {
 } from '../../../services/eventsApi';
 import preEventsData from '../../data/preEvents.json';
 import { EventImage } from './EventImage';
+import ScrollStack, { ScrollStackItem } from '../ScrollStack';
 
 // Pre-event item extends EventItem with extra date/venue fields
 interface PreEventItem extends Omit<EventItem, 'rounds'> {
@@ -82,39 +83,10 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
 
     return (
         <div className="space-y-12 font-inter">
-            {/* Hero Header */}
-            <div className="text-center mb-12">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-xs font-mono text-cyan-400 mb-6 shadow-[0_0_15px_rgba(0,240,255,0.15)]">
-                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-                    <span>MESOPELAGIC ZONE [200M – 1000M] · EVENTS</span>
-                </div>
-
-                <h1 className="font-outfit text-5xl sm:text-7xl font-black text-white tracking-tight uppercase mb-4 aquatic-glow-text">
-                    EVENTS
-                </h1>
-                <div className="w-28 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto rounded-full mb-6" />
-                <p className="text-slate-300 text-sm sm:text-base font-light max-w-2xl mx-auto leading-relaxed">
-                    Explore cutting-edge technical battles, non-technical showdowns, and flagship competitions.
-                    Compete with top minds, win cash prizes, and earn verified recognition from CSEA-CEG.
-                </p>
-            </div>
-
-            {/* Stats Bar */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-12 max-w-2xl mx-auto">
-                {[
-                    { label: 'Total Events', value: `15+` },
-                    { label: 'Event Tracks', value: '3' },
-                    { label: 'Prize Pool', value: '₹25K+' },
-                ].map(({ label, value }) => (
-                    <div key={label} className="text-center aquatic-card rounded-2xl py-3 px-1.5 sm:py-4 sm:px-2 border border-cyan-500/20 shadow-[0_4px_20px_rgba(0,10,30,0.5)]">
-                        <p className="font-outfit text-xl sm:text-3xl font-black text-cyan-400">{value}</p>
-                        <p className="text-[9px] sm:text-[10px] font-mono text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
-                    </div>
-                ))}
-            </div>
+           
 
             {/* Filter Tabs & Search */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            {/* <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-1 sm:gap-2 p-1 bg-cyan-950/80 rounded-2xl border border-cyan-500/30 w-full sm:w-auto">
                     {['all', 'tech', 'non-tech', 'pre-event'].map((tab) => (
                         <button
@@ -140,23 +112,84 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
                         className="w-full pl-10 pr-4 py-2 bg-cyan-950/40 border border-cyan-500/30 rounded-2xl text-xs font-inter text-white focus:border-cyan-400 focus:outline-none"
                     />
                 </div>
+            </div> */}
+
+         
+
+
+            
+
+  <ScrollStack
+    itemDistance={200}
+    itemStackDistance={15}
+    stackPosition={'12%'}
+    itemScale={0}
+    baseScale={0.95}
+    dimAmount={0.12}
+    rotationAmount={2}
+    useWindowScroll={true}
+    holdDistance={80}
+  >
+    <ScrollStackItem itemClassName='h-[80vh]'>
+       {/* Hero Header */}
+            <div className="text-center mb-12">
+                {/* <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-xs font-mono text-cyan-400 mb-6 shadow-[0_0_15px_rgba(0,240,255,0.15)]">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                    <span>MESOPELAGIC ZONE [200M – 1000M] · EVENTS</span>
+                </div> */}
+
+                <h1 className="font-outfit text-5xl sm:text-7xl font-black text-white tracking-tight uppercase mb-4 aquatic-glow-text">
+                    EVENTS
+                </h1>
+                <div className="w-28 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto rounded-full mb-6" />
+                <p className="text-slate-300 text-sm sm:text-base font-light max-w-2xl mx-auto leading-relaxed">
+                    Explore cutting-edge technical battles, non-technical showdowns, and flagship competitions.
+                    Compete with top minds, win cash prizes, and earn verified recognition from CSEA-CEG.
+                </p>
             </div>
 
-            {/* Event Cards Grid */}
+            {/* Stats Bar */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-12 max-w-2xl mx-auto">
+                {[
+                    { label: 'Total Events', value: `15+` },
+                    { label: 'Event Tracks', value: '3' },
+                    { label: 'Prize Pool', value: '₹25K+' },
+                ].map(({ label, value }) => (
+                    <div key={label} className="text-center aquatic-card rounded-2xl py-3 px-1.5 sm:py-4 sm:px-2 border border-cyan-500/20 shadow-[0_4px_20px_rgba(0,10,30,0.5)]">
+                        <p className="font-outfit text-xl sm:text-3xl font-black text-cyan-400">{value}</p>
+                        <p className="text-[9px] sm:text-[10px] font-mono text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
+                    </div>
+                ))}
+            </div>
+    </ScrollStackItem>
+    <ScrollStackItem itemClassName='h-[80vh]'>
+      <h2>Card 2</h2>
+      <p>This is the second card in the stack</p>
+    </ScrollStackItem>
+    <ScrollStackItem itemClassName='h-[80vh]'>
+      <h2>Card 3</h2>
+      <p>This is the third card in the stack</p>
+    </ScrollStackItem>
+  </ScrollStack>
+
+
+   {/* Event Cards Grid */}
             {loading ? (
                 <div className="text-center py-16 text-cyan-400 font-mono text-sm">Loading Events...</div>
-            ) : filteredEvents.length === 0 ? (
-                <div className="text-center py-16 text-slate-400 font-mono text-sm aquatic-card rounded-3xl">
-                    No events found matching your search criteria.
-                </div>
-            ) : (
+            ) 
+            // : filteredEvents.length === 0 ? (
+            //     <div className="text-center py-16 text-slate-400 font-mono text-sm aquatic-card rounded-3xl">
+            //         No events found matching your search criteria.
+            //     </div>
+            //) 
+            : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredEvents.map((ev) => {
                         const preItem = ev as PreEventItem;
                         return (
                             <div
                                 key={ev.event_id}
-                                onClick={() => navigate(`/events/${ev.event_id}`)}
+                                //onClick={() => navigate(`/events/${ev.event_id}`)}
                                 className="aquatic-card aquatic-card-hover rounded-3xl p-6 border border-cyan-500/20 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
                             >
                                 {/* Card Header Image */}
@@ -219,6 +252,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({ isLoggedIn = f
                     })}
                 </div>
             )}
+
 
             {/* CTA for unauthenticated users */}
             {!isLoggedIn && (
