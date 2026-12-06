@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -16,13 +16,6 @@ const LoginPage: React.FC = () => {
   const auth = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
-  // Redirect to home when user is authenticated
-  useEffect(() => {
-    if (auth.isAuthenticated && auth.user) {
-      navigate("/", { replace: true });
-    }
-  }, [auth.isAuthenticated, auth.user, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
