@@ -8,11 +8,11 @@ import {
   // Building2, (Commented out - Update Profile disabled)
   // GraduationCap, (Commented out - Update Profile disabled)
   // Calendar, (Commented out - Update Profile disabled)
-  Hash,
   KeyRound,
   Lock,
   Check,
   X,
+  Hash,
   AlertCircle,
   // Edit3, (Commented out - Update Profile disabled)
   LogOut,
@@ -38,14 +38,6 @@ import PasswordInput from "../components/PasswordInput";
 const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const auth = useAuth();
-  const isAdmin = auth.user?.role === "admin" || auth.user?.role === "superadmin";
-  // ── Update Profile States (Commented out) ──
-  // const [isEditing, setIsEditing] = useState(false);
-  // const [isLoading, setIsLoading] = useState(false);
-  // const [profileMessage, setProfileMessage] = useState({
-  //   type: "" as "success" | "error" | "",
-  //   text: "",
-  // });
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState({
@@ -114,7 +106,7 @@ const ProfilePage: React.FC = () => {
   // ── Fetch participated events & certificates ──
   const fetchProfileData = useCallback(async () => {
     const cseaCode = auth.user?.csea_code;
-    if (!cseaCode || isAdmin) return;
+    if (!cseaCode ) return;
 
     // Fetch participated events
     setEventsLoading(true);
@@ -137,7 +129,7 @@ const ProfilePage: React.FC = () => {
     } finally {
       setCertsLoading(false);
     }
-  }, [auth.user?.csea_code, isAdmin]);
+  }, [auth.user?.csea_code]);
 
   useEffect(() => {
     fetchProfileData();
@@ -216,52 +208,6 @@ const ProfilePage: React.FC = () => {
     return "border-cyan-400/40 hover:border-cyan-400/70";
   };
 
-
-  // ── Update Profile Handlers (Commented out) ──
-  // const handleChange = (
-  //   e: React.ChangeEvent<
-  //     HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-  //   >
-  // ) => {
-  //   const { name, value } = e.target;
-  //   setFormData((prev) => ({
-  //     ...prev,
-  //     [name]: name === "year" ? parseInt(value) : value,
-  //   }));
-  // };
-
-  // const handleSave = async () => {
-  //   setIsLoading(true);
-  //   setProfileMessage({ type: "", text: "" });
-  //   try {
-  //     await auth.updateProfile(formData);
-  //     setIsEditing(false);
-  //     setProfileMessage({ type: "success", text: "Profile updated successfully!" });
-  //   } catch (error) {
-  //     setProfileMessage({
-  //       type: "error",
-  //       text: error instanceof Error ? error.message : "Failed to update profile",
-  //     });
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // };
-
-  // const handleCancel = () => {
-  //   if (auth.user) {
-  //     setFormData({
-  //       full_name: auth.user.full_name || "",
-  //       phone: auth.user.phone || "",
-  //       college: auth.user.college || "",
-  //       department: auth.user.department || "",
-  //       year: auth.user.year || 1,
-  //       gender: auth.user.gender || "Male",
-  //     });
-  //   }
-  //   setProfileMessage({ type: "", text: "" });
-  //   setIsEditing(false);
-  // };
-
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordMessage({ type: "", text: "" });
@@ -330,7 +276,7 @@ const ProfilePage: React.FC = () => {
 
       <div className="aquatic-card rounded-3xl p-6 sm:p-10 border border-cyan-500/20 shadow-[0_10px_35px_rgba(0,10,30,0.6)] backdrop-blur-xl relative overflow-hidden space-y-8">
         {/* Top accent glow line */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
+        <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
 
         {/* Profile Header Card */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-cyan-500/15">
@@ -341,7 +287,7 @@ const ProfilePage: React.FC = () => {
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full border border-cyan-400/40 bg-cyan-950/60 text-cyan-300">
-                {isAdmin ? "ADMINISTRATOR" : "PARTICIPANT"}
+              PARTICIPANT
                 </span>
               </div>
               <h1 className="font-outfit text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">
@@ -352,8 +298,7 @@ const ProfilePage: React.FC = () => {
               </p>
             </div>
           </div>
-
-          {!isAdmin && readOnlyData.csea_code && (
+          { readOnlyData.csea_code && (
             <div className="px-4 py-3 rounded-2xl bg-cyan-950/50 border border-cyan-400/40 shadow-[0_0_20px_rgba(0,240,255,0.2)] text-left sm:text-right">
               <span className="text-[10px] font-mono uppercase text-cyan-300/80 tracking-widest block">
                 CSEA CODE
@@ -382,24 +327,6 @@ const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Profile Save Feedback (Commented out) */}
-        {/* {profileMessage.text && (
-          <div
-            className={`border text-xs px-4 py-3 rounded-xl flex items-center gap-2 shadow-lg ${
-              profileMessage.type === "success"
-                ? "bg-emerald-950/60 border-emerald-500/40 text-emerald-200"
-                : "bg-red-950/60 border-red-500/40 text-red-200"
-            }`}
-          >
-            {profileMessage.type === "success" ? (
-              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-            )}
-            <span>{profileMessage.text}</span>
-          </div>
-        )} */}
-
         {/* Section 1: Account Information (Read-only) */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b border-cyan-500/15">
@@ -408,10 +335,8 @@ const ProfilePage: React.FC = () => {
               Account Credentials
             </h2>
           </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {!isAdmin && (
-              <>
+          <>
                 <div className="space-y-1">
                   <label className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5">
                     <Hash className="w-3.5 h-3.5 text-cyan-400" /> CSEA CODE
@@ -430,9 +355,7 @@ const ProfilePage: React.FC = () => {
                   </div>
                 </div>
               </>
-            )}
-
-            <div className={`space-y-1 ${isAdmin ? "sm:col-span-2" : "sm:col-span-2"}`}>
+            <div className={`space-y-1 "sm:col-span-2`}>
               <label className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5 text-cyan-400" /> Registered Email Address
               </label>
@@ -444,7 +367,7 @@ const ProfilePage: React.FC = () => {
         </div>
 
         {/* Section 2: Personal Information (Read-only; Update Profile commented out) */}
-        {!isAdmin && (
+      
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
               <div className="flex items-center gap-2">
@@ -453,165 +376,8 @@ const ProfilePage: React.FC = () => {
                   Personal Information
                 </h2>
               </div>
-              {/* Edit Profile Button (Commented out) */}
-              {/* {!isEditing && (
-                <button
-                  className="btn-pill-outline px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_12px_rgba(0,240,255,0.15)]"
-                  onClick={() => setIsEditing(true)}
-                >
-                  <Edit3 className="w-3 h-3 text-cyan-400" />
-                  <span>Edit</span>
-                </button>
-              )} */}
+              
             </div>
-
-            {/* Update Profile Form (Commented out) */}
-            {/* {isEditing ? (
-              <div className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="full_name"
-                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                    >
-                      <User className="w-3.5 h-3.5 text-cyan-400" /> Full Name
-                    </label>
-                    <input
-                      id="full_name"
-                      type="text"
-                      name="full_name"
-                      value={formData.full_name}
-                      onChange={handleChange}
-                      placeholder="Enter your full name"
-                      className="w-full bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-inter shadow-inner"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="phone"
-                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                    >
-                      <Phone className="w-3.5 h-3.5 text-cyan-400" /> Phone Number
-                    </label>
-                    <input
-                      id="phone"
-                      type="tel"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleChange}
-                      placeholder="Enter your phone number"
-                      className="w-full bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-inter shadow-inner"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="college"
-                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                    >
-                      <Building2 className="w-3.5 h-3.5 text-cyan-400" /> College
-                    </label>
-                    <input
-                      id="college"
-                      type="text"
-                      name="college"
-                      value={formData.college}
-                      onChange={handleChange}
-                      placeholder="Enter your college"
-                      className="w-full bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-inter shadow-inner"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="department"
-                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                    >
-                      <GraduationCap className="w-3.5 h-3.5 text-cyan-400" /> Department
-                    </label>
-                    <input
-                      id="department"
-                      type="text"
-                      name="department"
-                      value={formData.department}
-                      onChange={handleChange}
-                      placeholder="Enter your department"
-                      className="w-full bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-inter shadow-inner"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="year"
-                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                    >
-                      <Calendar className="w-3.5 h-3.5 text-cyan-400" /> Year
-                    </label>
-                    <select
-                      id="year"
-                      name="year"
-                      value={formData.year}
-                      onChange={handleChange}
-                      className="w-full bg-[#030e20] border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-inter shadow-inner cursor-pointer"
-                    >
-                      <option value="1" className="bg-[#030e20] text-white">1st Year</option>
-                      <option value="2" className="bg-[#030e20] text-white">2nd Year</option>
-                      <option value="3" className="bg-[#030e20] text-white">3rd Year</option>
-                      <option value="4" className="bg-[#030e20] text-white">4th Year</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="gender"
-                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                    >
-                      <User className="w-3.5 h-3.5 text-cyan-400" /> Gender
-                    </label>
-                    <select
-                      id="gender"
-                      name="gender"
-                      value={formData.gender}
-                      onChange={handleChange}
-                      className="w-full bg-[#030e20] border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-inter shadow-inner cursor-pointer"
-                    >
-                      <option value="Male" className="bg-[#030e20] text-white">Male</option>
-                      <option value="Female" className="bg-[#030e20] text-white">Female</option>
-                      <option value="Other" className="bg-[#030e20] text-white">Other</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 pt-2">
-                  <button
-                    className="btn-pill-glow px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.3)] hover:shadow-[0_0_25px_rgba(0,240,255,0.5)] disabled:opacity-50 transition-all"
-                    onClick={handleSave}
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Save className="w-3.5 h-3.5" />
-                        <span>Save Changes</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    className="btn-pill-outline px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer hover:border-cyan-400 hover:text-white transition-all disabled:opacity-50"
-                    onClick={handleCancel}
-                    disabled={isLoading}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : ( */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
                   <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
@@ -677,12 +443,12 @@ const ProfilePage: React.FC = () => {
               </div>
             {/* )} */}
           </div>
-        )}
+        
 
         {/* ═══════════════════════════════════════════════════════════ */}
         {/* Section: QR Code — Beautiful glowing card                 */}
         {/* ═══════════════════════════════════════════════════════════ */}
-        {!isAdmin && readOnlyData.csea_code && (
+        { readOnlyData.csea_code && (
           <div className="space-y-4">
             <button
               onClick={() => setShowQrCode(!showQrCode)}
@@ -758,7 +524,6 @@ const ProfilePage: React.FC = () => {
         {/* ═══════════════════════════════════════════════════════════ */}
         {/* Section: Participated Events — Event cards grid           */}
         {/* ═══════════════════════════════════════════════════════════ */}
-        {!isAdmin && (
           <div className="space-y-4">
             <button
               onClick={() => setExpandedEvents(!expandedEvents)}
@@ -888,12 +653,11 @@ const ProfilePage: React.FC = () => {
               )}
             </AnimatePresence>
           </div>
-        )}
+        
 
         {/* ═══════════════════════════════════════════════════════════ */}
         {/* Section: Won Events & Certificates — Trophy cards          */}
         {/* ═══════════════════════════════════════════════════════════ */}
-        {!isAdmin && (
           <div className="space-y-4">
             <button
               onClick={() => setExpandedCerts(!expandedCerts)}
@@ -1013,7 +777,7 @@ const ProfilePage: React.FC = () => {
                               </button>
                             </div>
 
-                            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-transparent via-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+                            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-transparent via-white/2 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
                           </motion.div>
                         );
                       })}
@@ -1023,10 +787,9 @@ const ProfilePage: React.FC = () => {
               )}
             </AnimatePresence>
           </div>
-        )} 
+        
 
         {/* Section 3: Contact for Certificate Queries */}
-        {!isAdmin && (
           <div className="space-y-4 pt-2">
             <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
               <div className="flex items-center gap-2">
@@ -1073,11 +836,10 @@ const ProfilePage: React.FC = () => {
               ))}
             </div>
           </div>
-        )}
+        
 
         {/* Section 3: Security & Password Change */}
-        {
-          !isAdmin && (
+
             <div className="space-y-4 pt-2">
           <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
             <div className="flex items-center gap-2">
@@ -1254,8 +1016,7 @@ const ProfilePage: React.FC = () => {
             </form>
           )}
         </div>
-          )
-        }
+          
       </div>
     </div>
   );

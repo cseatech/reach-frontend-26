@@ -7,7 +7,7 @@ import {
   Loader2,
   LogOut,
 } from "lucide-react";
-import { useAuth, type UserRole } from "../../context/AuthContext";
+import { useAuth } from "../../context/AuthContext";
 import PasswordInput from "../../userSide/components/PasswordInput";
 import { AdminEventView } from "../components/eventAdmin/AdminEventView";
 import { SuperAdminEventView } from "../components/eventAdmin/SuperAdminEventView";
@@ -17,37 +17,13 @@ const AdminLoginPage: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const { role, tokenRole, user, isAuthenticated, isInitialized } = auth;
+  const { user, isAuthenticated, isInitialized } = auth;
   const isLoggedIn = Boolean(isAuthenticated && user);
-
-  // Derive effective role from AuthContext state and user details
-  const effectiveRole: UserRole =
-    role !== "public"
-      ? role
-      : tokenRole !== "public"
-        ? tokenRole
-        : user?.role === "superadmin" || (user?.role === "admin" && user?.privileged)
-          ? "superadmin"
-          : user?.role === "admin"
-            ? "admin"
-            : "public";
-
-  const canAccessAdmin =
-    role === "admin" ||
-    role === "superadmin" ||
-    tokenRole === "admin" ||
-    tokenRole === "superadmin" ||
-    user?.role === "admin" ||
-    user?.role === "superadmin";
-
-  const canAccessSuperAdmin =
-    role === "superadmin" ||
-    tokenRole === "superadmin" ||
-    user?.role === "superadmin" ||
-    (user?.role === "admin" && Boolean(user?.privileged));
-
-  const isStaffRole =
-    isLoggedIn && (effectiveRole === "admin" || effectiveRole === "superadmin");
+  const hasUserId = user?.id != null || user?.user_id != null;
+  const hasAdminId = user?.admin_id != null || user?.adminId != null;
+  const isAdmin = !hasUserId && hasAdminId;
+  const isSuperAdmin = isAdmin && user?.privileged === true;
+  const isStaffRole = isLoggedIn && isAdmin;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,7 +56,7 @@ const AdminLoginPage: React.FC = () => {
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 text-xs font-mono font-semibold shadow-[0_0_15px_rgba(0,240,255,0.2)]">
               <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00f0ff] animate-pulse" />
               <span>
-                {effectiveRole === "superadmin" && canAccessSuperAdmin
+                {isSuperAdmin
                   ? "SUPERADMIN AUTHORIZED"
                   : "ADMIN AUTHORIZED"}
               </span>
@@ -99,9 +75,9 @@ const AdminLoginPage: React.FC = () => {
 
         {/* Render Single View Matching Admin Role */}
         <div className="flex-1">
-          {effectiveRole === "superadmin" && canAccessSuperAdmin ? (
+          {isSuperAdmin ? (
             <SuperAdminEventView />
-          ) : effectiveRole === "admin" && canAccessAdmin ? (
+          ) : isAdmin ? (
             <AdminEventView />
           ) : null}
         </div>
