@@ -1,25 +1,339 @@
-<!doctype html>
-<html lang="en" class="scroll-smooth">
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/csea-logo.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SYNC'26</title>
-  <meta name="description"
-    content="SYNC 2026 - The premier national level technical symposium hosted by the Computer Science and Engineering Association (CSEA), Department of CSE, College of Engineering Guindy, Anna University." />
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <title>REACH 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Syne:wght@400;600;700;800&display=swap"
-    rel="stylesheet">
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
 </head>
+<body>
+  <!-- Fixed Ignis Background -->
+  <div class="ignis-backdrop" aria-hidden="true">
+    <img src="assets/ignis-bg.jpg" alt="" class="ignis-bg-img" />
+    <div class="ignis-vignette"></div>
+    <canvas id="ember-canvas"></canvas>
+  </div>
 
-<body
-  class="bg-[#020814] text-slate-100 font-inter antialiased selection:bg-cyan-500 selection:text-black overflow-x-hidden">
-  <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
+  <!-- Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#hero" class="brand">
+        <span class="brand-mark" aria-hidden="true">🔥</span>
+        <span class="brand-text">REACH</span>
+        <span class="brand-tag">IGNIS · PYRA</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#about">About</a>
+        <a href="#events">Events</a>
+        <a href="#workshops">Workshops</a>
+        <a href="#schedule">Schedule</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="btn btn-ghost" data-open-auth="signin">Sign In</button>
+        <button type="button" class="btn btn-primary" data-open-auth="register">Register</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero" id="hero">
+      <div class="container hero-content">
+        <div class="hero-badge">
+          <span class="pulse-dot"></span>
+          <span>CSEA · CEG, Anna University · National Technical Symposium</span>
+        </div>
+
+        <h1 class="hero-title">
+          FORGED IN <span class="text-gradient">IGNIS</span>,<br />
+          RISING AS <span class="text-gradient-alt">PYRA</span>
+        </h1>
+
+        <p class="hero-subtitle">
+          Where raw intellect meets relentless innovation. Join thousands of developers,
+          creators, and problem-solvers at CEG’s flagship computer science symposium.
+        </p>
+
+        <div class="hero-cta">
+          <button type="button" class="btn btn-primary btn-lg" data-open-auth="register">
+            Claim Your Pass
+          </button>
+          <a href="#events" class="btn btn-outline btn-lg">Explore Events</a>
+        </div>
+
+        <!-- Countdown -->
+        <div class="countdown" aria-label="Symposium Countdown">
+          <div class="count-box">
+            <span class="count-num" id="cd-days">14</span>
+            <span class="count-label">Days</span>
+          </div>
+          <div class="count-sep">:</div>
+          <div class="count-box">
+            <span class="count-num" id="cd-hours">08</span>
+            <span class="count-label">Hours</span>
+          </div>
+          <div class="count-sep">:</div>
+          <div class="count-box">
+            <span class="count-num" id="cd-mins">42</span>
+            <span class="count-label">Mins</span>
+          </div>
+          <div class="count-sep">:</div>
+          <div class="count-box">
+            <span class="count-num" id="cd-secs">19</span>
+            <span class="count-label">Secs</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Strip -->
+    <section class="stats-strip" id="about">
+      <div class="container stats-grid">
+        <article class="stat-card">
+          <span class="stat-value">40+</span>
+          <span class="stat-title">Technical &amp; Non-Tech Events</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">5,000+</span>
+          <span class="stat-title">Participants Nationwide</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">₹3L+</span>
+          <span class="stat-title">Total Prize Pool</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">3 Days</span>
+          <span class="stat-title">Of Pure Innovation</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- Events Section -->
+    <section class="section" id="events">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">COMPETE &amp; CONQUER</p>
+            <h2 class="section-title">Flagship Events</h2>
+          </div>
+          <div class="filter-tabs" role="tablist" aria-label="Event categories">
+            <button type="button" class="tab-btn active" data-filter="all">All</button>
+            <button type="button" class="tab-btn" data-filter="coding">Coding</button>
+            <button type="button" class="tab-btn" data-filter="workshops">Workshops</button>
+            <button type="button" class="tab-btn" data-filter="nontech">Non-Tech</button>
+          </div>
+        </div>
+
+        <div class="cards-grid" id="events-grid">
+          <article class="event-card" data-category="coding">
+            <div class="card-top">
+              <span class="chip chip-ember">Coding</span>
+              <span class="card-prize">₹50,000</span>
+            </div>
+            <h3>PyraCode All-Nighter</h3>
+            <p>
+              An intense overnight algorithmic &amp; competitive programming marathon testing
+              speed, stamina, and optimality.
+            </p>
+            <div class="card-footer">
+              <span>Team of 1–2</span>
+              <button type="button" class="link-btn" data-open-auth="register">Register →</button>
+            </div>
+          </article>
+
+          <article class="event-card" data-category="coding">
+            <div class="card-top">
+              <span class="chip chip-ember">Hackathon</span>
+              <span class="card-prize">₹75,000</span>
+            </div>
+            <h3>Ignis 24H Hack</h3>
+            <p>
+              Build, ship, and pitch full-stack AI and systems prototypes in 24 hours
+              before industry mentors.
+            </p>
+            <div class="card-footer">
+              <span>Team of 2–4</span>
+              <button type="button" class="link-btn" data-open-auth="register">Register →</button>
+            </div>
+          </article>
+
+          <article class="event-card" data-category="workshops" id="workshops">
+            <div class="card-top">
+              <span class="chip chip-marigold">Workshop</span>
+              <span class="card-prize">Certified</span>
+            </div>
+            <h3>Generative AI &amp; Systems</h3>
+            <p>
+              Hands-on deep dive into LLM orchestration, vector pipelines, and
+              production-grade inference optimization.
+            </p>
+            <div class="card-footer">
+              <span>Individual</span>
+              <button type="button" class="link-btn" data-open-auth="register">Book Seat →</button>
+            </div>
+          </article>
+
+          <article class="event-card" data-category="coding">
+            <div class="card-top">
+              <span class="chip chip-ember">Security</span>
+              <span class="card-prize">₹30,000</span>
+            </div>
+            <h3>Ember CTF</h3>
+            <p>
+              Capture The Flag across web exploitation, cryptography, reverse
+              engineering, and binary pwn challenges.
+            </p>
+            <div class="card-footer">
+              <span>Team of 1–3</span>
+              <button type="button" class="link-btn" data-open-auth="register">Register →</button>
+            </div>
+          </article>
+
+          <article class="event-card" data-category="workshops">
+            <div class="card-top">
+              <span class="chip chip-marigold">Workshop</span>
+              <span class="card-prize">Certified</span>
+            </div>
+            <h3>Cloud Native &amp; Kubernetes</h3>
+            <p>
+              Architect resilient microservices, zero-downtime deployments, and
+              observability stacks from scratch.
+            </p>
+            <div class="card-footer">
+              <span>Individual</span>
+              <button type="button" class="link-btn" data-open-auth="register">Book Seat →</button>
+            </div>
+          </article>
+
+          <article class="event-card" data-category="nontech">
+            <div class="card-top">
+              <span class="chip chip-turmeric">Non-Tech</span>
+              <span class="card-prize">₹20,000</span>
+            </div>
+            <h3>Ash &amp; Cipher</h3>
+            <p>
+              A high-stakes treasure hunt and lateral-thinking puzzle trail across the
+              historic CEG campus.
+            </p>
+            <div class="card-footer">
+              <span>Team of 2–3</span>
+              <button type="button" class="link-btn" data-open-auth="register">Register →</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Schedule Section -->
+    <section class="section" id="schedule">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">THE TIMELINE</p>
+            <h2 class="section-title">3 Days of Ignis &amp; Pyra</h2>
+          </div>
+        </div>
+
+        <div class="timeline-grid">
+          <div class="timeline-card">
+            <span class="day-badge">DAY 01</span>
+            <h3>The Spark</h3>
+            <ul>
+              <li><span>09:00 AM</span> Inauguration &amp; Keynote</li>
+              <li><span>11:00 AM</span> GenAI Workshop Begins</li>
+              <li><span>02:00 PM</span> Ignis 24H Hack Kickoff</li>
+              <li><span>06:00 PM</span> Ember CTF Qualifiers</li>
+            </ul>
+          </div>
+          <div class="timeline-card">
+            <span class="day-badge">DAY 02</span>
+            <h3>The Blaze</h3>
+            <ul>
+              <li><span>09:30 AM</span> Cloud Native Workshop</li>
+              <li><span>01:00 PM</span> Ash &amp; Cipher Campus Hunt</li>
+              <li><span>05:00 PM</span> Hack Finalist Demos</li>
+              <li><span>09:00 PM</span> PyraCode All-Nighter</li>
+            </ul>
+          </div>
+          <div class="timeline-card">
+            <span class="day-badge">DAY 03</span>
+            <h3>The Ascent</h3>
+            <ul>
+              <li><span>10:00 AM</span> Industry Panel &amp; Internships</li>
+              <li><span>01:30 PM</span> Grand Coding Finals</li>
+              <li><span>04:30 PM</span> Valedictory &amp; Prize Distribution</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">🔥</span>
+          <span class="brand-text">REACH</span>
+          <span class="brand-tag">IGNIS · PYRA</span>
+        </div>
+        <p class="footer-note">
+          Computer Science and Engineering Association (CSEA), College of Engineering, Guindy, Anna University, Chennai.
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="#about">About</a>
+        <a href="#events">Events</a>
+        <a href="#workshops">Workshops</a>
+        <button type="button" class="link-btn" data-open-auth="signin">Portal Login</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Auth Modal (abacus.org.in/auth inspired) -->
+  <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <button type="button" class="dialog-close" id="close-auth" aria-label="Close modal">✕</button>
+
+      <div class="auth-header">
+        <span class="brand-tag">REACH PORTAL</span>
+        <h2 id="auth-title">Enter the Forge</h2>
+        <p>Sign in or create your symposium pass.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="signin">Sign In</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Register</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div class="field" id="name-field" hidden>
+          <label for="auth-name">Full Name</label>
+          <input type="text" id="auth-name" placeholder="Arjun Karthik" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="auth-email">College / Personal Email</label>
+          <input type="email" id="auth-email" placeholder="you@ceg.edu.in" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input type="password" id="auth-password" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="auth-submit">Sign In</button>
+        <p class="auth-feedback" id="auth-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="script.js"></script>
 </body>
-
 </html>
