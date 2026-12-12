@@ -16,6 +16,7 @@
   <!-- Fixed Ignis Background -->
   <div class="ignis-backdrop" aria-hidden="true">
     <img src="assets/ignis-bg.jpg" alt="" class="ignis-bg-img" />
+    <canvas id="light-tunnel-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; mix-blend-mode: screen;"></canvas>
     <div class="ignis-vignette"></div>
     <canvas id="ember-canvas"></canvas>
   </div>
@@ -23,17 +24,16 @@
   <!-- Navigation -->
   <header class="navbar" id="navbar">
     <div class="container nav-inner">
-      <a href="#hero" class="brand">
-        <span class="brand-mark" aria-hidden="true">🔥</span>
-        <span class="brand-text">REACH</span>
-        <span class="brand-tag">IGNIS · PYRA</span>
+      <a href="#hero" class="brand" aria-label="CSEA Home">
+        <img src="/logo.png" alt="CSEA Logo" style="height: 38px; width: auto; object-fit: contain;" />
       </a>
 
       <nav class="nav-links" aria-label="Primary">
+        <a href="#hero">Home</a>
         <a href="#about">About</a>
         <a href="#events">Events</a>
-        <a href="#workshops">Workshops</a>
-        <a href="#schedule">Schedule</a>
+        <a href="#sponsors">Sponsors</a>
+        <a href="#contact">Contact</a>
       </nav>
 
       <div class="nav-actions">
@@ -49,17 +49,18 @@
       <div class="container hero-content">
         <div class="hero-badge">
           <span class="pulse-dot"></span>
-          <span>CSEA · CEG, Anna University · National Technical Symposium</span>
+          <span>CSEA-CEG PRESENTS · ANNA UNIVERSITY, CHENNAI</span>
         </div>
 
         <h1 class="hero-title">
-          FORGED IN <span class="text-gradient">IGNIS</span>,<br />
-          RISING AS <span class="text-gradient-alt">PYRA</span>
+          REACH <span class="text-gradient">&apos;26</span><br />
+          <span class="text-gradient-alt">IGNIS · PYRA</span>
         </h1>
 
         <p class="hero-subtitle">
-          Where raw intellect meets relentless innovation. Join thousands of developers,
-          creators, and problem-solvers at CEG’s flagship computer science symposium.
+          The flagship technical symposium by the Computer Science and Engineering Association (CSEA),
+          CEG — uniting budding engineers through competitive coding, workshops, hackathons, and
+          inter-departmental collaboration.
         </p>
 
         <div class="hero-cta">
@@ -94,25 +95,41 @@
       </div>
     </section>
 
-    <!-- Stats Strip -->
+    <!-- Stats Strip (About REACH) -->
     <section class="stats-strip" id="about">
-      <div class="container stats-grid">
-        <article class="stat-card">
-          <span class="stat-value">40+</span>
-          <span class="stat-title">Technical &amp; Non-Tech Events</span>
-        </article>
-        <article class="stat-card">
-          <span class="stat-value">5,000+</span>
-          <span class="stat-title">Participants Nationwide</span>
-        </article>
-        <article class="stat-card">
-          <span class="stat-value">₹3L+</span>
-          <span class="stat-title">Total Prize Pool</span>
-        </article>
-        <article class="stat-card">
-          <span class="stat-value">3 Days</span>
-          <span class="stat-title">Of Pure Innovation</span>
-        </article>
+      <div class="container">
+        <div class="section-header" style="margin-bottom: 1.5rem;">
+          <h2 class="section-title">ABOUT</h2>
+        </div>
+
+        <div class="about-cards-grid">
+          <article class="about-bg-card">
+            <h3 style="text-align: center; color: var(--marigold); letter-spacing: 0.12em;">ABOUT REACH</h3>
+            <p>
+              Reach is an intra-college symposium hosted by the Department of Computer Science. It is
+              conducted with the notion of aggrandizing the intellect and kindling the passion for
+              computer science in budding engineers. Reach promotes inter-department collaboration and
+              interdisciplinary activities. Apart from technical events, it focuses on other
+              nontechnical events to maintain the perfect equilibrium between tech and non-tech
+              events. This year, we have decided to have the events around Digital Well-being. Reach
+              &apos;26 is about to blossom afresh on 25th and 26th of September, 2026. Encompassing
+              multifarious events, this version has the benchmark features to enthrall the multitude,
+              albeit in a sustainable manner. Every experience brings a greater clarity of vision and
+              thus with the past experiences, Reach &apos;26 is all set to reach further horizons.
+            </p>
+          </article>
+          <article class="about-bg-card">
+            <h3 style="text-align: center; color: var(--marigold); letter-spacing: 0.12em;">ABOUT CSEA</h3>
+            <p>
+              The Computer Science and Engineering Association (CSEA) of College of Engineering
+              Guindy is an association with a legacy of more than 35 years, established for the
+              primary goal of Knowledge Advancement. Being the brainchild of Department of Computer
+              Science and Engineering (DCSE) of CEG, one of the oldest engineering colleges of the
+              country, the association ensures that the role of technocrats and specialists in
+              various industries is implied.
+            </p>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -120,158 +137,164 @@
     <section class="section" id="events">
       <div class="container">
         <div class="section-header">
-          <div>
-            <p class="eyebrow">COMPETE &amp; CONQUER</p>
-            <h2 class="section-title">Flagship Events</h2>
-          </div>
-          <div class="filter-tabs" role="tablist" aria-label="Event categories">
-            <button type="button" class="tab-btn active" data-filter="all">All</button>
-            <button type="button" class="tab-btn" data-filter="coding">Coding</button>
-            <button type="button" class="tab-btn" data-filter="workshops">Workshops</button>
-            <button type="button" class="tab-btn" data-filter="nontech">Non-Tech</button>
-          </div>
+          <h2 class="section-title">EVENT HIGHLIGHTS</h2>
         </div>
 
-        <div class="cards-grid" id="events-grid">
-          <article class="event-card" data-category="coding">
-            <div class="card-top">
-              <span class="chip chip-ember">Coding</span>
-              <span class="card-prize">₹50,000</span>
+        <div class="cards-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+          <article class="stat-card" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.85rem; padding: 2.25rem 1.5rem;">
+            <div style="width: 54px; height: 54px; border-radius: 50%; background: rgba(242, 169, 60, 0.14); border: 1px solid var(--rust-copper); display: grid; place-items: center; color: var(--marigold);">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
             </div>
-            <h3>PyraCode All-Nighter</h3>
-            <p>
-              An intense overnight algorithmic &amp; competitive programming marathon testing
-              speed, stamina, and optimality.
-            </p>
-            <div class="card-footer">
-              <span>Team of 1–2</span>
-              <button type="button" class="link-btn" data-open-auth="register">Register →</button>
-            </div>
+            <h3 style="font-size: 1.2rem; color: var(--warm-bone);">February 19-21, 2026</h3>
+            <p style="color: var(--warm-bone-muted); font-size: 0.92rem;">Three days of immersive experiences</p>
           </article>
 
-          <article class="event-card" data-category="coding">
-            <div class="card-top">
-              <span class="chip chip-ember">Hackathon</span>
-              <span class="card-prize">₹75,000</span>
+          <article class="stat-card" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.85rem; padding: 2.25rem 1.5rem;">
+            <div style="width: 54px; height: 54px; border-radius: 50%; background: rgba(242, 169, 60, 0.14); border: 1px solid var(--rust-copper); display: grid; place-items: center; color: var(--marigold);">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
             </div>
-            <h3>Ignis 24H Hack</h3>
-            <p>
-              Build, ship, and pitch full-stack AI and systems prototypes in 24 hours
-              before industry mentors.
-            </p>
-            <div class="card-footer">
-              <span>Team of 2–4</span>
-              <button type="button" class="link-btn" data-open-auth="register">Register →</button>
-            </div>
+            <h3 style="font-size: 1.2rem; color: var(--warm-bone);">CEG, Anna University</h3>
+            <p style="color: var(--warm-bone-muted); font-size: 0.92rem;">Guindy - Chennai, Tamil Nadu</p>
           </article>
 
-          <article class="event-card" data-category="workshops" id="workshops">
-            <div class="card-top">
-              <span class="chip chip-marigold">Workshop</span>
-              <span class="card-prize">Certified</span>
+          <article class="stat-card" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.85rem; padding: 2.25rem 1.5rem;">
+            <div style="width: 54px; height: 54px; border-radius: 50%; background: rgba(242, 169, 60, 0.14); border: 1px solid var(--rust-copper); display: grid; place-items: center; color: var(--marigold);">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
-            <h3>Generative AI &amp; Systems</h3>
-            <p>
-              Hands-on deep dive into LLM orchestration, vector pipelines, and
-              production-grade inference optimization.
-            </p>
-            <div class="card-footer">
-              <span>Individual</span>
-              <button type="button" class="link-btn" data-open-auth="register">Book Seat →</button>
-            </div>
-          </article>
-
-          <article class="event-card" data-category="coding">
-            <div class="card-top">
-              <span class="chip chip-ember">Security</span>
-              <span class="card-prize">₹30,000</span>
-            </div>
-            <h3>Ember CTF</h3>
-            <p>
-              Capture The Flag across web exploitation, cryptography, reverse
-              engineering, and binary pwn challenges.
-            </p>
-            <div class="card-footer">
-              <span>Team of 1–3</span>
-              <button type="button" class="link-btn" data-open-auth="register">Register →</button>
-            </div>
-          </article>
-
-          <article class="event-card" data-category="workshops">
-            <div class="card-top">
-              <span class="chip chip-marigold">Workshop</span>
-              <span class="card-prize">Certified</span>
-            </div>
-            <h3>Cloud Native &amp; Kubernetes</h3>
-            <p>
-              Architect resilient microservices, zero-downtime deployments, and
-              observability stacks from scratch.
-            </p>
-            <div class="card-footer">
-              <span>Individual</span>
-              <button type="button" class="link-btn" data-open-auth="register">Book Seat →</button>
-            </div>
-          </article>
-
-          <article class="event-card" data-category="nontech">
-            <div class="card-top">
-              <span class="chip chip-turmeric">Non-Tech</span>
-              <span class="card-prize">₹20,000</span>
-            </div>
-            <h3>Ash &amp; Cipher</h3>
-            <p>
-              A high-stakes treasure hunt and lateral-thinking puzzle trail across the
-              historic CEG campus.
-            </p>
-            <div class="card-footer">
-              <span>Team of 2–3</span>
-              <button type="button" class="link-btn" data-open-auth="register">Register →</button>
-            </div>
+            <h3 style="font-size: 1.2rem; color: var(--warm-bone);">1500+ Attendees</h3>
+            <p style="color: var(--warm-bone-muted); font-size: 0.92rem;">Industry experts, leaders &amp; innovators</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Schedule Section -->
-    <section class="section" id="schedule">
+    <!-- Sponsors Section -->
+    <section class="section" id="sponsors">
       <div class="container">
         <div class="section-header">
-          <div>
-            <p class="eyebrow">THE TIMELINE</p>
-            <h2 class="section-title">3 Days of Ignis &amp; Pyra</h2>
+          <h2 class="section-title">SPONSORS</h2>
+        </div>
+        <div class="grid-motion" id="sponsors-grid-motion" aria-label="Sponsors">
+          <div class="grid-motion__plane" id="sponsors-plane"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Developers Section -->
+    <section class="section" id="developers">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">DEVELOPERS</h2>
+        </div>
+        <div class="bounce-cards" id="developers-bounce">
+          <div class="bounce-cards__card" data-dev-index="0">
+            <img src="https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789223158/varshini.jpg" alt="Varshini K V" draggable="false" />
+            <div class="bounce-cards__info">
+              <h3>Varshini K V</h3>
+              <p>Fullstack Developer</p>
+              <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.4rem;">
+                <a href="https://github.com/Varshini1409" target="_blank" rel="noreferrer" aria-label="GitHub" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+                <a href="https://linkedin.com/in/varshini-k-v-278509343" target="_blank" rel="noreferrer" aria-label="LinkedIn" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></a>
+              </div>
+            </div>
+          </div>
+          <div class="bounce-cards__card" data-dev-index="1">
+            <img src="https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789222583/vishal_photo.jpg" alt="Vishal A" draggable="false" />
+            <div class="bounce-cards__info">
+              <h3>Vishal A</h3>
+              <p>Fullstack Developer</p>
+              <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.4rem;">
+                <a href="https://github.com/VISHAL2006git" target="_blank" rel="noreferrer" aria-label="GitHub" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+                <a href="https://linkedin.com/in/vishal-a-2bb5b0323" target="_blank" rel="noreferrer" aria-label="LinkedIn" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></a>
+              </div>
+            </div>
+          </div>
+          <div class="bounce-cards__card" data-dev-index="2">
+            <img src="https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789226597/arshad.jpg" alt="Arshad N R" draggable="false" />
+            <div class="bounce-cards__info">
+              <h3>Arshad N R</h3>
+              <p>Backend Developer</p>
+              <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.4rem;">
+                <a href="https://github.com/Arshad-nr" target="_blank" rel="noreferrer" aria-label="GitHub" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+                <a href="https://linkedin.com/in/arshad-nr-10a5b43b7" target="_blank" rel="noreferrer" aria-label="LinkedIn" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></a>
+              </div>
+            </div>
+          </div>
+          <div class="bounce-cards__card" data-dev-index="3">
+            <img src="https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789222802/spl_profile_sq2.jpg" alt="Lokashakthivel SP" draggable="false" />
+            <div class="bounce-cards__info">
+              <h3>Lokashakthivel SP</h3>
+              <p>Backend Developer</p>
+              <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.4rem;">
+                <a href="https://github.com/lokashakthivel-sp" target="_blank" rel="noreferrer" aria-label="GitHub" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+                <a href="https://linkedin.com/in/lokashakthivel-sp" target="_blank" rel="noreferrer" aria-label="LinkedIn" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></a>
+              </div>
+            </div>
+          </div>
+          <div class="bounce-cards__card" data-dev-index="4">
+            <img src="https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789223894/varshan.jpg" alt="Srivarshan M" draggable="false" />
+            <div class="bounce-cards__info">
+              <h3>Srivarshan M</h3>
+              <p>Fullstack Developer</p>
+              <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.4rem;">
+                <a href="https://github.com/srivarshan1503" target="_blank" rel="noreferrer" aria-label="GitHub" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+                <a href="https://linkedin.com/in/srivarshancse1503" target="_blank" rel="noreferrer" aria-label="LinkedIn" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></a>
+              </div>
+            </div>
+          </div>
+          <div class="bounce-cards__card" data-dev-index="5">
+            <img src="https://res.cloudinary.com/dkh8sjjw4/image/upload/v1789221895/josh.jpg" alt="Joshua Iniyan P" draggable="false" />
+            <div class="bounce-cards__info">
+              <h3>Joshua Iniyan P</h3>
+              <p>Fullstack Developer</p>
+              <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.4rem;">
+                <a href="https://github.com/J0sh-ini" target="_blank" rel="noreferrer" aria-label="GitHub" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+                <a href="https://linkedin.com/in/joshua-iniyan-298065376/" target="_blank" rel="noreferrer" aria-label="LinkedIn" style="color: var(--warm-bone); display: inline-flex; padding: 4px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></a>
+              </div>
+            </div>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="timeline-grid">
-          <div class="timeline-card">
-            <span class="day-badge">DAY 01</span>
-            <h3>The Spark</h3>
-            <ul>
-              <li><span>09:00 AM</span> Inauguration &amp; Keynote</li>
-              <li><span>11:00 AM</span> GenAI Workshop Begins</li>
-              <li><span>02:00 PM</span> Ignis 24H Hack Kickoff</li>
-              <li><span>06:00 PM</span> Ember CTF Qualifiers</li>
-            </ul>
-          </div>
-          <div class="timeline-card">
-            <span class="day-badge">DAY 02</span>
-            <h3>The Blaze</h3>
-            <ul>
-              <li><span>09:30 AM</span> Cloud Native Workshop</li>
-              <li><span>01:00 PM</span> Ash &amp; Cipher Campus Hunt</li>
-              <li><span>05:00 PM</span> Hack Finalist Demos</li>
-              <li><span>09:00 PM</span> PyraCode All-Nighter</li>
-            </ul>
-          </div>
-          <div class="timeline-card">
-            <span class="day-badge">DAY 03</span>
-            <h3>The Ascent</h3>
-            <ul>
-              <li><span>10:00 AM</span> Industry Panel &amp; Internships</li>
-              <li><span>01:30 PM</span> Grand Coding Finals</li>
-              <li><span>04:30 PM</span> Valedictory &amp; Prize Distribution</li>
-            </ul>
-          </div>
+    <!-- Contact Section -->
+    <section class="section" id="contact">
+      <div class="container">
+        <div class="section-header" style="gap: 0.75rem;">
+          <h2 class="section-title">CONTACT US</h2>
+          <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 0.16em; color: var(--marigold);">REACH OUT</p>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+          <article class="stat-card">
+            <h3 style="font-size: 1.05rem; color: var(--warm-bone); margin-bottom: 0.25rem;">Jaison JV</h3>
+            <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--marigold); margin-bottom: 0.6rem;">CHAIRPERSON</p>
+            <p style="color: var(--warm-bone-muted); font-size: 0.85rem;">+91 90256 01119</p>
+            <p style="color: var(--warm-bone-muted); font-size: 0.8rem; word-break: break-word;">chairman@abacus.org.in</p>
+          </article>
+          <article class="stat-card">
+            <h3 style="font-size: 1.05rem; color: var(--warm-bone); margin-bottom: 0.25rem;">Varsha S</h3>
+            <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--marigold); margin-bottom: 0.6rem;">CHAIRPERSON</p>
+            <p style="color: var(--warm-bone-muted); font-size: 0.85rem;">+91 80562 46330</p>
+            <p style="color: var(--warm-bone-muted); font-size: 0.8rem; word-break: break-word;">chairman@abacus.org.in</p>
+          </article>
+          <article class="stat-card">
+            <h3 style="font-size: 1.05rem; color: var(--warm-bone); margin-bottom: 0.25rem;">Nethra B</h3>
+            <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--marigold); margin-bottom: 0.6rem;">VICE CHAIRPERSON</p>
+            <p style="color: var(--warm-bone-muted); font-size: 0.85rem;">+91 63812 02110</p>
+            <p style="color: var(--warm-bone-muted); font-size: 0.8rem; word-break: break-word;">vicechairman@abacus.org.in</p>
+          </article>
+          <article class="stat-card">
+            <h3 style="font-size: 1.05rem; color: var(--warm-bone); margin-bottom: 0.25rem;">Dhanush T</h3>
+            <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--marigold); margin-bottom: 0.6rem;">VICE CHAIRPERSON</p>
+            <p style="color: var(--warm-bone-muted); font-size: 0.85rem;">+91 81248 68540</p>
+            <p style="color: var(--warm-bone-muted); font-size: 0.8rem; word-break: break-word;">vicechairman@abacus.org.in</p>
+          </article>
+          <article class="stat-card">
+            <h3 style="font-size: 1.05rem; color: var(--warm-bone); margin-bottom: 0.25rem;">Roopa Varshini R</h3>
+            <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em; color: var(--marigold); margin-bottom: 0.6rem;">GENERAL SECRETARY</p>
+            <p style="color: var(--warm-bone-muted); font-size: 0.85rem;">+91 90926 15584</p>
+            <p style="color: var(--warm-bone-muted); font-size: 0.8rem; word-break: break-word;">generalsecretary@abacus.org.in</p>
+          </article>
         </div>
       </div>
     </section>
@@ -279,22 +302,21 @@
 
   <!-- Footer -->
   <footer class="footer">
-    <div class="container footer-inner">
-      <div>
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">🔥</span>
-          <span class="brand-text">REACH</span>
-          <span class="brand-tag">IGNIS · PYRA</span>
-        </div>
-        <p class="footer-note">
-          Computer Science and Engineering Association (CSEA), College of Engineering, Guindy, Anna University, Chennai.
-        </p>
-      </div>
-      <div class="footer-links">
-        <a href="#about">About</a>
-        <a href="#events">Events</a>
-        <a href="#workshops">Workshops</a>
-        <button type="button" class="link-btn" data-open-auth="signin">Portal Login</button>
+    <div class="container" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+      <div style="width: 84px;" aria-hidden="true"></div>
+      <p style="font-size: 0.85rem; color: var(--warm-bone-muted); text-align: center;">
+        &copy; 2026 CSEA-CEG. All Rights Reserved.
+      </p>
+      <div class="footer-links" style="gap: 1.1rem;">
+        <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram" style="display: inline-flex;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+        </a>
+        <a href="https://linkedin.com" target="_blank" rel="noreferrer" aria-label="LinkedIn" style="display: inline-flex;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+        </a>
+        <a href="mailto:chairman@abacus.org.in" aria-label="Email" style="display: inline-flex;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        </a>
       </div>
     </div>
   </footer>
