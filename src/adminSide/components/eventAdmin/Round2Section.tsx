@@ -7,63 +7,137 @@ import {
     Trophy,
     Trash2,
 } from 'lucide-react';
-import type { ParticipantUser } from '../../../services/eventsApi';
+import { addWinnerTeam } from '../../../services/eventsApi';
+import type { EventWinnerRecord, ParticipantUser } from '../../../services/eventsApi';
+import { exportParticipantsToCsv } from '../../utils/csvExport';
 import {
     WINNER_POSITION_OPTIONS,
     getPositionBadgeClass,
     getPositionLabel,
+    groupParticipantsByTeam,
+    groupWinnersByTeam,
 } from './eventAdminHelpers';
 
 interface Round2SectionProps {
+    eventId: number;
+    eventName: string;
     r2Participants: ParticipantUser[];
-    r2TeamsMap: { [teamNo: number]: ParticipantUser[] };
-    filteredR2Participants: ParticipantUser[];
-    filteredR2TeamsMap: { [teamNo: number]: ParticipantUser[] };
+    eventWinners?: EventWinnerRecord[];
     teamMarks: Record<number, number | null>;
     r2Loading: boolean;
     r2Error: string | null;
-    expanded: boolean;
-    onToggleExpand: () => void;
-    r2SearchQuery: string;
-    onR2SearchChange: (value: string) => void;
-    onExportR2Csv: () => void;
+    onActionMessage: (message: { type: 'success' | 'error'; text: string } | null) => void;
     // Optional Superadmin R2 & Winner selection controls
     r2ActionTeamNo?: number | string | null;
     onRemoveR2Team?: (teamNo: number) => void;
-    winnerPositionByTeam?: Map<number, number>;
     winnerActionTeamNo?: number | string | null;
-    onAddWinnerTeam?: (teamNo: number, position: number) => void;
+    onSetWinnerActionTeamNo?: (teamNo: number | string | null) => void;
+    onRefreshWinners?: (eventId: number | string) => Promise<void>;
 }
 
 export const Round2Section: React.FC<Round2SectionProps> = ({
+    eventId,
+    eventName,
     r2Participants,
-    r2TeamsMap,
-    filteredR2Participants,
-    filteredR2TeamsMap,
+    eventWinners = [],
     teamMarks,
     r2Loading,
     r2Error,
-    expanded,
-    onToggleExpand,
-    r2SearchQuery,
-    onR2SearchChange,
-    onExportR2Csv,
     r2ActionTeamNo = null,
     onRemoveR2Team,
-    winnerPositionByTeam,
     winnerActionTeamNo = null,
-    onAddWinnerTeam,
+    onSetWinnerActionTeamNo,
+    onRefreshWinners,
+    onActionMessage,
 }) => {
     const [winnerPositionDrafts, setWinnerPositionDrafts] = useState<Record<number, number>>({});
+    const [expanded, setExpanded] = useState(true);
+    const [searchState, setSearchState] = useState<{ eventId: number; query: string } | null>(null);
+    const r2SearchQuery = searchState?.eventId === eventId ? searchState.query : '';
     const canManageR2 = Boolean(onRemoveR2Team);
-    const canSelectWinners = Boolean(onAddWinnerTeam);
+    const canSelectWinners = Boolean(onSetWinnerActionTeamNo && onRefreshWinners);
+    const handleAddWinnerTeam = async (teamNoInput: number, positionInput: number) => {
+        if (!canSelectWinners || !onSetWinnerActionTeamNo || !onRefreshWinners) return;
+        if (winnerActionTeamNo !== null) return;
+        const teamNo = Number(teamNoInput);
+        const position = Number(positionInput);
+        if (!Number.isInteger(teamNo) || teamNo <= 0) {
+            onActionMessage({ type: 'error', text: 'Please select a valid Round 2 team.' });
+            return;
+        }
+        if (![1, 2, 3].includes(position)) {
+            onActionMessage({ type: 'error', text: 'Please select a valid winner position (1st - 3rd).' });
+            return;
+        }
+
+        onSetWinnerActionTeamNo(teamNo);
+        onActionMessage(null);
+        try {
+            const response = await addWinnerTeam(eventId, teamNo, position);
+            if (response.success) {
+                await onRefreshWinners(eventId);
+                onActionMessage({
+                    type: 'success',
+                    text: response.message || `Team #${teamNo} added as ${getPositionLabel(position)} winner.`,
+                });
+            } else {
+                onActionMessage({
+                    type: 'error',
+                    text: response.message || 'Failed to add winner team.',
+                });
+            }
+        } catch (err: any) {
+            onActionMessage({ type: 'error', text: err?.message || 'Error adding winner team.' });
+        } finally {
+            onSetWinnerActionTeamNo(null);
+        }
+    };
+    const r2TeamsMap = groupParticipantsByTeam(r2Participants);
+    const winnerPositionByTeam = new Map<number, number>();
+    groupWinnersByTeam(eventWinners).forEach((group) => {
+        if (group.team_no !== null) winnerPositionByTeam.set(group.team_no, group.position);
+    });
+    const trimmedR2Query = r2SearchQuery.trim().toLowerCase();
+    const normalizedR2TeamQuery = trimmedR2Query.replace(/^(team\s*#?\s*|#\s*)/i, '').trim();
+    const filteredR2Participants = !trimmedR2Query
+        ? r2Participants
+        : r2Participants.filter((participant) => {
+              const teamNo = participant.team_no !== undefined && participant.team_no !== null
+                  ? String(participant.team_no)
+                  : '';
+              return (
+                  participant.csea_code.toLowerCase().includes(trimmedR2Query) ||
+                  participant.register_number.toLowerCase().includes(trimmedR2Query) ||
+                  participant.full_name.toLowerCase().includes(trimmedR2Query) ||
+                  (normalizedR2TeamQuery !== '' && teamNo.toLowerCase().includes(normalizedR2TeamQuery))
+              );
+          });
+    const filteredR2TeamsMap = groupParticipantsByTeam(filteredR2Participants);
+    const exportR2Csv = () => {
+        if (r2Participants.length === 0) {
+            onActionMessage({ type: 'error', text: 'No Round 2 participants to export.' });
+            return;
+        }
+        try {
+            exportParticipantsToCsv(eventName, r2Participants, 'round2');
+            onActionMessage({
+                type: 'success',
+                text: `Exported ${r2Participants.length} Round 2 participant(s) for "${eventName}" to CSV successfully.`,
+            });
+        } catch (err: any) {
+            onActionMessage({
+                type: 'error',
+                text: err?.message || 'Failed to export Round 2 CSV.',
+            });
+        }
+    };
 
     return (
         <div className="space-y-4 pt-6 border-t border-cyan-500/20">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <button
                     type="button"
-                    onClick={onToggleExpand}
+                    onClick={() => setExpanded((previous) => !previous)}
                     className="flex items-center gap-2 text-left cursor-pointer group"
                     aria-expanded={expanded}
                     aria-controls="round-2-participants"
@@ -84,7 +158,7 @@ export const Round2Section: React.FC<Round2SectionProps> = ({
                     {r2Participants.length > 0 && (
                         <button
                             type="button"
-                            onClick={onExportR2Csv}
+                            onClick={exportR2Csv}
                             className="px-3.5 py-2 rounded-xl text-[11px] font-outfit font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 bg-amber-950/60 hover:bg-amber-900/70 border border-amber-500/40 hover:border-amber-400 text-amber-300 hover:text-white"
                         >
                             <Download className="w-3.5 h-3.5" />
@@ -106,7 +180,9 @@ export const Round2Section: React.FC<Round2SectionProps> = ({
                             <input
                                 type="text"
                                 value={r2SearchQuery}
-                                onChange={(e) => onR2SearchChange(e.target.value)}
+                                onChange={(e) =>
+                                    setSearchState({ eventId, query: e.target.value })
+                                }
                                 placeholder="Filter Round 2 by CSEA code, name, roll no, or team #..."
                                 className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-amber-500/30 rounded-xl text-xs font-mono text-white focus:border-amber-400 focus:outline-none placeholder:text-slate-500"
                             />
@@ -198,7 +274,7 @@ export const Round2Section: React.FC<Round2SectionProps> = ({
                                                                         type="button"
                                                                         disabled={winnerActionTeamNo !== null}
                                                                         onClick={() =>
-                                                                            onAddWinnerTeam?.(
+                                                                            void handleAddWinnerTeam(
                                                                                 tNoNum,
                                                                                 winnerPositionDrafts[tNoNum] ?? 1,
                                                                             )

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
     AlertTriangle,
     Calendar,
@@ -11,43 +11,127 @@ import {
     UserPlus,
     Users,
 } from 'lucide-react';
+import {
+    assignEventAdmin,
+    fetchAllSystemAdmins,
+    fetchEventAdmins,
+    removeEventAdmin,
+} from '../../../services/eventsApi';
 import type { AdminUser, EventItem } from '../../../services/eventsApi';
 
 interface SuperAdminAdminAssignmentProps {
     events: EventItem[];
     loadingEvents: boolean;
     selectedEvent: EventItem | null;
-    adminsLoading: boolean;
-    assignedAdmins: AdminUser[];
-    unassignedAdmins: AdminUser[];
-    searchAdminQuery: string;
-    actionLoadingAdminId: number | null;
-    message: { type: 'success' | 'error'; text: string } | null;
-    onSelectEvent: (event: EventItem) => void;
-    onSearchChange: (query: string) => void;
-    onClearSearch: () => void;
-    onAssignAdmin: (adminId: number) => void;
-    onRemoveAdmin: (adminId: number) => void;
-    onDismissMessage: () => void;
+    onSelectedEventChange: (event: EventItem) => void;
 }
 
 export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps> = ({
     events,
     loadingEvents,
     selectedEvent,
-    adminsLoading,
-    assignedAdmins,
-    unassignedAdmins,
-    searchAdminQuery,
-    actionLoadingAdminId,
-    message,
-    onSelectEvent,
-    onSearchChange,
-    onClearSearch,
-    onAssignAdmin,
-    onRemoveAdmin,
-    onDismissMessage,
+    onSelectedEventChange,
 }) => {
+    const [allSystemAdmins, setAllSystemAdmins] = useState<AdminUser[]>([]);
+    const [assignedAdmins, setAssignedAdmins] = useState<AdminUser[]>([]);
+    const [loadedEventId, setLoadedEventId] = useState<number | null>(null);
+    const [actionLoadingAdminId, setActionLoadingAdminId] = useState<number | null>(null);
+    const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+    const [searchAdminQuery, setSearchAdminQuery] = useState('');
+
+    useEffect(() => {
+        if (!message) return;
+        const timer = setTimeout(() => setMessage(null), 5000);
+        return () => clearTimeout(timer);
+    }, [message]);
+
+    useEffect(() => {
+        void fetchAllSystemAdmins()
+            .then(setAllSystemAdmins)
+            .catch(() => {
+                // Ignored
+            });
+    }, []);
+
+    const fetchAssignedAdmins = useCallback(async (eventId: number) => {
+        const response = await fetchEventAdmins(eventId);
+        return response.admins || [];
+    }, []);
+
+    const selectedEventId = selectedEvent?.event_id;
+    const adminsLoading = selectedEventId !== undefined && loadedEventId !== selectedEventId;
+    useEffect(() => {
+        if (selectedEventId !== undefined) {
+            void fetchAssignedAdmins(selectedEventId)
+                .then(setAssignedAdmins)
+                .catch(() => {
+                    // Ignored
+                })
+                .finally(() => setLoadedEventId(selectedEventId));
+        }
+    }, [selectedEventId, fetchAssignedAdmins]);
+
+    const loadAssignedAdmins = async (eventId: number) => {
+        try {
+            setAssignedAdmins(await fetchAssignedAdmins(eventId));
+        } catch {
+            // Ignored
+        } finally {
+            setLoadedEventId(eventId);
+        }
+    };
+
+    const handleSelectEvent = (event: EventItem) => {
+        setMessage(null);
+        onSelectedEventChange(event);
+        if (event.event_id === selectedEvent?.event_id) {
+            setLoadedEventId(null);
+            void loadAssignedAdmins(event.event_id);
+        }
+    };
+
+    const handleAssignAdmin = async (adminId: number) => {
+        if (!selectedEvent || actionLoadingAdminId !== null) return;
+        setActionLoadingAdminId(adminId);
+        setMessage(null);
+        try {
+            const response = await assignEventAdmin(selectedEvent.event_id, adminId);
+            if (response.success) {
+                setMessage({ type: 'success', text: response.message || 'Admin assigned successfully.' });
+                setLoadedEventId(null);
+                await loadAssignedAdmins(selectedEvent.event_id);
+            } else {
+                setMessage({ type: 'error', text: response.message || 'Failed to assign admin.' });
+            }
+        } catch (err: any) {
+            setMessage({ type: 'error', text: err.message || 'Error assigning admin.' });
+        } finally {
+            setActionLoadingAdminId(null);
+        }
+    };
+
+    const handleRemoveAdmin = async (adminId: number) => {
+        if (!selectedEvent || actionLoadingAdminId !== null) return;
+        if (!window.confirm('Are you sure you want to revoke admin access for this event?')) return;
+
+        setActionLoadingAdminId(adminId);
+        setMessage(null);
+        try {
+            const response = await removeEventAdmin(selectedEvent.event_id, adminId);
+            if (response.success) {
+                setMessage({ type: 'success', text: response.message || 'Admin access revoked.' });
+                setLoadedEventId(null);
+                await loadAssignedAdmins(selectedEvent.event_id);
+            } else {
+                setMessage({ type: 'error', text: response.message || 'Failed to remove admin.' });
+            }
+        } catch (err: any) {
+            setMessage({ type: 'error', text: err.message || 'Error removing admin.' });
+        } finally {
+            setActionLoadingAdminId(null);
+        }
+    };
+
     const filterAdmins = (admins: AdminUser[]) => {
         const query = searchAdminQuery.trim().toLowerCase();
         if (!query) return admins;
@@ -57,7 +141,11 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
         );
     };
 
-    const filteredAssignedAdmins = filterAdmins(assignedAdmins);
+    const filteredAssignedAdmins = filterAdmins(assignedAdmins.filter((admin) => !admin.privileged));
+    const assignedAdminIds = assignedAdmins.map((admin) => admin.admin_id);
+    const unassignedAdmins = allSystemAdmins.filter(
+        (admin) => !admin.privileged && !assignedAdminIds.includes(admin.admin_id),
+    );
     const filteredUnassignedAdmins = filterAdmins(unassignedAdmins);
 
     return (
@@ -81,7 +169,7 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
                                             const event = events.find(
                                                 (item) => String(item.event_id) === e.target.value,
                                             );
-                                            if (event) onSelectEvent(event);
+                                            if (event) handleSelectEvent(event);
                                         }}
                                         className="w-full appearance-none px-4 py-3 pr-10 bg-blue-950/90 border border-blue-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-blue-400 focus:outline-none cursor-pointer"
                                     >
@@ -101,7 +189,7 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
                                     return (
                                         <div
                                             key={event.event_id}
-                                            onClick={() => onSelectEvent(event)}
+                                            onClick={() => handleSelectEvent(event)}
                                             className={`p-4 rounded-2xl border transition-all cursor-pointer ${
                                                 isSelected
                                                     ? 'bg-blue-950/90 border-blue-400 shadow-[0_0_25px_rgba(0,119,190,0.3)]'
@@ -144,7 +232,7 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
                                     </h3>
                                 </div>
                                 <button
-                                    onClick={() => onSelectEvent(selectedEvent)}
+                                    onClick={() => handleSelectEvent(selectedEvent)}
                                     className="btn-pill-outline px-4 py-2.5 rounded-full text-xs font-bold font-outfit uppercase flex items-center gap-2 cursor-pointer"
                                     title="Refresh admins"
                                 >
@@ -170,7 +258,7 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
                                         <span>{message.text}</span>
                                     </div>
                                     <button
-                                        onClick={onDismissMessage}
+                                        onClick={() => setMessage(null)}
                                         className="font-bold opacity-80 hover:opacity-100"
                                     >
                                         DISMISS
@@ -186,7 +274,7 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
                                     </span>
                                     {searchAdminQuery && (
                                         <button
-                                            onClick={onClearSearch}
+                                            onClick={() => setSearchAdminQuery('')}
                                             className="text-[11px] font-mono text-blue-300 hover:text-white underline cursor-pointer"
                                         >
                                             CLEAR FILTER
@@ -198,7 +286,7 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
                                     <input
                                         type="text"
                                         value={searchAdminQuery}
-                                        onChange={(e) => onSearchChange(e.target.value)}
+                                        onChange={(e) => setSearchAdminQuery(e.target.value)}
                                         placeholder="Search admin by name or email..."
                                         className="w-full pl-10 pr-3 py-2 bg-[#020d20] border border-blue-500/30 rounded-xl text-xs font-mono text-white focus:border-blue-400 focus:outline-none placeholder:text-slate-500"
                                     />
@@ -243,7 +331,7 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
                                                 </div>
                                                 <button
                                                     disabled={actionLoadingAdminId !== null}
-                                                    onClick={() => onRemoveAdmin(admin.admin_id)}
+                                                    onClick={() => void handleRemoveAdmin(admin.admin_id)}
                                                     className={`px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 font-outfit text-xs font-bold uppercase transition-all flex items-center gap-1 flex-shrink-0 ${
                                                         actionLoadingAdminId !== null
                                                             ? 'opacity-50 cursor-not-allowed'
@@ -290,7 +378,7 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
                                                 </div>
                                                 <button
                                                     disabled={actionLoadingAdminId !== null}
-                                                    onClick={() => onAssignAdmin(admin.admin_id)}
+                                                    onClick={() => void handleAssignAdmin(admin.admin_id)}
                                                     className={`px-4 py-2 rounded-xl text-black font-outfit text-xs font-extrabold uppercase transition-all flex items-center gap-1 flex-shrink-0 ${
                                                         actionLoadingAdminId !== null
                                                             ? 'bg-emerald-500/50 opacity-50 cursor-not-allowed shadow-none'

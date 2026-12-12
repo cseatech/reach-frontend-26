@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
     Users,
     ChevronDown,
@@ -12,78 +12,266 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
+import {
+    addR2Team,
+    removeEventParticipant,
+    removeEventTeam,
+    upsertTeamMarks,
+} from '../../../services/eventsApi';
 import type { ParticipantUser } from '../../../services/eventsApi';
+import { groupParticipantsByTeam } from './eventAdminHelpers';
+import { MarkModal } from './MarkModal';
+import { QrScannerModal } from './QrScannerModal';
 
 interface Round1SectionProps {
+    eventId: number;
     participants: ParticipantUser[];
-    filteredParticipants: ParticipantUser[];
-    teamsMap: { [teamNo: number]: ParticipantUser[] };
     r2TeamNos: Set<number>;
     teamMarks: Record<number, number | null>;
     rosterLoading: boolean;
-    expanded: boolean;
-    onToggleExpand: () => void;
-    sortedByMarks: boolean;
-    teamOrder: number[];
-    onSortByMarks: () => void;
-    searchCseaQuery: string;
-    onSearchCseaChange: (value: string) => void;
-    searchRollQuery: string;
-    onSearchRollChange: (value: string) => void;
-    searchNameQuery: string;
-    onSearchNameChange: (value: string) => void;
-    searchTeamQuery: string;
-    onSearchTeamChange: (value: string) => void;
-    onClearSearches: () => void;
     isMobile: boolean;
-    onOpenQrScanner: () => void;
-    onOpenMarkModal: (teamNo: number) => void;
-    onRemoveTeam: (teamNo: string) => void;
-    onRemoveParticipant: (cseaCode: string) => void;
+    onMarkSaved: (teamNo: number, marks: number) => void;
+    onActionMessage: (message: { type: 'success' | 'error'; text: string } | null) => void;
+    onReloadRoster: () => Promise<void>;
     // Optional Superadmin R2 controls
     r2ActionTeamNo?: number | string | null;
-    onAddR2Team?: (teamNo: number) => void;
+    onSetR2ActionTeamNo?: (teamNo: number | string | null) => void;
+    onRefreshR2Participants?: (eventId: number | string) => Promise<void>;
     onRemoveR2Team?: (teamNo: number) => void;
 }
 
 export const Round1Section: React.FC<Round1SectionProps> = ({
+    eventId,
     participants,
-    filteredParticipants,
-    teamsMap,
     r2TeamNos,
     teamMarks,
     rosterLoading,
-    expanded,
-    onToggleExpand,
-    sortedByMarks,
-    teamOrder,
-    onSortByMarks,
-    searchCseaQuery,
-    onSearchCseaChange,
-    searchRollQuery,
-    onSearchRollChange,
-    searchNameQuery,
-    onSearchNameChange,
-    searchTeamQuery,
-    onSearchTeamChange,
-    onClearSearches,
     isMobile,
-    onOpenQrScanner,
-    onOpenMarkModal,
-    onRemoveTeam,
-    onRemoveParticipant,
+    onMarkSaved,
+    onActionMessage,
+    onReloadRoster,
     r2ActionTeamNo = null,
-    onAddR2Team,
+    onSetR2ActionTeamNo,
+    onRefreshR2Participants,
     onRemoveR2Team,
 }) => {
-    const hasSuperAdminR2Controls = Boolean(onAddR2Team && onRemoveR2Team);
+    const [expanded, setExpanded] = useState(true);
+    const [searchCseaQuery, setSearchCseaQuery] = useState('');
+    const [searchRollQuery, setSearchRollQuery] = useState('');
+    const [searchNameQuery, setSearchNameQuery] = useState('');
+    const [searchTeamQuery, setSearchTeamQuery] = useState('');
+    const [scannerOpen, setScannerOpen] = useState(false);
+    const [markModalTeamNo, setMarkModalTeamNo] = useState<number | null>(null);
+    const [markInput, setMarkInput] = useState('');
+    const [markSaving, setMarkSaving] = useState(false);
+    const [sortState, setSortState] = useState<{
+        participants: ParticipantUser[];
+        teamOrder: number[];
+    } | null>(null);
+    const hasSuperAdminR2Controls = Boolean(onSetR2ActionTeamNo && onRefreshR2Participants && onRemoveR2Team);
+    const cseaQuery = searchCseaQuery.trim().toLowerCase();
+    const rollQuery = searchRollQuery.trim().toLowerCase();
+    const nameQuery = searchNameQuery.trim().toLowerCase();
+    const teamQuery = searchTeamQuery
+        .trim()
+        .toLowerCase()
+        .replace(/^(team\s*#?\s*|#\s*)/i, '')
+        .trim();
+
+    const filteredParticipants = (() => {
+        if (!cseaQuery && !rollQuery && !nameQuery && !teamQuery) return participants;
+
+        const cseaMatches: ParticipantUser[] = [];
+        const rollMatches: ParticipantUser[] = [];
+        const nameMatches: ParticipantUser[] = [];
+        const teamMatches: ParticipantUser[] = [];
+        const seenCodes = new Set<string>();
+
+        participants.forEach((participant) => {
+            if (cseaQuery && participant.csea_code.toLowerCase().includes(cseaQuery)) {
+                cseaMatches.push(participant);
+                seenCodes.add(participant.csea_code);
+            }
+        });
+        participants.forEach((participant) => {
+            if (
+                rollQuery &&
+                !seenCodes.has(participant.csea_code) &&
+                participant.register_number.toLowerCase().includes(rollQuery)
+            ) {
+                rollMatches.push(participant);
+                seenCodes.add(participant.csea_code);
+            }
+        });
+        participants.forEach((participant) => {
+            if (
+                nameQuery &&
+                !seenCodes.has(participant.csea_code) &&
+                participant.full_name.toLowerCase().includes(nameQuery)
+            ) {
+                nameMatches.push(participant);
+                seenCodes.add(participant.csea_code);
+            }
+        });
+        participants.forEach((participant) => {
+            const teamNo = participant.team_no !== undefined && participant.team_no !== null
+                ? String(participant.team_no)
+                : '';
+            if (teamQuery && !seenCodes.has(participant.csea_code) && teamNo.toLowerCase().includes(teamQuery)) {
+                teamMatches.push(participant);
+                seenCodes.add(participant.csea_code);
+            }
+        });
+        return [...cseaMatches, ...rollMatches, ...nameMatches, ...teamMatches];
+    })();
+
+    const teamsMap = groupParticipantsByTeam(filteredParticipants);
+    const sortedByMarks = sortState?.participants === participants;
+    const teamOrder = sortedByMarks ? sortState.teamOrder : [];
+    const clearSearches = () => {
+        setSearchCseaQuery('');
+        setSearchRollQuery('');
+        setSearchNameQuery('');
+        setSearchTeamQuery('');
+    };
+    const sortByMarks = () => {
+        const sortedTeamNos = Object.keys(teamsMap).map(Number).sort((a, b) => {
+            const markA = teamMarks[a] ?? -Infinity;
+            const markB = teamMarks[b] ?? -Infinity;
+            return markB - markA;
+        });
+        setSortState({ participants, teamOrder: sortedTeamNos });
+    };
+    const openMarkModal = (teamNo: number) => {
+        setMarkModalTeamNo(teamNo);
+        const existingMark = teamMarks[teamNo];
+        setMarkInput(existingMark !== undefined && existingMark !== null ? String(existingMark) : '');
+    };
+    const closeMarkModal = () => {
+        setMarkModalTeamNo(null);
+        setMarkInput('');
+    };
+    const saveMark = async () => {
+        if (markModalTeamNo === null) return;
+        const parsedMarks = parseFloat(markInput);
+        if (isNaN(parsedMarks)) {
+            onActionMessage({ type: 'error', text: 'Please enter a valid number for marks.' });
+            return;
+        }
+        setMarkSaving(true);
+        try {
+            const response = await upsertTeamMarks(eventId, markModalTeamNo, parsedMarks);
+            if (response.success) {
+                onMarkSaved(markModalTeamNo, parsedMarks);
+                onActionMessage({
+                    type: 'success',
+                    text: `Marks for Team #${markModalTeamNo} updated to ${parsedMarks}.`,
+                });
+                closeMarkModal();
+            }
+        } catch (err: any) {
+            onActionMessage({ type: 'error', text: err.message || 'Failed to save marks.' });
+        } finally {
+            setMarkSaving(false);
+        }
+    };
+    const handleRemoveParticipant = async (cseaCode: string) => {
+        const code = cseaCode.trim().toUpperCase();
+        if (!window.confirm(`Are you sure you want to remove participant ${code}?`)) return;
+        onActionMessage(null);
+        try {
+            const response = await removeEventParticipant(eventId, code);
+            if (response.success) {
+                await onReloadRoster();
+                onActionMessage({
+                    type: 'success',
+                    text: response.message || `Participant ${code} removed.`,
+                });
+            } else {
+                onActionMessage({
+                    type: 'error',
+                    text: response.message || 'Failed to remove participant.',
+                });
+            }
+        } catch (err: any) {
+            onActionMessage({ type: 'error', text: err.message || 'Error removing participant.' });
+        }
+    };
+    const handleRemoveTeam = async (teamNo: string) => {
+        if (!window.confirm(`Are you sure you want to remove entire Team #${teamNo}?`)) return;
+        onActionMessage(null);
+        try {
+            const response = await removeEventTeam(eventId, teamNo);
+            if (response.success) {
+                await onReloadRoster();
+                onActionMessage({
+                    type: 'success',
+                    text: response.message || `Team #${teamNo} removed.`,
+                });
+            } else {
+                onActionMessage({
+                    type: 'error',
+                    text: response.message || 'Failed to remove team.',
+                });
+            }
+        } catch (err: any) {
+            onActionMessage({ type: 'error', text: err.message || 'Error removing team.' });
+        }
+    };
+    const handleAddR2Team = async (teamNoInput: number) => {
+        if (!onSetR2ActionTeamNo || !onRefreshR2Participants || r2ActionTeamNo !== null) return;
+        const parsedTeamNo = Number(String(teamNoInput).trim());
+        if (!Number.isInteger(parsedTeamNo) || parsedTeamNo <= 0) {
+            onActionMessage({ type: 'error', text: 'Please enter a valid positive team number.' });
+            return;
+        }
+
+        onSetR2ActionTeamNo(parsedTeamNo);
+        onActionMessage(null);
+        try {
+            const response = await addR2Team(eventId, parsedTeamNo);
+            if (response.success) {
+                await onRefreshR2Participants(eventId);
+                onActionMessage({
+                    type: 'success',
+                    text: response.message || `Team #${parsedTeamNo} added to Round 2.`,
+                });
+            } else {
+                onActionMessage({
+                    type: 'error',
+                    text: response.message || 'Failed to add team to Round 2.',
+                });
+            }
+        } catch (err: any) {
+            onActionMessage({ type: 'error', text: err?.message || 'Error adding team to Round 2.' });
+        } finally {
+            onSetR2ActionTeamNo(null);
+        }
+    };
 
     return (
         <div className="space-y-6 pt-6 border-t border-cyan-500/20">
+            <MarkModal
+                teamNo={markModalTeamNo}
+                markInput={markInput}
+                onMarkInputChange={setMarkInput}
+                markSaving={markSaving}
+                onClose={closeMarkModal}
+                onSave={() => void saveMark()}
+            />
+            {scannerOpen && (
+                <QrScannerModal
+                    onScan={(code) => {
+                        setSearchCseaQuery(code);
+                        setScannerOpen(false);
+                    }}
+                    onClose={() => setScannerOpen(false)}
+                />
+            )}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <button
                     type="button"
-                    onClick={onToggleExpand}
+                    onClick={() => setExpanded((previous) => !previous)}
                     className="flex items-center gap-2 text-left cursor-pointer group"
                     aria-expanded={expanded}
                     aria-controls="round-1-participants"
@@ -102,7 +290,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
 
                 <button
                     type="button"
-                    onClick={onSortByMarks}
+                    onClick={sortByMarks}
                     className="px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:bg-amber-900/60 hover:border-amber-400 hover:text-white shadow-[0_0_12px_rgba(245,158,11,0.15)] hover:shadow-[0_0_20px_rgba(245,158,11,0.35)]"
                     title="Sort teams by marks (descending)"
                 >
@@ -125,7 +313,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                             </span>
                             {(searchCseaQuery || searchRollQuery || searchNameQuery || searchTeamQuery) && (
                                 <button
-                                    onClick={onClearSearches}
+                                    onClick={clearSearches}
                                     className="text-[11px] font-mono text-cyan-400 hover:text-white underline cursor-pointer"
                                 >
                                     CLEAR FILTERS
@@ -141,7 +329,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                     <input
                                         type="text"
                                         value={searchCseaQuery}
-                                        onChange={(e) => onSearchCseaChange(e.target.value)}
+                                        onChange={(e) => setSearchCseaQuery(e.target.value)}
                                         placeholder="Search CSEA Code (e.g. AB0000)..."
                                         className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
                                     />
@@ -149,7 +337,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                 {isMobile && (
                                     <button
                                         type="button"
-                                        onClick={onOpenQrScanner}
+                                        onClick={() => setScannerOpen(true)}
                                         title="Scan QR Code"
                                         className="shrink-0 p-2 rounded-xl bg-cyan-900/60 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-800 hover:text-white transition-all cursor-pointer"
                                     >
@@ -164,7 +352,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                 <input
                                     type="text"
                                     value={searchRollQuery}
-                                    onChange={(e) => onSearchRollChange(e.target.value)}
+                                    onChange={(e) => setSearchRollQuery(e.target.value)}
                                     placeholder="Search Roll No / Reg No..."
                                     className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
                                 />
@@ -176,7 +364,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                 <input
                                     type="text"
                                     value={searchNameQuery}
-                                    onChange={(e) => onSearchNameChange(e.target.value)}
+                                    onChange={(e) => setSearchNameQuery(e.target.value)}
                                     placeholder="Search Student Name..."
                                     className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
                                 />
@@ -188,7 +376,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                 <input
                                     type="text"
                                     value={searchTeamQuery}
-                                    onChange={(e) => onSearchTeamChange(e.target.value)}
+                                    onChange={(e) => setSearchTeamQuery(e.target.value)}
                                     placeholder="Search Team Number (e.g. 1, 101)..."
                                     className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
                                 />
@@ -246,7 +434,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                                             </span>
                                                         )}
                                                         <button
-                                                            onClick={() => onOpenMarkModal(tNoNum)}
+                                                            onClick={() => openMarkModal(tNoNum)}
                                                             className="text-[11px] font-mono text-amber-400 hover:text-amber-200 flex items-center gap-1 cursor-pointer transition-colors"
                                                             title={`Add or edit mark for Team #${tNo}`}
                                                         >
@@ -273,7 +461,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                                                 <button
                                                                     type="button"
                                                                     disabled={r2ActionTeamNo !== null}
-                                                                    onClick={() => onAddR2Team?.(tNoNum)}
+                                                                    onClick={() => void handleAddR2Team(tNoNum)}
                                                                     className="text-[11px] font-mono text-emerald-400 hover:text-emerald-200 flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                                                     title={`Add Team #${tNo} to Round 2`}
                                                                 >
@@ -284,7 +472,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                                                 </button>
                                                             ))}
                                                         <button
-                                                            onClick={() => onRemoveTeam(tNo)}
+                                                            onClick={() => void handleRemoveTeam(tNo)}
                                                             className="text-[11px] font-mono text-rose-400 hover:text-rose-200 flex items-center gap-1 cursor-pointer"
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" /> Remove Team #{tNo}
@@ -308,7 +496,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                                             </div>
                                                         </div>
                                                         <button
-                                                            onClick={() => onRemoveParticipant(p.csea_code)}
+                                                            onClick={() => void handleRemoveParticipant(p.csea_code)}
                                                             className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-rose-400 hover:text-white cursor-pointer ml-2 transition-all shadow-[0_0_15px_rgba(244,63,94,0.5)] hover:shadow-[0_0_22px_rgba(244,63,94,0.9)] flex items-center justify-center"
                                                             title={`Remove ${p.csea_code}`}
                                                         >
