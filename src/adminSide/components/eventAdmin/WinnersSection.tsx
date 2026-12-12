@@ -166,7 +166,7 @@ return (
         {expanded && (
             <div
                 id="event-winners-section"
-                className="space-y-4 p-4 sm:p-5 rounded-2xl bg-emerald-950/15 border border-emerald-500/30"
+                className="space-y-4 p-4 sm:p-5 rounded-2xl"
             >
                 {winnersLoading ? (
                     <div className="py-8 text-center text-emerald-400 font-mono text-xs">

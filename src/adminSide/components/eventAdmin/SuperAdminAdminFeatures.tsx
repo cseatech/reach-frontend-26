@@ -127,6 +127,30 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
                 />
             )}
 
+            {!loadingEvents && events.length > 0 && (
+                <div className="lg:hidden sticky top-0 z-30 bg-[#020d20]/95 backdrop-blur-sm py-2">
+                    <div className="relative">
+                        <select
+                            value={board.selectedEvent?.event_id || ''}
+                            onChange={(e) => {
+                                const event = events.find(
+                                    (item) => String(item.event_id) === e.target.value,
+                                );
+                                if (event) void handleSelectParticipantEvent(event);
+                            }}
+                            className="w-full appearance-none px-4 py-3 pr-10 bg-cyan-950/90 border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
+                        >
+                            {events.map((event) => (
+                                <option key={event.event_id} value={event.event_id}>
+                                    {event.event_name} ({event.event_type})
+                                </option>
+                            ))}
+                        </select>
+                        <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
+                </div>
+            )}
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 <div className="lg:col-span-4 space-y-4">
                     <div className="flex items-center justify-between">
@@ -155,28 +179,6 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
                         </div>
                     ) : (
                         <>
-                            <div className="lg:hidden">
-                                <div className="relative">
-                                    <select
-                                        value={board.selectedEvent?.event_id || ''}
-                                        onChange={(e) => {
-                                            const event = events.find(
-                                                (item) => String(item.event_id) === e.target.value,
-                                            );
-                                            if (event) void handleSelectParticipantEvent(event);
-                                        }}
-                                        className="w-full appearance-none px-4 py-3 pr-10 bg-cyan-950/90 border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
-                                    >
-                                        {events.map((event) => (
-                                            <option key={event.event_id} value={event.event_id}>
-                                                {event.event_name} ({event.event_type})
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                </div>
-                            </div>
-
                             <div className="hidden lg:block space-y-3">
                                 {events.map((event) => {
                                     const isSelected = board.selectedEvent?.event_id === event.event_id;

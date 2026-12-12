@@ -81,6 +81,30 @@ export const AdminEventView: React.FC = () => {
         </div>
       </div>
 
+      {!loading && assignedEvents.length > 0 && (
+        <div className="lg:hidden sticky top-0 z-30 bg-[#020d20]/95 backdrop-blur-sm py-2">
+          <div className="relative">
+            <select
+              value={board.selectedEvent?.event_id || ''}
+              onChange={(e) => {
+                const ev = assignedEvents.find(
+                  (item) => String(item.event_id) === e.target.value,
+                );
+                if (ev) void board.selectBoardEvent(ev);
+              }}
+              className="w-full appearance-none px-4 py-3 pr-10 bg-cyan-950/90 border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
+            >
+              {assignedEvents.map((ev) => (
+                <option key={ev.event_id} value={ev.event_id}>
+                  {ev.event_name} ({ev.event_type})
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+        </div>
+      )}
+
       {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Event List */}
@@ -100,29 +124,6 @@ export const AdminEventView: React.FC = () => {
             </div>
           ) : (
             <>
-              {/* Mobile: Dropdown select */}
-              <div className="lg:hidden">
-                <div className="relative">
-                  <select
-                    value={board.selectedEvent?.event_id || ''}
-                    onChange={(e) => {
-                      const ev = assignedEvents.find(
-                        (item) => String(item.event_id) === e.target.value,
-                      );
-                      if (ev) void board.selectBoardEvent(ev);
-                    }}
-                    className="w-full appearance-none px-4 py-3 pr-10 bg-cyan-950/90 border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
-                  >
-                    {assignedEvents.map((ev) => (
-                      <option key={ev.event_id} value={ev.event_id}>
-                        {ev.event_name} ({ev.event_type})
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-
               {/* Desktop: Card list */}
               <div className="hidden lg:block space-y-3">
                 {assignedEvents.map((ev) => {
