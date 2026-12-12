@@ -222,6 +222,7 @@ export const AuthProvider: React.FC<{
           );
         }
 
+        localStorage.setItem("user", "yes");
         setUser(userData);
         setIsLoading(false);
       } catch (err) {
@@ -457,6 +458,7 @@ export const AuthProvider: React.FC<{
           );
         }
 
+        localStorage.setItem("user", "no");
         setUser(userData);
         setIsLoading(false);
       } catch (err) {
@@ -482,52 +484,78 @@ export const AuthProvider: React.FC<{
       clearError();
 
       try {
+        const userType = localStorage.getItem("user");
+
+        if (userType === "yes") {
+          const response = await authAPI.getCurrentUser();
+          const userData =
+            response.user ||
+            response.data?.user ||
+            response.data ||
+            null;
+
+          setUser(userData);
+          return;
+        }
+
+        if (userType === "no") {
+          const response = await adminAPI.getCurrentAdmin();
+          const userData =
+            response.user ||
+            response.data?.user ||
+            response.data ||
+            null;
+
+          setUser(userData);
+          return;
+        }
+
         /*
          * First try normal user authentication.
          */
-        try {
-          const response =
-            await authAPI.getCurrentUser();
+        // try {
+        //   const response =
+        //     await authAPI.getCurrentUser();
 
-          const userData =
-            response.user ||
-            response.data?.user ||
-            response.data ||
-            null;
+        //   const userData =
+        //     response.user ||
+        //     response.data?.user ||
+        //     response.data ||
+        //     null;
 
-          if (userData) {
-            setUser(userData);
-            return;
-          }
-        } catch {
-          /*
-           * Not a normal user.
-           * Try admin authentication below.
-           */
-        }
+        //   if (userData) {
+        //     setUser(userData);
+        //     return;
+        //   }
+        // } catch {
+        //   /*
+        //    * Not a normal user.
+        //    * Try admin authentication below.
+        //    */
+        // }
 
-        /*
-         * Try admin authentication.
-         */
-        try {
-          const response =
-            await adminAPI.getCurrentAdmin();
+        // /*
+        //  * Try admin authentication.
+        //  */
+        // try {
+        //   const response =
+        //     await adminAPI.getCurrentAdmin();
 
-          const userData =
-            response.user ||
-            response.data?.user ||
-            response.data ||
-            null;
+        //   const userData =
+        //     response.user ||
+        //     response.data?.user ||
+        //     response.data ||
+        //     null;
 
-          if (userData) {
-            setUser(userData);
-            return;
-          }
-        } catch {
-          /*
-           * No authenticated session.
-           */
-        }
+        //   if (userData) {
+        //     setUser(userData);
+        //     return;
+        //   }
+        // } catch {
+        //   /*
+        //    * No authenticated session.
+        //    */
+        // }
 
         setUser(null);
       } catch {
@@ -562,6 +590,7 @@ export const AuthProvider: React.FC<{
     /*
      * Immediately clear frontend state.
      */
+    localStorage.removeItem("user");
     setUser(null);
     clearError();
 

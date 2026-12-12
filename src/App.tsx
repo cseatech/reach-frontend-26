@@ -201,6 +201,19 @@ function MainLayout() {
     }
     : null;
 
+  const hasUserId = auth.user?.id != null || auth.user?.user_id != null;
+  const hasAdminId = auth.user?.admin_id != null || auth.user?.adminId != null;
+  const isAdmin = !hasUserId && hasAdminId;
+
+  if (
+    auth.isInitialized &&
+    auth.isAuthenticated &&
+    isAdmin &&
+    location.pathname !== '/admin/login'
+  ) {
+    return <Navigate to="/admin/login" replace />;
+  }
+
     function LayoutWithNavbar() {
   return (
     <>
