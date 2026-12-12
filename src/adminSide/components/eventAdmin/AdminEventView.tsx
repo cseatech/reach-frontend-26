@@ -20,6 +20,9 @@ import {
     ArrowUpDown,
     Award,
     Plus,
+    Trophy,
+    Pencil,
+    Check,
 } from 'lucide-react';
 import {
     fetchAdminAssignedEvents,
@@ -33,8 +36,11 @@ import {
     fetchParticipantProfile,
     fetchEventMarks,
     upsertTeamMarks,
+    fetchEventWinners,
+    addWinnerTeam,
+    removeWinnerTeam,
 } from '../../../services/eventsApi';
-import type { TeamMark } from '../../../services/eventsApi';
+import type { TeamMark, EventWinnerRecord } from '../../../services/eventsApi';
 import { exportParticipantsToCsv } from '../../utils/csvExport';
 import type {
     EventItem,
@@ -57,6 +63,61 @@ function groupParticipantsByTeam(list: ParticipantUser[]): { [teamNo: number]: P
     return map;
 }
 
+const WINNER_POSITION_OPTIONS = [
+    { value: 1, label: '1st Place' },
+    { value: 2, label: '2nd Place' },
+    { value: 3, label: '3rd Place' },
+] as const;
+
+function getPositionLabel(position: number): string {
+    const found = WINNER_POSITION_OPTIONS.find((opt) => opt.value === position);
+    return found ? found.label : `Position #${position}`;
+}
+
+function getPositionBadgeClass(position: number): string {
+    if (position === 1) {
+        return 'bg-amber-500/20 border-amber-400/60 text-amber-300';
+    }
+    if (position === 2) {
+        return 'bg-slate-400/20 border-slate-300/50 text-slate-200';
+    }
+    return 'bg-orange-500/20 border-orange-400/60 text-orange-300';
+}
+
+interface WinnerTeamGroup {
+    key: string;
+    team_no: number | null;
+    position: number;
+    awarded_at: string | null;
+    members: EventWinnerRecord[];
+}
+
+function groupWinnersByTeam(list: EventWinnerRecord[]): WinnerTeamGroup[] {
+    const map = new Map<string, WinnerTeamGroup>();
+    list.forEach((w) => {
+        const key = w.team_no !== null && w.team_no !== undefined
+            ? `team-${w.team_no}`
+            : `individual-${w.csea_code || w.register_number}`;
+        const existing = map.get(key);
+        if (existing) {
+            existing.members.push(w);
+        } else {
+            map.set(key, {
+                key,
+                team_no: w.team_no ?? null,
+                position: w.position,
+                awarded_at: w.awarded_at,
+                members: [w],
+            });
+        }
+    });
+
+    return Array.from(map.values()).sort((a, b) => {
+        if (a.position !== b.position) return a.position - b.position;
+        return (a.team_no ?? Number.MAX_SAFE_INTEGER) - (b.team_no ?? Number.MAX_SAFE_INTEGER);
+    });
+}
+
 // ── Main Component ───────────────────────────────────────────────
 export const AdminEventView: React.FC = () => {
     const { user, role, tokenRole } = useAuth();
@@ -77,6 +138,7 @@ export const AdminEventView: React.FC = () => {
     const [r2Participants, setR2Participants] = useState<ParticipantUser[]>([]);
     const [r2Loading, setR2Loading] = useState<boolean>(false);
     const [r2Error, setR2Error] = useState<string | null>(null);
+    const [r1Expanded, setR1Expanded] = useState<boolean>(true);
     const [r2Expanded, setR2Expanded] = useState<boolean>(true);
     const [r2SearchQuery, setR2SearchQuery] = useState<string>('');
     const [r2TeamNoInput, setR2TeamNoInput] = useState<string>('');
@@ -115,6 +177,18 @@ export const AdminEventView: React.FC = () => {
     // Sort state
     const [sortedByMarks, setSortedByMarks] = useState<boolean>(false);
     const [teamOrder, setTeamOrder] = useState<number[]>([]);
+
+    // Winners States (Superadmin only)
+    const [eventWinners, setEventWinners] = useState<EventWinnerRecord[]>([]);
+    const [winnersLoading, setWinnersLoading] = useState<boolean>(false);
+    const [winnersError, setWinnersError] = useState<string | null>(null);
+    const [winnersExpanded, setWinnersExpanded] = useState<boolean>(true);
+    const [winnerActionTeamNo, setWinnerActionTeamNo] = useState<number | string | null>(null);
+    const [r2WinnerPositionDrafts, setR2WinnerPositionDrafts] = useState<Record<number, number>>({});
+    const [editingWinnerTeamNo, setEditingWinnerTeamNo] = useState<number | null>(null);
+    const [editWinnerPosition, setEditWinnerPosition] = useState<number>(1);
+    const [winnerSelectTeamNo, setWinnerSelectTeamNo] = useState<string>('');
+    const [winnerSelectPosition, setWinnerSelectPosition] = useState<number>(1);
 
     // Auto-dismiss actionMessage after 5 seconds
     useEffect(() => {
@@ -155,6 +229,21 @@ export const AdminEventView: React.FC = () => {
         }
     };
 
+    const refreshEventWinners = async (eventId: number | string) => {
+        if (!isSuperAdmin) return;
+        setWinnersLoading(true);
+        setWinnersError(null);
+        try {
+            const winnersData = await fetchEventWinners(eventId);
+            setEventWinners(winnersData.winners || []);
+        } catch (err: any) {
+            setEventWinners([]);
+            setWinnersError(err?.message || 'Failed to load winners.');
+        } finally {
+            setWinnersLoading(false);
+        }
+    };
+
     const handleSelectEvent = async (event: EventItem) => {
         setSelectedEvent(event);
         setRosterLoading(true);
@@ -163,22 +252,36 @@ export const AdminEventView: React.FC = () => {
         setR2SearchQuery('');
         setR2TeamNoInput('');
         setR2ActionTeamNo(null);
+        setWinnersLoading(isSuperAdmin);
+        setWinnersError(null);
+        setWinnerActionTeamNo(null);
+        setR2WinnerPositionDrafts({});
+        setEditingWinnerTeamNo(null);
+        setWinnerSelectTeamNo('');
+        setWinnerSelectPosition(1);
         setActionMessage(null);
         setSelectedChecklistCodes([]);
         setSelectedShortlistTeams([]);
         setSortedByMarks(false);
         setTeamOrder([]);
         try {
-            const [participantsData, marksData, r2Result] = await Promise.all([
+            const [participantsData, marksData, r2Result, winnersResult] = await Promise.all([
                 fetchEventParticipants(event.event_id),
                 fetchEventMarks(event.event_id).catch(() => ({ marks: [] })),
                 fetchR2Participants(event.event_id)
                     .then((data) => ({ data, error: null as string | null }))
                     .catch((err: any) => ({ data: { participants: [] as ParticipantUser[] }, error: err?.message || null })),
+                isSuperAdmin
+                    ? fetchEventWinners(event.event_id)
+                          .then((data) => ({ data, error: null as string | null }))
+                          .catch((err: any) => ({ data: { winners: [] as EventWinnerRecord[] }, error: err?.message || null }))
+                    : Promise.resolve({ data: { winners: [] as EventWinnerRecord[] }, error: null as string | null }),
             ]);
             setParticipants(participantsData.participants || []);
             setR2Participants(r2Result.data?.participants || []);
             setR2Error(r2Result.error);
+            setEventWinners(winnersResult.data?.winners || []);
+            setWinnersError(winnersResult.error);
             // Build teamMarks map
             const marksMap: Record<number, number | null> = {};
             (marksData.marks || []).forEach((m: TeamMark) => {
@@ -189,6 +292,7 @@ export const AdminEventView: React.FC = () => {
         } finally {
             setRosterLoading(false);
             setR2Loading(false);
+            setWinnersLoading(false);
         }
     };
 
@@ -299,6 +403,129 @@ export const AdminEventView: React.FC = () => {
             });
         } finally {
             setR2ActionTeamNo(null);
+        }
+    };
+
+    // ── Winners Handlers (Superadmin only) ─────────────────────────
+    const handleAddWinnerTeam = async (teamNoInput: number | string, positionInput: number) => {
+        if (!selectedEvent || !isSuperAdmin || winnerActionTeamNo !== null) return;
+        const parsedTeamNo = Number(String(teamNoInput).trim());
+        const parsedPos = Number(positionInput);
+        if (!Number.isInteger(parsedTeamNo) || parsedTeamNo <= 0) {
+            setActionMessage({ type: 'error', text: 'Please select a valid Round 2 team.' });
+            return;
+        }
+        if (![1, 2, 3].includes(parsedPos)) {
+            setActionMessage({ type: 'error', text: 'Please select a valid winner position (1st - 3rd).' });
+            return;
+        }
+
+        setWinnerActionTeamNo(parsedTeamNo);
+        setActionMessage(null);
+        try {
+            const res = await addWinnerTeam(selectedEvent.event_id, parsedTeamNo, parsedPos);
+            if (res.success) {
+                await refreshEventWinners(selectedEvent.event_id);
+                if (String(winnerSelectTeamNo) === String(parsedTeamNo)) {
+                    setWinnerSelectTeamNo('');
+                }
+                setActionMessage({
+                    type: 'success',
+                    text: res.message || `Team #${parsedTeamNo} added as ${getPositionLabel(parsedPos)} winner.`,
+                });
+            } else {
+                setActionMessage({
+                    type: 'error',
+                    text: res.message || 'Failed to add winner team.',
+                });
+            }
+        } catch (err: any) {
+            setActionMessage({
+                type: 'error',
+                text: err?.message || 'Error adding winner team.',
+            });
+        } finally {
+            setWinnerActionTeamNo(null);
+        }
+    };
+
+    const startEditWinner = (teamNo: number, currentPosition: number) => {
+        setEditingWinnerTeamNo(teamNo);
+        setEditWinnerPosition(currentPosition);
+    };
+
+    const cancelEditWinner = () => {
+        setEditingWinnerTeamNo(null);
+    };
+
+    const handleUpdateWinnerPosition = async (teamNo: number, newPosition: number) => {
+        if (!selectedEvent || !isSuperAdmin || winnerActionTeamNo !== null) return;
+        const currentPos = winnerPositionByTeam.get(teamNo);
+        if (currentPos === newPosition) {
+            setEditingWinnerTeamNo(null);
+            return;
+        }
+        if (![1, 2, 3].includes(newPosition)) {
+            setActionMessage({ type: 'error', text: 'Please select a valid winner position (1st - 3rd).' });
+            return;
+        }
+
+        setWinnerActionTeamNo(teamNo);
+        setActionMessage(null);
+        try {
+            await removeWinnerTeam(selectedEvent.event_id, teamNo);
+            try {
+                await addWinnerTeam(selectedEvent.event_id, teamNo, newPosition);
+            } catch (addErr) {
+                await refreshEventWinners(selectedEvent.event_id);
+                throw addErr;
+            }
+            await refreshEventWinners(selectedEvent.event_id);
+            setEditingWinnerTeamNo(null);
+            setActionMessage({
+                type: 'success',
+                text: `Team #${teamNo} winner position updated to ${getPositionLabel(newPosition)}.`,
+            });
+        } catch (err: any) {
+            setActionMessage({
+                type: 'error',
+                text: err?.message || 'Failed to update winner position.',
+            });
+        } finally {
+            setWinnerActionTeamNo(null);
+        }
+    };
+
+    const handleRemoveWinnerTeam = async (teamNo: number) => {
+        if (!selectedEvent || !isSuperAdmin || winnerActionTeamNo !== null) return;
+        if (!window.confirm(`Are you sure you want to remove Team #${teamNo} from Winners?`)) return;
+
+        setWinnerActionTeamNo(teamNo);
+        setActionMessage(null);
+        try {
+            const res = await removeWinnerTeam(selectedEvent.event_id, teamNo);
+            if (res.success) {
+                await refreshEventWinners(selectedEvent.event_id);
+                if (editingWinnerTeamNo === teamNo) {
+                    setEditingWinnerTeamNo(null);
+                }
+                setActionMessage({
+                    type: 'success',
+                    text: res.message || `Team #${teamNo} removed from Winners.`,
+                });
+            } else {
+                setActionMessage({
+                    type: 'error',
+                    text: res.message || 'Failed to remove winner team.',
+                });
+            }
+        } catch (err: any) {
+            setActionMessage({
+                type: 'error',
+                text: err?.message || 'Error removing winner team.',
+            });
+        } finally {
+            setWinnerActionTeamNo(null);
         }
     };
 
@@ -496,6 +723,19 @@ export const AdminEventView: React.FC = () => {
               );
           });
     const filteredR2TeamsMap = groupParticipantsByTeam(filteredR2Participants);
+
+    // Winners Grouping & Eligible Round 2 Teams
+    const winnerTeamGroups = groupWinnersByTeam(eventWinners);
+    const winnerPositionByTeam = new Map<number, number>();
+    winnerTeamGroups.forEach((group) => {
+        if (group.team_no !== null) {
+            winnerPositionByTeam.set(group.team_no, group.position);
+        }
+    });
+    const eligibleR2TeamNos = Object.keys(r2TeamsMap)
+        .map(Number)
+        .filter((tNo) => tNo > 0 && !winnerPositionByTeam.has(tNo))
+        .sort((a, b) => a - b);
 
     const clearRosterSearches = () => {
         setSearchCseaQuery('');
@@ -768,6 +1008,11 @@ export const AdminEventView: React.FC = () => {
                                         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-950/70 border border-amber-500/40 text-amber-300">
                                             R2 TEAMS ({Object.keys(r2TeamsMap).length})
                                         </span>
+                                        {isSuperAdmin && (
+                                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-950/70 border border-emerald-500/40 text-emerald-300">
+                                                WINNERS ({winnerTeamGroups.length})
+                                            </span>
+                                        )}
                                     </div>
 
                                 </div>
@@ -908,171 +1153,28 @@ export const AdminEventView: React.FC = () => {
                                 </div>
                             </div>
 
-                            {/* SECTION 2: ROUND 2 (R2) PARTICIPANTS */}
-                            <div className="space-y-4 pt-6 border-t border-cyan-500/20">
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => setR2Expanded((prev) => !prev)}
-                                        className="flex items-center gap-2 text-left cursor-pointer group"
-                                    >
-                                        <Award className="w-4 h-4 text-amber-400 shrink-0" />
-                                        <h4 className="font-outfit text-sm font-bold text-amber-300 group-hover:text-amber-200 uppercase tracking-wider">
-                                            ROUND 2 (R2) PARTICIPANTS
-                                        </h4>
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
-                                            {Object.keys(r2TeamsMap).length} TEAMS • {r2Participants.length} PARTICIPANTS
-                                        </span>
-                                        <ChevronDown
-                                            className={`w-4 h-4 text-amber-400 transition-transform duration-200 ${r2Expanded ? 'rotate-180' : ''}`}
-                                        />
-                                    </button>
-
-                                    <div className="flex items-center gap-2">
-                                        {r2Participants.length > 0 && (
-                                            <button
-                                                type="button"
-                                                onClick={handleExportR2Csv}
-                                                className="px-3.5 py-2 rounded-xl text-[11px] font-outfit font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 bg-amber-950/60 hover:bg-amber-900/70 border border-amber-500/40 hover:border-amber-400 text-amber-300 hover:text-white"
-                                            >
-                                                <Download className="w-3.5 h-3.5" />
-                                                <span>EXPORT R2 CSV ({r2Participants.length})</span>
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {r2Expanded && (
-                                    <div className="space-y-4 p-4 sm:p-5 rounded-2xl bg-amber-950/15 border border-amber-500/30">
-                                        {/* Superadmin: Add Team to R2 by Team Number */}
-                                        {isSuperAdmin && (
-                                            <form
-                                                onSubmit={(e) => {
-                                                    e.preventDefault();
-                                                    void handleAddR2Team(r2TeamNoInput);
-                                                }}
-                                                className="flex flex-col sm:flex-row gap-3 p-3.5 rounded-xl bg-[#020d20]/80 border border-amber-500/30"
-                                            >
-                                                <div className="flex-1">
-                                                    <input
-                                                        type="number"
-                                                        min={1}
-                                                        value={r2TeamNoInput}
-                                                        onChange={(e) => setR2TeamNoInput(e.target.value)}
-                                                        placeholder="Enter Team # to promote to Round 2 (e.g. 12)..."
-                                                        className="w-full px-3.5 py-2 bg-[#020d20] border border-amber-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-amber-400 placeholder:text-slate-500"
-                                                    />
-                                                </div>
-                                                <button
-                                                    type="submit"
-                                                    disabled={r2ActionTeamNo !== null || !r2TeamNoInput.trim()}
-                                                    className="px-5 py-2 rounded-xl text-xs font-outfit font-bold uppercase bg-amber-500 hover:bg-amber-400 text-black transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 whitespace-nowrap shadow-[0_0_15px_rgba(245,158,11,0.3)]"
-                                                >
-                                                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                                                    <span>{r2ActionTeamNo !== null ? 'UPDATING...' : 'ADD TEAM TO R2'}</span>
-                                                </button>
-                                            </form>
-                                        )}
-
-                                        {/* R2 Search Bar */}
-                                        {r2Participants.length > 0 && (
-                                            <div className="relative">
-                                                <Search className="w-4 h-4 text-amber-400 absolute left-3 top-2.5" />
-                                                <input
-                                                    type="text"
-                                                    value={r2SearchQuery}
-                                                    onChange={(e) => setR2SearchQuery(e.target.value)}
-                                                    placeholder="Filter Round 2 by CSEA code, name, roll no, or team #..."
-                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-amber-500/30 rounded-xl text-xs font-mono text-white focus:border-amber-400 focus:outline-none placeholder:text-slate-500"
-                                                />
-                                            </div>
-                                        )}
-
-                                        {/* R2 Team Cards */}
-                                        {r2Loading ? (
-                                            <div className="py-8 text-center text-amber-400 font-mono text-xs">Loading Round 2 Participants...</div>
-                                        ) : r2Error ? (
-                                            <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-500/30 text-center text-rose-300 font-mono text-xs">
-                                                {r2Error}
-                                            </div>
-                                        ) : r2Participants.length === 0 ? (
-                                            <div className="py-8 text-center text-slate-400 font-mono text-xs bg-[#020d20]/60 rounded-xl border border-amber-500/15">
-                                                {isSuperAdmin
-                                                    ? 'No teams in Round 2 yet. Enter a Team # above or click "ADD TO R2" on a team in the roster below.'
-                                                    : 'No Round 2 participants have been shortlisted yet.'}
-                                            </div>
-                                        ) : filteredR2Participants.length === 0 ? (
-                                            <div className="py-8 text-center text-slate-400 font-mono text-xs bg-[#020d20]/60 rounded-xl">
-                                                No Round 2 participants found matching your filter.
-                                            </div>
-                                        ) : (
-                                            <div className="space-y-3">
-                                                {Object.keys(filteredR2TeamsMap)
-                                                    .map(Number)
-                                                    .map((tNoNum) => {
-                                                        const tNo = String(tNoNum);
-                                                        const members = filteredR2TeamsMap[tNoNum];
-                                                        if (!members || members.length === 0) return null;
-                                                        const currentMark = teamMarks[tNoNum];
-                                                        const isBusy = r2ActionTeamNo === tNoNum || r2ActionTeamNo === tNo;
-                                                        return (
-                                                            <div key={`r2-${tNo}`} className="p-4 rounded-2xl bg-[#041428]/90 border border-amber-500/30 space-y-3">
-                                                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 pb-2">
-                                                                    <div className="flex items-center gap-2">
-                                                                        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-mono text-[10px] font-bold">
-                                                                            R2
-                                                                        </span>
-                                                                        <span className="font-mono text-xs font-bold text-white">
-                                                                            TEAM #{tNo}
-                                                                        </span>
-                                                                        {currentMark !== undefined && currentMark !== null && (
-                                                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
-                                                                                {currentMark} pts
-                                                                            </span>
-                                                                        )}
-                                                                    </div>
-
-                                                                    {isSuperAdmin && (
-                                                                        <button
-                                                                            type="button"
-                                                                            disabled={r2ActionTeamNo !== null}
-                                                                            onClick={() => handleRemoveR2Team(tNoNum)}
-                                                                            className="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-outfit text-[11px] font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                                                        >
-                                                                            <Trash2 className="w-3.5 h-3.5" />
-                                                                            <span>{isBusy ? 'REMOVING...' : 'REMOVE FROM R2'}</span>
-                                                                        </button>
-                                                                    )}
-                                                                </div>
-
-                                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                                    {members.map((p) => (
-                                                                        <div
-                                                                            key={`r2-${p.csea_code}`}
-                                                                            className="p-3 rounded-xl bg-cyan-950/60 border border-amber-500/20 text-xs font-mono"
-                                                                        >
-                                                                            <div className="font-bold text-white text-sm">{p.full_name}</div>
-                                                                            <div className="text-amber-300 text-[11px]">{p.csea_code} • {p.phone}</div>
-                                                                            <div className="text-slate-400 text-[10px]">{p.department} ({p.year}) • Roll: {p.register_number}</div>
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                            </div>
-                                                        );
-                                                    })}
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* SECTION 3: ROSTER */}
+                            {/* SECTION 2: ROSTER */}
                             <div className="space-y-6 pt-6 border-t border-cyan-500/20">
-                                <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
-                                    <Users className="w-4 h-4 text-cyan-400" />
-                                    <span>PARTICIPANTS ROSTER ({participants.length})</span>
-                                </h4>
+                                <button
+                                    type="button"
+                                    onClick={() => setR1Expanded((prev) => !prev)}
+                                    className="flex items-center gap-2 text-left cursor-pointer group"
+                                    aria-expanded={r1Expanded}
+                                    aria-controls="round-1-participants"
+                                >
+                                    <Users className="w-4 h-4 text-cyan-400 shrink-0" />
+                                    <h4 className="font-outfit text-sm font-bold text-cyan-300 group-hover:text-cyan-200 uppercase tracking-wider">
+                                        ROUND 1 (R1) PARTICIPANTS
+                                    </h4>
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-950/80 border border-cyan-500/40 text-cyan-300">
+                                        {Object.keys(teamsMap).length} TEAMS • {participants.length} PARTICIPANTS
+                                    </span>
+                                    <ChevronDown
+                                        className={`w-4 h-4 text-cyan-400 transition-transform duration-200 ${r1Expanded ? 'rotate-180' : ''}`}
+                                    />
+                                </button>
 
+                                {r1Expanded && <div id="round-1-participants" className="space-y-6">
                                 {/* Shortlist & Multi-Team Export Section */}
                                 <div className="bg-gradient-to-r from-cyan-950/70 via-[#031b33] to-cyan-950/70 p-4 sm:p-5 rounded-2xl border border-cyan-500/40 space-y-4">
                                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -1338,7 +1440,423 @@ export const AdminEventView: React.FC = () => {
                                         })}
                                     </div>
                                 )}
+                                </div>}
                             </div>
+                            {/* SECTION 3: ROUND 2 (R2) PARTICIPANTS */}
+                            <div className="space-y-4 pt-6 border-t border-cyan-500/20">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => setR2Expanded((prev) => !prev)}
+                                        className="flex items-center gap-2 text-left cursor-pointer group"
+                                        aria-expanded={r2Expanded}
+                                        aria-controls="round-2-participants"
+                                    >
+                                        <Award className="w-4 h-4 text-amber-400 shrink-0" />
+                                        <h4 className="font-outfit text-sm font-bold text-amber-300 group-hover:text-amber-200 uppercase tracking-wider">
+                                            ROUND 2 (R2) PARTICIPANTS
+                                        </h4>
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                                            {Object.keys(r2TeamsMap).length} TEAMS • {r2Participants.length} PARTICIPANTS
+                                        </span>
+                                        <ChevronDown
+                                            className={`w-4 h-4 text-amber-400 transition-transform duration-200 ${r2Expanded ? 'rotate-180' : ''}`}
+                                        />
+                                    </button>
+
+                                    <div className="flex items-center gap-2">
+                                        {r2Participants.length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={handleExportR2Csv}
+                                                className="px-3.5 py-2 rounded-xl text-[11px] font-outfit font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5 bg-amber-950/60 hover:bg-amber-900/70 border border-amber-500/40 hover:border-amber-400 text-amber-300 hover:text-white"
+                                            >
+                                                <Download className="w-3.5 h-3.5" />
+                                                <span>EXPORT R2 CSV ({r2Participants.length})</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {r2Expanded && (
+                                    <div id="round-2-participants" className="space-y-4 p-4 sm:p-5 rounded-2xl bg-amber-950/15 border border-amber-500/30">
+                                        {/* Superadmin: Add Team to R2 by Team Number */}
+                                        {isSuperAdmin && (
+                                            <form
+                                                onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    void handleAddR2Team(r2TeamNoInput);
+                                                }}
+                                                className="flex flex-col sm:flex-row gap-3 p-3.5 rounded-xl bg-[#020d20]/80 border border-amber-500/30"
+                                            >
+                                                <div className="flex-1">
+                                                    <input
+                                                        type="number"
+                                                        min={1}
+                                                        value={r2TeamNoInput}
+                                                        onChange={(e) => setR2TeamNoInput(e.target.value)}
+                                                        placeholder="Enter Team # to promote to Round 2 (e.g. 12)..."
+                                                        className="w-full px-3.5 py-2 bg-[#020d20] border border-amber-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-amber-400 placeholder:text-slate-500"
+                                                    />
+                                                </div>
+                                                <button
+                                                    type="submit"
+                                                    disabled={r2ActionTeamNo !== null || !r2TeamNoInput.trim()}
+                                                    className="px-5 py-2 rounded-xl text-xs font-outfit font-bold uppercase bg-amber-500 hover:bg-amber-400 text-black transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 whitespace-nowrap shadow-[0_0_15px_rgba(245,158,11,0.3)]"
+                                                >
+                                                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                                                    <span>{r2ActionTeamNo !== null ? 'UPDATING...' : 'ADD TEAM TO R2'}</span>
+                                                </button>
+                                            </form>
+                                        )}
+
+                                        {/* R2 Search Bar */}
+                                        {r2Participants.length > 0 && (
+                                            <div className="relative">
+                                                <Search className="w-4 h-4 text-amber-400 absolute left-3 top-2.5" />
+                                                <input
+                                                    type="text"
+                                                    value={r2SearchQuery}
+                                                    onChange={(e) => setR2SearchQuery(e.target.value)}
+                                                    placeholder="Filter Round 2 by CSEA code, name, roll no, or team #..."
+                                                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-amber-500/30 rounded-xl text-xs font-mono text-white focus:border-amber-400 focus:outline-none placeholder:text-slate-500"
+                                                />
+                                            </div>
+                                        )}
+
+                                        {/* R2 Team Cards */}
+                                        {r2Loading ? (
+                                            <div className="py-8 text-center text-amber-400 font-mono text-xs">Loading Round 2 Participants...</div>
+                                        ) : r2Error ? (
+                                            <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-500/30 text-center text-rose-300 font-mono text-xs">
+                                                {r2Error}
+                                            </div>
+                                        ) : r2Participants.length === 0 ? (
+                                            <div className="py-8 text-center text-slate-400 font-mono text-xs bg-[#020d20]/60 rounded-xl border border-amber-500/15">
+                                                {isSuperAdmin
+                                                    ? 'No teams in Round 2 yet. Enter a Team # above or click "ADD TO R2" on a team in the roster below.'
+                                                    : 'No Round 2 participants have been shortlisted yet.'}
+                                            </div>
+                                        ) : filteredR2Participants.length === 0 ? (
+                                            <div className="py-8 text-center text-slate-400 font-mono text-xs bg-[#020d20]/60 rounded-xl">
+                                                No Round 2 participants found matching your filter.
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-3">
+                                                {Object.keys(filteredR2TeamsMap)
+                                                    .map(Number)
+                                                    .map((tNoNum) => {
+                                                        const tNo = String(tNoNum);
+                                                        const members = filteredR2TeamsMap[tNoNum];
+                                                        if (!members || members.length === 0) return null;
+                                                        const currentMark = teamMarks[tNoNum];
+                                                        const isBusy = r2ActionTeamNo === tNoNum || r2ActionTeamNo === tNo;
+                                                        return (
+                                                            <div key={`r2-${tNo}`} className="p-4 rounded-2xl bg-[#041428]/90 border border-amber-500/30 space-y-3">
+                                                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 pb-2">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-mono text-[10px] font-bold">
+                                                                            R2
+                                                                        </span>
+                                                                        <span className="font-mono text-xs font-bold text-white">
+                                                                            TEAM #{tNo}
+                                                                        </span>
+                                                                        {currentMark !== undefined && currentMark !== null && (
+                                                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                                                                                {currentMark} pts
+                                                                            </span>
+                                                                        )}
+                                                                        {isSuperAdmin && winnerPositionByTeam.has(tNoNum) && (
+                                                                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${getPositionBadgeClass(winnerPositionByTeam.get(tNoNum)!)}`}>
+                                                                                WINNER • {getPositionLabel(winnerPositionByTeam.get(tNoNum)!)}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+
+                                                                    {isSuperAdmin && (
+                                                                        <div className="flex flex-wrap items-center gap-2">
+                                                                            {!winnerPositionByTeam.has(tNoNum) && tNoNum > 0 && (
+                                                                                <div className="flex items-center gap-1.5">
+                                                                                    <select
+                                                                                        value={r2WinnerPositionDrafts[tNoNum] ?? 1}
+                                                                                        onChange={(e) =>
+                                                                                            setR2WinnerPositionDrafts((prev) => ({
+                                                                                                ...prev,
+                                                                                                [tNoNum]: Number(e.target.value),
+                                                                                            }))
+                                                                                        }
+                                                                                        disabled={winnerActionTeamNo !== null}
+                                                                                        aria-label={`Winner position for Team #${tNo}`}
+                                                                                        className="px-2.5 py-1.5 rounded-xl bg-[#020d20] border border-emerald-500/40 text-emerald-200 font-mono text-[11px] focus:outline-none focus:border-emerald-400 cursor-pointer disabled:opacity-50"
+                                                                                    >
+                                                                                        {WINNER_POSITION_OPTIONS.map((opt) => (
+                                                                                            <option key={opt.value} value={opt.value}>
+                                                                                                {opt.label}
+                                                                                            </option>
+                                                                                        ))}
+                                                                                    </select>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        disabled={winnerActionTeamNo !== null}
+                                                                                        onClick={() =>
+                                                                                            handleAddWinnerTeam(
+                                                                                                tNoNum,
+                                                                                                r2WinnerPositionDrafts[tNoNum] ?? 1,
+                                                                                            )
+                                                                                        }
+                                                                                        className="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-200 font-outfit text-[11px] font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                                    >
+                                                                                        <Trophy className="w-3.5 h-3.5 text-emerald-400" />
+                                                                                        <span>{winnerActionTeamNo === tNoNum ? 'ADDING...' : 'ADD WINNER'}</span>
+                                                                                    </button>
+                                                                                </div>
+                                                                            )}
+                                                                            <button
+                                                                                type="button"
+                                                                                disabled={r2ActionTeamNo !== null}
+                                                                                onClick={() => handleRemoveR2Team(tNoNum)}
+                                                                                className="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-outfit text-[11px] font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                            >
+                                                                                <Trash2 className="w-3.5 h-3.5" />
+                                                                                <span>{isBusy ? 'REMOVING...' : 'REMOVE FROM R2'}</span>
+                                                                            </button>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+
+                                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                                    {members.map((p) => (
+                                                                        <div
+                                                                            key={`r2-${p.csea_code}`}
+                                                                            className="p-3 rounded-xl bg-cyan-950/60 border border-amber-500/20 text-xs font-mono"
+                                                                        >
+                                                                            <div className="font-bold text-white text-sm">{p.full_name}</div>
+                                                                            <div className="text-amber-300 text-[11px]">{p.csea_code} • {p.phone}</div>
+                                                                            <div className="text-slate-400 text-[10px]">{p.department} ({p.year}) • Roll: {p.register_number}</div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* SECTION 4: WINNERS (Superadmin only) */}
+                            {isSuperAdmin && (
+                                <div className="space-y-4 pt-6 border-t border-cyan-500/20">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => setWinnersExpanded((prev) => !prev)}
+                                            className="flex items-center gap-2 text-left cursor-pointer group"
+                                            aria-expanded={winnersExpanded}
+                                            aria-controls="event-winners-section"
+                                        >
+                                            <Trophy className="w-4 h-4 text-emerald-400 shrink-0" />
+                                            <h4 className="font-outfit text-sm font-bold text-emerald-300 group-hover:text-emerald-200 uppercase tracking-wider">
+                                                WINNERS
+                                            </h4>
+                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-950/80 border border-emerald-500/40 text-emerald-300">
+                                                {winnerTeamGroups.length} TEAMS • {eventWinners.length} WINNERS
+                                            </span>
+                                            <ChevronDown
+                                                className={`w-4 h-4 text-emerald-400 transition-transform duration-200 ${winnersExpanded ? 'rotate-180' : ''}`}
+                                            />
+                                        </button>
+                                    </div>
+
+                                    {winnersExpanded && (
+                                        <div id="event-winners-section" className="space-y-4 p-4 sm:p-5 rounded-2xl bg-emerald-950/15 border border-emerald-500/30">
+                                            {/* Select Winner Team from Round 2 */}
+                                            <form
+                                                onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    void handleAddWinnerTeam(winnerSelectTeamNo, winnerSelectPosition);
+                                                }}
+                                                className="space-y-2.5 p-3.5 rounded-xl bg-[#020d20]/80 border border-emerald-500/30"
+                                            >
+                                                <div className="flex flex-col sm:flex-row gap-3">
+                                                    <div className="flex-1">
+                                                        <select
+                                                            value={winnerSelectTeamNo}
+                                                            onChange={(e) => setWinnerSelectTeamNo(e.target.value)}
+                                                            disabled={winnerActionTeamNo !== null || eligibleR2TeamNos.length === 0}
+                                                            aria-label="Select Round 2 team to add as winner"
+                                                            className="w-full px-3.5 py-2 bg-[#020d20] border border-emerald-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-emerald-400 cursor-pointer disabled:opacity-50"
+                                                        >
+                                                            <option value="">
+                                                                {eligibleR2TeamNos.length === 0
+                                                                    ? 'No eligible Round 2 teams available...'
+                                                                    : 'Select a Round 2 Team...'}
+                                                            </option>
+                                                            {eligibleR2TeamNos.map((tNoNum) => {
+                                                                const members = r2TeamsMap[tNoNum] || [];
+                                                                const memberNames = members.map((m) => m.full_name).join(', ');
+                                                                const mark = teamMarks[tNoNum];
+                                                                const markSuffix = mark !== undefined && mark !== null ? ` • ${mark} pts` : '';
+                                                                return (
+                                                                    <option key={`select-r2-${tNoNum}`} value={tNoNum}>
+                                                                        Team #{tNoNum} — {memberNames}{markSuffix}
+                                                                    </option>
+                                                                );
+                                                            })}
+                                                        </select>
+                                                    </div>
+                                                    <div className="sm:w-44">
+                                                        <select
+                                                            value={winnerSelectPosition}
+                                                            onChange={(e) => setWinnerSelectPosition(Number(e.target.value))}
+                                                            disabled={winnerActionTeamNo !== null}
+                                                            aria-label="Select winner position"
+                                                            className="w-full px-3.5 py-2 bg-[#020d20] border border-emerald-500/30 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-emerald-400 cursor-pointer disabled:opacity-50"
+                                                        >
+                                                            {WINNER_POSITION_OPTIONS.map((opt) => (
+                                                                <option key={opt.value} value={opt.value}>
+                                                                    {opt.label}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
+                                                    <button
+                                                        type="submit"
+                                                        disabled={winnerActionTeamNo !== null || !winnerSelectTeamNo}
+                                                        className="px-5 py-2 rounded-xl text-xs font-outfit font-bold uppercase bg-emerald-500 hover:bg-emerald-400 text-black transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 whitespace-nowrap shadow-[0_0_15px_rgba(16,185,129,0.3)]"
+                                                    >
+                                                        <Trophy className="w-3.5 h-3.5" />
+                                                        <span>{winnerActionTeamNo !== null ? 'UPDATING...' : 'ADD WINNER'}</span>
+                                                    </button>
+                                                </div>
+                                                <p className="text-[11px] font-mono text-slate-400">
+                                                    Select a Round 2 team and assign a position (multiple teams can share the same position).
+                                                </p>
+                                            </form>
+
+                                            {/* Winners Cards */}
+                                            {winnersLoading ? (
+                                                <div className="py-8 text-center text-emerald-400 font-mono text-xs">Loading Winners...</div>
+                                            ) : winnersError ? (
+                                                <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-500/30 text-center text-rose-300 font-mono text-xs">
+                                                    {winnersError}
+                                                </div>
+                                            ) : winnerTeamGroups.length === 0 ? (
+                                                <div className="py-8 text-center text-slate-400 font-mono text-xs bg-[#020d20]/60 rounded-xl border border-emerald-500/15">
+                                                    No winners recorded yet. Select a Round 2 team above or use &quot;ADD WINNER&quot; on any Round 2 team card.
+                                                </div>
+                                            ) : (
+                                                <div className="space-y-3">
+                                                    {winnerTeamGroups.map((group) => {
+                                                        const isEditing = group.team_no !== null && editingWinnerTeamNo === group.team_no;
+                                                        const isBusy = group.team_no !== null && winnerActionTeamNo === group.team_no;
+                                                        const currentMark = group.team_no !== null ? teamMarks[group.team_no] : undefined;
+                                                        return (
+                                                            <div key={group.key} className="p-4 rounded-2xl bg-[#041428]/90 border border-emerald-500/30 space-y-3">
+                                                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/20 pb-2">
+                                                                    <div className="flex flex-wrap items-center gap-2">
+                                                                        <span className={`px-2.5 py-0.5 rounded border font-mono text-[10px] font-bold uppercase ${getPositionBadgeClass(group.position)}`}>
+                                                                            {getPositionLabel(group.position)}
+                                                                        </span>
+                                                                        <span className="font-mono text-xs font-bold text-white">
+                                                                            {group.team_no !== null ? `TEAM #${group.team_no}` : 'INDIVIDUAL WINNER'}
+                                                                        </span>
+                                                                        {currentMark !== undefined && currentMark !== null && (
+                                                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                                                                                {currentMark} pts
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+
+                                                                    {group.team_no !== null && (
+                                                                        <div className="flex flex-wrap items-center gap-2">
+                                                                            {isEditing ? (
+                                                                                <>
+                                                                                    <select
+                                                                                        value={editWinnerPosition}
+                                                                                        onChange={(e) => setEditWinnerPosition(Number(e.target.value))}
+                                                                                        disabled={winnerActionTeamNo !== null}
+                                                                                        aria-label={`Edit position for Team #${group.team_no}`}
+                                                                                        className="px-2.5 py-1.5 rounded-xl bg-[#020d20] border border-emerald-400/60 text-emerald-200 font-mono text-[11px] focus:outline-none focus:border-emerald-400 cursor-pointer disabled:opacity-50"
+                                                                                    >
+                                                                                        {WINNER_POSITION_OPTIONS.map((opt) => (
+                                                                                            <option key={opt.value} value={opt.value}>
+                                                                                                {opt.label}
+                                                                                            </option>
+                                                                                        ))}
+                                                                                    </select>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        disabled={winnerActionTeamNo !== null}
+                                                                                        onClick={() => handleUpdateWinnerPosition(group.team_no!, editWinnerPosition)}
+                                                                                        className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-outfit text-[11px] font-bold uppercase transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                                    >
+                                                                                        <Check className="w-3.5 h-3.5" />
+                                                                                        <span>{isBusy ? 'SAVING...' : 'SAVE'}</span>
+                                                                                    </button>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        disabled={winnerActionTeamNo !== null}
+                                                                                        onClick={cancelEditWinner}
+                                                                                        className="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-slate-200 font-outfit text-[11px] font-bold uppercase transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                                                                    >
+                                                                                        <X className="w-3.5 h-3.5" />
+                                                                                        <span>CANCEL</span>
+                                                                                    </button>
+                                                                                </>
+                                                                            ) : (
+                                                                                <>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        disabled={winnerActionTeamNo !== null}
+                                                                                        onClick={() => startEditWinner(group.team_no!, group.position)}
+                                                                                        className="px-3 py-1.5 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-200 font-outfit text-[11px] font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                                    >
+                                                                                        <Pencil className="w-3.5 h-3.5" />
+                                                                                        <span>EDIT POSITION</span>
+                                                                                    </button>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        disabled={winnerActionTeamNo !== null}
+                                                                                        onClick={() => handleRemoveWinnerTeam(group.team_no!)}
+                                                                                        className="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-outfit text-[11px] font-bold uppercase transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                                    >
+                                                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                                                        <span>{isBusy ? 'REMOVING...' : 'REMOVE'}</span>
+                                                                                    </button>
+                                                                                </>
+                                                                            )}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+
+                                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                                    {group.members.map((w) => (
+                                                                        <div
+                                                                            key={`winner-${group.key}-${w.csea_code || w.register_number}`}
+                                                                            className="p-3 rounded-xl bg-cyan-950/60 border border-emerald-500/20 text-xs font-mono"
+                                                                        >
+                                                                            <div className="font-bold text-white text-sm">{w.full_name}</div>
+                                                                            <div className="text-emerald-300 text-[11px]">
+                                                                                {w.csea_code || 'N/A'} • {w.phone}
+                                                                            </div>
+                                                                            <div className="text-slate-400 text-[10px]">
+                                                                                {w.department} ({w.year}) • Roll: {w.register_number}
+                                                                            </div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
                         </div>
                     )}
                 </div>

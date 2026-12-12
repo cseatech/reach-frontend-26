@@ -464,3 +464,133 @@ export async function upsertTeamMarks(
         throw handleApiError(err, 'Failed to update team marks');
     }
 }
+
+// ── 5. WINNERS SUPERADMIN ENDPOINTS ────────────────────────────
+
+export interface WinnerEventSummary {
+    event_id: number;
+    event_name: string;
+}
+
+export interface WinnerMemberSummary {
+    csea_code: string | null;
+    full_name: string;
+}
+
+export interface AddWinnerTeamResponse {
+    event: WinnerEventSummary;
+    team_no: number;
+    position: number;
+    awarded_at: string;
+    winners: WinnerMemberSummary[];
+}
+
+export interface RemoveWinnerTeamResponse {
+    event: WinnerEventSummary;
+    team_no: number;
+    removed: WinnerMemberSummary[];
+}
+
+export interface EventWinnerRecord {
+    csea_code: string | null;
+    register_number: string;
+    full_name: string;
+    email: string;
+    phone: string;
+    college: string;
+    department: string;
+    year: number;
+    team_no: number | null;
+    position: number;
+    awarded_at: string | null;
+}
+
+export interface EventWinnersResponse {
+    event: WinnerEventSummary;
+    winners: EventWinnerRecord[];
+}
+
+export interface AllWinnerRecord {
+    event_id: number;
+    event_name: string;
+    team_no: number | null;
+    position: number;
+    csea_code: string | null;
+    register_number: string;
+    full_name: string;
+    email: string;
+    phone: string;
+    college: string;
+    department: string;
+    year: number;
+    awarded_at: string | null;
+}
+
+/**
+ * POST /api/v1/admin/winners
+ * Adds a Round 2 team as winners for an event at the given position (1-3)
+ */
+export async function addWinnerTeam(
+    eventId: number | string,
+    teamNo: number | string,
+    position: number | string,
+): Promise<{ success: boolean; message: string; data?: AddWinnerTeamResponse }> {
+    try {
+        const { data } = await apiClient.post('/admin/winners', {
+            event_id: Number(eventId),
+            team_no: Number(teamNo),
+            position: Number(position),
+        });
+        return data;
+    } catch (err: any) {
+        throw handleApiError(err, 'Failed to add winner team');
+    }
+}
+
+/**
+ * DELETE /api/v1/admin/:event_id/winners/:team_no
+ * Removes a winning team from an event
+ */
+export async function removeWinnerTeam(
+    eventId: number | string,
+    teamNo: number | string,
+): Promise<{ success: boolean; message: string; data?: RemoveWinnerTeamResponse }> {
+    try {
+        const { data } = await apiClient.delete(
+            `/admin/${encodeURIComponent(String(eventId))}/winners/${encodeURIComponent(String(teamNo))}`,
+        );
+        return data;
+    } catch (err: any) {
+        throw handleApiError(err, 'Failed to remove winner team');
+    }
+}
+
+/**
+ * GET /api/v1/superadmin/winners
+ * Returns all winners across all events
+ */
+export async function fetchAllWinners(): Promise<AllWinnerRecord[]> {
+    try {
+        const { data } = await apiClient.get('/superadmin/winners');
+        return data.data || [];
+    } catch (err) {
+        throw handleApiError(err, 'Failed to fetch all winners');
+    }
+}
+
+/**
+ * GET /api/v1/admin/winners/:event_id
+ * Returns all winners for a specific event
+ */
+export async function fetchEventWinners(
+    eventId: number | string,
+): Promise<EventWinnersResponse> {
+    try {
+        const { data } = await apiClient.get(
+            `/admin/winners/${encodeURIComponent(String(eventId))}`,
+        );
+        return data.data;
+    } catch (err) {
+        throw handleApiError(err, `Failed to fetch winners for event ${eventId}`);
+    }
+}
