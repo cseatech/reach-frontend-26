@@ -18,12 +18,15 @@ import { Round2Section } from './Round2Section';
 import { groupParticipantsByTeam, isMobileDevice } from './eventAdminHelpers';
 import { useEventBoard } from './useEventBoard';
 
+type AdminSection = 'team-up' | 'round1' | 'round2';
+
 export const AdminEventView: React.FC = () => {
   const { user } = useAuth();
   const [assignedEvents, setAssignedEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   const board = useEventBoard();
+  const [activeSection, setActiveSection] = useState<AdminSection>('team-up');
 
   const loadAssignedEvents = async () => {
     setLoading(true);
@@ -81,27 +84,53 @@ export const AdminEventView: React.FC = () => {
         </div>
       </div>
 
-      {!loading && assignedEvents.length > 0 && (
-        <div className="lg:hidden sticky top-0 z-30 bg-[#020d20]/95 backdrop-blur-sm py-2">
-          <div className="relative">
-            <select
-              value={board.selectedEvent?.event_id || ''}
-              onChange={(e) => {
-                const ev = assignedEvents.find(
-                  (item) => String(item.event_id) === e.target.value,
-                );
-                if (ev) void board.selectBoardEvent(ev);
-              }}
-              className="w-full appearance-none px-4 py-3 pr-10 bg-cyan-950/90 border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
-            >
-              {assignedEvents.map((ev) => (
-                <option key={ev.event_id} value={ev.event_id}>
-                  {ev.event_name} ({ev.event_type})
-                </option>
+      {(!loading && assignedEvents.length > 0 || board.selectedEvent) && (
+        <div className="sticky top-0 z-50 -mx-4 bg-[#020d20]/95 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          {!loading && assignedEvents.length > 0 && (
+            <div className="relative mb-2 lg:hidden">
+              <select
+                value={board.selectedEvent?.event_id || ''}
+                onChange={(e) => {
+                  const ev = assignedEvents.find(
+                    (item) => String(item.event_id) === e.target.value,
+                  );
+                  if (ev) void board.selectBoardEvent(ev);
+                }}
+                className="w-full appearance-none px-4 py-3 pr-10 bg-cyan-950/90 border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
+              >
+                {assignedEvents.map((ev) => (
+                  <option key={ev.event_id} value={ev.event_id}>
+                    {ev.event_name} ({ev.event_type})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          )}
+
+          {board.selectedEvent && (
+            <div className="flex items-center gap-1 rounded-2xl border border-cyan-500/40 bg-cyan-950 p-1">
+              {([
+                ['team-up', 'TEAM UP'],
+                ['round1', 'ROUND 1'],
+                ['round2', 'ROUND 2'],
+              ] as const).map(([section, label]) => (
+                <button
+                  key={section}
+                  type="button"
+                  aria-pressed={activeSection === section}
+                  onClick={() => setActiveSection(section)}
+                  className={`flex-1 rounded-xl px-2 py-2 text-[10px] font-outfit font-bold uppercase transition-all cursor-pointer sm:px-4 sm:text-xs ${
+                    activeSection === section
+                      ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.3)]'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
               ))}
-            </select>
-            <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -226,49 +255,52 @@ export const AdminEventView: React.FC = () => {
                 </div>
               )}
 
-              {/* SECTION 1: TEAM UP */}
-              <TeamUpSection
-                maxTeamSize={board.selectedEvent.max_team_size || 1}
-                candidateCseaInput={board.candidateCseaInput}
-                onCandidateCseaInputChange={board.setCandidateCseaInput}
-                onSearchStudent={(e) => void board.handleSearchStudent(e)}
-                candidateLoading={board.candidateLoading}
-                searchedCandidates={board.searchedCandidates}
-                selectedChecklistCodes={board.selectedChecklistCodes}
-                onToggleChecklistCode={board.toggleChecklistCode}
-                onTeamUp={() => void board.handleTeamUp()}
-                teamUpLoading={board.teamUpLoading}
-                isMobile={isMobileDevice}
-                onOpenQrScanner={() => board.setScannerTarget('teamup')}
-              />
+              <div className={activeSection === 'team-up' ? '' : 'hidden'}>
+                <TeamUpSection
+                  maxTeamSize={board.selectedEvent.max_team_size || 1}
+                  candidateCseaInput={board.candidateCseaInput}
+                  onCandidateCseaInputChange={board.setCandidateCseaInput}
+                  onSearchStudent={(e) => void board.handleSearchStudent(e)}
+                  candidateLoading={board.candidateLoading}
+                  searchedCandidates={board.searchedCandidates}
+                  selectedChecklistCodes={board.selectedChecklistCodes}
+                  onToggleChecklistCode={board.toggleChecklistCode}
+                  onTeamUp={() => void board.handleTeamUp()}
+                  teamUpLoading={board.teamUpLoading}
+                  isMobile={isMobileDevice}
+                  onOpenQrScanner={() => board.setScannerTarget('teamup')}
+                />
+              </div>
 
-              {/* SECTION 2: ROUND 1 ROSTER */}
-              <Round1Section
-                eventId={board.selectedEvent.event_id}
-                participants={board.participants}
-                r2TeamNos={board.r2TeamNos}
-                teamMarks={board.teamMarks}
-                rosterLoading={board.rosterLoading}
-                isMobile={isMobileDevice}
-                onMarkSaved={(teamNo, marks) =>
-                  board.setTeamMarks((previous) => ({ ...previous, [teamNo]: marks }))
-                }
-                onActionMessage={board.setActionMessage}
-                onReloadRoster={async () => {
-                  if (board.selectedEvent) await board.selectBoardEvent(board.selectedEvent);
-                }}
-              />
+              <div className={activeSection === 'round1' ? '' : 'hidden'}>
+                <Round1Section
+                  eventId={board.selectedEvent.event_id}
+                  participants={board.participants}
+                  r2TeamNos={board.r2TeamNos}
+                  teamMarks={board.teamMarks}
+                  rosterLoading={board.rosterLoading}
+                  isMobile={isMobileDevice}
+                  onMarkSaved={(teamNo, marks) =>
+                    board.setTeamMarks((previous) => ({ ...previous, [teamNo]: marks }))
+                  }
+                  onActionMessage={board.setActionMessage}
+                  onReloadRoster={async () => {
+                    if (board.selectedEvent) await board.selectBoardEvent(board.selectedEvent);
+                  }}
+                />
+              </div>
 
-              {/* SECTION 3: ROUND 2 PARTICIPANTS */}
-              <Round2Section
-                eventId={board.selectedEvent.event_id}
-                eventName={board.selectedEvent.event_name}
-                r2Participants={board.r2Participants}
-                teamMarks={board.teamMarks}
-                r2Loading={board.r2Loading}
-                r2Error={board.r2Error}
-                onActionMessage={board.setActionMessage}
-              />
+              <div className={activeSection === 'round2' ? '' : 'hidden'}>
+                <Round2Section
+                  eventId={board.selectedEvent.event_id}
+                  eventName={board.selectedEvent.event_name}
+                  r2Participants={board.r2Participants}
+                  teamMarks={board.teamMarks}
+                  r2Loading={board.r2Loading}
+                  r2Error={board.r2Error}
+                  onActionMessage={board.setActionMessage}
+                />
+              </div>
             </div>
           )}
         </div>

@@ -187,7 +187,7 @@ export async function fetchR2Participants(
         const { data } = await apiClient.get(
             `/admin/events/${eventId}/r2participants`
         );
-        console.log('R2 Participants Data:', data.data); // Debug log
+        // console.log('R2 Participants Data:', data.data); // Debug log
         return data.data;
     } catch (err) {
         throw handleApiError(err, `Failed to fetch participants for event ${eventId}`);
@@ -240,7 +240,7 @@ export async function removeR2Team(
 ): Promise<{ success: boolean; message: string; data?: any }> {
     try {
         const { data } = await apiClient.delete(
-            `/admin/events/${eventId}/r2participants/${teamNo}`
+            `/admin/events/${eventId}/r2team/${teamNo}`
         );
         return data;
     } catch (err: any) {

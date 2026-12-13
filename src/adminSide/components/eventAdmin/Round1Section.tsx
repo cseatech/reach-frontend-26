@@ -27,6 +27,7 @@ interface Round1SectionProps {
   eventId: number;
   participants: ParticipantUser[];
   r2TeamNos: Set<number>;
+  winnerTeamNos?: Set<number>;
   teamMarks: Record<number, number | null>;
   rosterLoading: boolean;
   isMobile: boolean;
@@ -44,6 +45,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
   eventId,
   participants,
   r2TeamNos,
+  winnerTeamNos,
   teamMarks,
   rosterLoading,
   isMobile,
@@ -422,6 +424,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                   if (!teamMembers || teamMembers.length === 0) return null;
                   const currentMark = teamMarks[tNoNum];
                   const teamInR2 = r2TeamNos.has(tNoNum);
+                  const teamIsWinner = winnerTeamNos?.has(tNoNum) ?? false;
                   return (
                     <div
                       key={tNo}
@@ -469,14 +472,22 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                               (r2TeamNos.has(tNoNum) ? (
                                 <button
                                   type="button"
-                                  disabled={r2ActionTeamNo !== null}
+                                  disabled={r2ActionTeamNo !== null || teamIsWinner}
                                   onClick={() => onRemoveR2Team?.(tNoNum)}
-                                  className="text-[11px] font-mono text-amber-300 hover:text-amber-100 flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                                  title={`Remove Team #${tNo} from Round 2`}
+                                  className="text-[11px] font-mono text-amber-300 hover:text-amber-100 flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                  title={
+                                    teamIsWinner
+                                      ? `Team #${tNo} is in Winners and cannot be removed from Round 2`
+                                      : `Remove Team #${tNo} from Round 2`
+                                  }
                                 >
                                   <Award className="w-3.5 h-3.5" />
                                   <span>
-                                    {r2ActionTeamNo === tNoNum ? 'UPDATING...' : 'REMOVE R2'}
+                                    {r2ActionTeamNo === tNoNum
+                                      ? 'UPDATING...'
+                                      : teamIsWinner
+                                        ? 'WINNER • CANNOT REMOVE'
+                                        : 'REMOVE R2'}
                                   </span>
                                 </button>
                               ) : (

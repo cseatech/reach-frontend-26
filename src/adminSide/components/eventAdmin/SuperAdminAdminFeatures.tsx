@@ -33,6 +33,8 @@ interface SuperAdminAdminFeaturesProps {
   onRefreshEvents: () => void;
 }
 
+type ParticipantSection = 'team-up' | 'round1' | 'round2' | 'winners';
+
 export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = ({
   events,
   loadingEvents,
@@ -49,6 +51,7 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
   const [winnersLoading, setWinnersLoading] = useState<boolean>(false);
   const [winnersError, setWinnersError] = useState<string | null>(null);
   const [winnerActionTeamNo, setWinnerActionTeamNo] = useState<number | string | null>(null);
+  const [activeSection, setActiveSection] = useState<ParticipantSection>('team-up');
 
   const refreshEventWinners = useCallback(async (eventId: number | string) => {
     setWinnersLoading(true);
@@ -136,6 +139,9 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
   };
 
   const winnerTeamGroups = groupWinnersByTeam(eventWinners);
+  const winnerTeamNos = new Set(
+    winnerTeamGroups.flatMap((group) => (group.team_no === null ? [] : [group.team_no])),
+  );
   const teamCount = Object.keys(groupParticipantsByTeam(board.participants)).length;
   const r2TeamCount = Object.keys(groupParticipantsByTeam(board.r2Participants)).length;
 
@@ -149,7 +155,7 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
       )}
 
       {!loadingEvents && events.length > 0 && (
-        <div className="lg:hidden sticky top-0 z-30 bg-[#020d20]/95 backdrop-blur-sm py-2">
+        <div className="lg:hidden sticky top-16 z-30 bg-[#020d20]/95 backdrop-blur-sm py-2">
           <div className="relative">
             <select
               value={board.selectedEvent?.event_id || ''}
@@ -168,6 +174,33 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
               ))}
             </select>
             <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+        </div>
+      )}
+
+      {board.selectedEvent && (
+        <div className="sticky top-32 z-20 bg-[#020d20]/95 py-2 backdrop-blur-sm lg:top-16">
+          <div className="flex items-center gap-1 rounded-2xl border border-cyan-500/40 bg-cyan-950 p-1">
+            {([
+              ['team-up', 'TEAM UP'],
+              ['round1', 'ROUND 1'],
+              ['round2', 'ROUND 2'],
+              ['winners', 'WINNERS'],
+            ] as const).map(([section, label]) => (
+              <button
+                key={section}
+                type="button"
+                aria-pressed={activeSection === section}
+                onClick={() => setActiveSection(section)}
+                className={`flex-1 rounded-xl px-2 py-2 text-[10px] font-outfit font-bold uppercase transition-all cursor-pointer sm:px-4 sm:text-xs ${
+                  activeSection === section
+                    ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.3)]'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -301,72 +334,81 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
                 </div>
               )}
 
-              <TeamUpSection
-                maxTeamSize={board.selectedEvent.max_team_size || 1}
-                candidateCseaInput={board.candidateCseaInput}
-                onCandidateCseaInputChange={board.setCandidateCseaInput}
-                onSearchStudent={(e) => void board.handleSearchStudent(e)}
-                candidateLoading={board.candidateLoading}
-                searchedCandidates={board.searchedCandidates}
-                selectedChecklistCodes={board.selectedChecklistCodes}
-                onToggleChecklistCode={board.toggleChecklistCode}
-                onTeamUp={() => void board.handleTeamUp(refreshEventWinners)}
-                teamUpLoading={board.teamUpLoading}
-                isMobile={isMobileDevice}
-                onOpenQrScanner={() => board.setScannerTarget('teamup')}
-              />
+              <div className={activeSection === 'team-up' ? '' : 'hidden'}>
+                <TeamUpSection
+                  maxTeamSize={board.selectedEvent.max_team_size || 1}
+                  candidateCseaInput={board.candidateCseaInput}
+                  onCandidateCseaInputChange={board.setCandidateCseaInput}
+                  onSearchStudent={(e) => void board.handleSearchStudent(e)}
+                  candidateLoading={board.candidateLoading}
+                  searchedCandidates={board.searchedCandidates}
+                  selectedChecklistCodes={board.selectedChecklistCodes}
+                  onToggleChecklistCode={board.toggleChecklistCode}
+                  onTeamUp={() => void board.handleTeamUp(refreshEventWinners)}
+                  teamUpLoading={board.teamUpLoading}
+                  isMobile={isMobileDevice}
+                  onOpenQrScanner={() => board.setScannerTarget('teamup')}
+                />
+              </div>
 
-              <Round1Section
-                eventId={board.selectedEvent.event_id}
-                participants={board.participants}
-                r2TeamNos={board.r2TeamNos}
-                teamMarks={board.teamMarks}
-                rosterLoading={board.rosterLoading}
-                isMobile={isMobileDevice}
-                onMarkSaved={(teamNo, marks) =>
-                  board.setTeamMarks((previous) => ({ ...previous, [teamNo]: marks }))
-                }
-                onActionMessage={board.setActionMessage}
-                onReloadRoster={async () => {
-                  if (board.selectedEvent) {
-                    await board.selectBoardEvent(board.selectedEvent, refreshEventWinners);
+              <div className={activeSection === 'round1' ? '' : 'hidden'}>
+                <Round1Section
+                  eventId={board.selectedEvent.event_id}
+                  participants={board.participants}
+                  r2TeamNos={board.r2TeamNos}
+                  winnerTeamNos={winnerTeamNos}
+                  teamMarks={board.teamMarks}
+                  rosterLoading={board.rosterLoading}
+                  isMobile={isMobileDevice}
+                  onMarkSaved={(teamNo, marks) =>
+                    board.setTeamMarks((previous) => ({ ...previous, [teamNo]: marks }))
                   }
-                }}
-                r2ActionTeamNo={r2ActionTeamNo}
-                onSetR2ActionTeamNo={setR2ActionTeamNo}
-                onRefreshR2Participants={board.refreshR2Participants}
-                onRemoveR2Team={(teamNo) => void handleRemoveR2Team(teamNo)}
-              />
+                  onActionMessage={board.setActionMessage}
+                  onReloadRoster={async () => {
+                    if (board.selectedEvent) {
+                      await board.selectBoardEvent(board.selectedEvent, refreshEventWinners);
+                    }
+                  }}
+                  r2ActionTeamNo={r2ActionTeamNo}
+                  onSetR2ActionTeamNo={setR2ActionTeamNo}
+                  onRefreshR2Participants={board.refreshR2Participants}
+                  onRemoveR2Team={(teamNo) => void handleRemoveR2Team(teamNo)}
+                />
+              </div>
 
-              <Round2Section
-                eventId={board.selectedEvent.event_id}
-                eventName={board.selectedEvent.event_name}
-                r2Participants={board.r2Participants}
-                eventWinners={eventWinners}
-                teamMarks={board.teamMarks}
-                r2Loading={board.r2Loading}
-                r2Error={board.r2Error}
-                winnersLoading={winnersLoading}
-                winnersError={winnersError}
-                r2ActionTeamNo={r2ActionTeamNo}
-                onRemoveR2Team={(teamNo) => void handleRemoveR2Team(teamNo)}
-                winnerActionTeamNo={winnerActionTeamNo}
-                onSetWinnerActionTeamNo={setWinnerActionTeamNo}
-                onRefreshWinners={refreshEventWinners}
-                onActionMessage={board.setActionMessage}
-              />
+              <div className={activeSection === 'round2' ? '' : 'hidden'}>
+                <Round2Section
+                  eventId={board.selectedEvent.event_id}
+                  eventName={board.selectedEvent.event_name}
+                  r2Participants={board.r2Participants}
+                  eventWinners={eventWinners}
+                  teamMarks={board.teamMarks}
+                  r2Loading={board.r2Loading}
+                  r2Error={board.r2Error}
+                  winnersLoading={winnersLoading}
+                  winnersError={winnersError}
+                  r2ActionTeamNo={r2ActionTeamNo}
+                  onRemoveR2Team={(teamNo) => void handleRemoveR2Team(teamNo)}
+                  winnerActionTeamNo={winnerActionTeamNo}
+                  onSetWinnerActionTeamNo={setWinnerActionTeamNo}
+                  onRefreshWinners={refreshEventWinners}
+                  onActionMessage={board.setActionMessage}
+                />
+              </div>
 
-              <WinnersSection
-                eventId={board.selectedEvent.event_id}
-                eventWinners={eventWinners}
-                teamMarks={board.teamMarks}
-                winnersLoading={winnersLoading}
-                winnersError={winnersError}
-                winnerActionTeamNo={winnerActionTeamNo}
-                onSetWinnerActionTeamNo={setWinnerActionTeamNo}
-                onActionMessage={board.setActionMessage}
-                onRefreshWinners={refreshEventWinners}
-              />
+              <div className={activeSection === 'winners' ? '' : 'hidden'}>
+                <WinnersSection
+                  eventId={board.selectedEvent.event_id}
+                  eventWinners={eventWinners}
+                  teamMarks={board.teamMarks}
+                  winnersLoading={winnersLoading}
+                  winnersError={winnersError}
+                  winnerActionTeamNo={winnerActionTeamNo}
+                  onSetWinnerActionTeamNo={setWinnerActionTeamNo}
+                  onActionMessage={board.setActionMessage}
+                  onRefreshWinners={refreshEventWinners}
+                />
+              </div>
             </div>
           )}
         </div>
