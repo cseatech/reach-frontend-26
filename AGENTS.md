@@ -35,7 +35,7 @@ glassmorphism, no bento grids, no particle starfields).
 4. **Dark mode (Charred Clay base) is the primary and default experience.**
    Any new section should be designed dark-first; light surfaces
    (`--color-light`) are the exception, used for specific cards only.
-
+5. **No rounded cards or buttons** Always have sharp corners in buttons and cards.
 6. **No decorative effects.** Don't add  decorative effects (confetti, extra
    particle systems, autoplaying video backgrounds) without explicit request.
 7. **Accessibility is non-negotiable**: maintain AA contrast, respect

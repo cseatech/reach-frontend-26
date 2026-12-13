@@ -76,7 +76,7 @@ function MainLayout() {
     : null;
 
   return (
-    <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black flex flex-col justify-between">
+    <div className="relative min-h-screenflex flex-col justify-between">
       {/* <OceanCanvas /> */}
 
       <Navbar
