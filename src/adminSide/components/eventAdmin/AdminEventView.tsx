@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  ArrowLeft,
   Calendar,
   Shield,
   AlertTriangle,
@@ -24,9 +25,9 @@ export const AdminEventView: React.FC = () => {
   const { user } = useAuth();
   const [assignedEvents, setAssignedEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-
   const board = useEventBoard();
   const [activeSection, setActiveSection] = useState<AdminSection>('team-up');
+  const [isViewingEvent, setIsViewingEvent] = useState(false);
 
   const loadAssignedEvents = async () => {
     setLoading(true);
@@ -34,9 +35,6 @@ export const AdminEventView: React.FC = () => {
       const data = await fetchAdminAssignedEvents();
       const list = data.assigned_events || [];
       setAssignedEvents(list);
-      if (list.length > 0) {
-        await board.selectBoardEvent(list[0]);
-      }
     } catch {
       // Ignored; empty list state handles display
     } finally {
@@ -84,9 +82,18 @@ export const AdminEventView: React.FC = () => {
         </div>
       </div>
 
-      {(!loading && assignedEvents.length > 0 || board.selectedEvent) && (
+      {isViewingEvent && board.selectedEvent && (
         <div className="sticky top-0 z-50 -mx-4 bg-[#020d20]/95 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          {!loading && assignedEvents.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setIsViewingEvent(false)}
+            className="mb-2 inline-flex items-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-950/80 px-3 py-2 text-xs font-outfit font-bold uppercase text-cyan-300 transition-colors hover:border-cyan-400 hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to events
+          </button>
+
+          {/* {!loading && assignedEvents.length > 0 && (
             <div className="relative mb-2 lg:hidden">
               <select
                 value={board.selectedEvent?.event_id || ''}
@@ -106,7 +113,7 @@ export const AdminEventView: React.FC = () => {
               </select>
               <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
-          )}
+          )} */}
 
           {board.selectedEvent && (
             <div className="flex items-center gap-1 rounded-2xl border border-cyan-500/40 bg-cyan-950 p-1">
@@ -134,34 +141,35 @@ export const AdminEventView: React.FC = () => {
         </div>
       )}
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: Event List */}
-        <div className="lg:col-span-4 space-y-4">
-          <h3 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-cyan-400" />
-            <span>MY EVENTS ({assignedEvents.length})</span>
-          </h3>
+      <div className="space-y-8">
+        {!isViewingEvent && (
+          <div className="space-y-4">
+            <h3 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-cyan-400" />
+              <span>MY EVENTS ({assignedEvents.length})</span>
+            </h3>
 
-          {loading ? (
-            <div className="py-12 text-center text-cyan-400 font-mono text-xs">
-              Loading Assigned Events...
-            </div>
-          ) : assignedEvents.length === 0 ? (
-            <div className="aquatic-card p-6 rounded-2xl text-center text-slate-400 font-mono text-xs">
-              No events assigned to your admin account yet.
-            </div>
-          ) : (
-            <>
-              {/* Desktop: Card list */}
-              <div className="hidden lg:block space-y-3">
+            {loading ? (
+              <div className="py-12 text-center text-cyan-400 font-mono text-xs">
+                Loading Assigned Events...
+              </div>
+            ) : assignedEvents.length === 0 ? (
+              <div className="aquatic-card p-6 rounded-2xl text-center text-slate-400 font-mono text-xs">
+                No events assigned to your admin account yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {assignedEvents.map((ev) => {
                   const isSelected = board.selectedEvent?.event_id === ev.event_id;
                   return (
-                    <div
+                    <button
                       key={ev.event_id}
-                      onClick={() => void board.selectBoardEvent(ev)}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+                      type="button"
+                      onClick={() => {
+                        setIsViewingEvent(true);
+                        void board.selectBoardEvent(ev);
+                      }}
+                      className={`w-full p-4 rounded-2xl border text-left transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-cyan-950/90 border-cyan-400 shadow-[0_0_25px_rgba(0,240,255,0.25)]'
                           : 'aquatic-card border-cyan-500/20 hover:border-cyan-400/50'
@@ -178,21 +186,16 @@ export const AdminEventView: React.FC = () => {
                       <h4 className="font-outfit font-bold text-white text-base">
                         {ev.event_name}
                       </h4>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
-        {/* Right Column: Event Controls */}
-        <div className="lg:col-span-8 space-y-6">
-          {!board.selectedEvent ? (
-            <div className="aquatic-card rounded-3xl p-12 text-center text-slate-400 font-mono text-sm">
-              Select an event from the left list to manage participants and team-ups.
-            </div>
-          ) : (
+        {isViewingEvent && board.selectedEvent && (
+          <div className="space-y-6">
             <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/30 space-y-6">
               {/* Event Header */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-cyan-500/20 pb-4 gap-4">
@@ -302,8 +305,8 @@ export const AdminEventView: React.FC = () => {
                 />
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

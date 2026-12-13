@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   AlertTriangle,
   Calendar,
   CheckCircle2,
@@ -52,6 +53,7 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
   const [winnersError, setWinnersError] = useState<string | null>(null);
   const [winnerActionTeamNo, setWinnerActionTeamNo] = useState<number | string | null>(null);
   const [activeSection, setActiveSection] = useState<ParticipantSection>('team-up');
+  const [isViewingEvent, setIsViewingEvent] = useState(false);
 
   const refreshEventWinners = useCallback(async (eventId: number | string) => {
     setWinnersLoading(true);
@@ -69,6 +71,7 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
 
   const handleSelectParticipantEvent = useCallback(
     async (event: EventItem) => {
+      setIsViewingEvent(true);
       onSelectedEventChange(event);
       setR2ActionTeamNo(null);
       setWinnerActionTeamNo(null);
@@ -80,12 +83,13 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
   useEffect(() => {
     if (
       active &&
+      isViewingEvent &&
       selectedEvent &&
       selectedBoardEventId !== selectedEvent.event_id
     ) {
       void selectBoardEvent(selectedEvent, refreshEventWinners);
     }
-  }, [active, selectedEvent, selectedBoardEventId, selectBoardEvent, refreshEventWinners]);
+  }, [active, isViewingEvent, selectedEvent, selectedBoardEventId, selectBoardEvent, refreshEventWinners]);
 
   const handleRemoveR2Team = async (teamNo: number | string) => {
     if (!board.selectedEvent || r2ActionTeamNo !== null) return;
@@ -154,32 +158,43 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
         />
       )}
 
-      {!loadingEvents && events.length > 0 && (
-        <div className="lg:hidden sticky top-16 z-30 bg-[#020d20]/95 backdrop-blur-sm py-2">
-          <div className="relative">
-            <select
-              value={board.selectedEvent?.event_id || ''}
-              onChange={(e) => {
-                const event = events.find(
-                  (item) => String(item.event_id) === e.target.value,
-                );
-                if (event) void handleSelectParticipantEvent(event);
-              }}
-              className="w-full appearance-none px-4 py-3 pr-10 bg-cyan-950/90 border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
-            >
-              {events.map((event) => (
-                <option key={event.event_id} value={event.event_id}>
-                  {event.event_name} ({event.event_type})
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+      {isViewingEvent && board.selectedEvent && (
+        <div className="sticky top-15 z-30 backdrop-blur-sm">
+          <button
+            type="button"
+            onClick={() => setIsViewingEvent(false)}
+            className="mb-2 inline-flex items-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-950 px-3 py-2 text-xs font-outfit font-bold uppercase text-cyan-300 transition-colors hover:border-cyan-400 hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to events
+          </button>
+
+          {/* {!loadingEvents && events.length > 0 && (
+            <div className="relative lg:hidden">
+              <select
+                value={board.selectedEvent.event_id}
+                onChange={(e) => {
+                  const event = events.find(
+                    (item) => String(item.event_id) === e.target.value,
+                  );
+                  if (event) void handleSelectParticipantEvent(event);
+                }}
+                className="w-full appearance-none px-4 py-3 pr-10 bg-cyan-950/90 border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
+              >
+                {events.map((event) => (
+                  <option key={event.event_id} value={event.event_id}>
+                    {event.event_name} ({event.event_type})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          )} */}
         </div>
       )}
 
-      {board.selectedEvent && (
-        <div className="sticky top-32 z-20 bg-[#020d20]/95 py-2 backdrop-blur-sm lg:top-16">
+      {isViewingEvent && board.selectedEvent && (
+        <div className="sticky top-24 z-30  py-2 backdrop-blur-sm lg:top-32">
           <div className="flex items-center gap-1 rounded-2xl border border-cyan-500/40 bg-cyan-950 p-1">
             {([
               ['team-up', 'TEAM UP'],
@@ -205,42 +220,40 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-cyan-400" />
-              <span>ALL EVENTS ({events.length})</span>
-            </h3>
-            <button
-              type="button"
-              onClick={() => {
-                if (board.selectedEvent) void handleSelectParticipantEvent(board.selectedEvent);
-                else onRefreshEvents();
-              }}
-              className="p-2 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/30 text-cyan-300 hover:text-white transition-all cursor-pointer"
-              title="Refresh event board"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {loadingEvents ? (
-            <div className="py-12 text-center text-cyan-400 font-mono text-xs">Loading Events...</div>
-          ) : events.length === 0 ? (
-            <div className="aquatic-card p-6 rounded-2xl text-center text-slate-400 font-mono text-xs">
-              No events found in the system.
+      <div className="space-y-8">
+        {!isViewingEvent && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-cyan-400" />
+                <span>ALL EVENTS ({events.length})</span>
+              </h3>
+              <button
+                type="button"
+                onClick={onRefreshEvents}
+                className="p-2 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/30 text-cyan-300 hover:text-white transition-all cursor-pointer"
+                title="Refresh events"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
             </div>
-          ) : (
-            <>
-              <div className="hidden lg:block space-y-3">
+
+            {loadingEvents ? (
+              <div className="py-12 text-center text-cyan-400 font-mono text-xs">Loading Events...</div>
+            ) : events.length === 0 ? (
+              <div className="aquatic-card p-6 rounded-2xl text-center text-slate-400 font-mono text-xs">
+                No events found in the system.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {events.map((event) => {
                   const isSelected = board.selectedEvent?.event_id === event.event_id;
                   return (
-                    <div
+                    <button
                       key={event.event_id}
+                      type="button"
                       onClick={() => void handleSelectParticipantEvent(event)}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+                      className={`w-full p-4 rounded-2xl border text-left transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-cyan-950/90 border-cyan-400 shadow-[0_0_25px_rgba(0,240,255,0.25)]'
                           : 'aquatic-card border-cyan-500/20 hover:border-cyan-400/50'
@@ -257,20 +270,16 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
                       <h4 className="font-outfit font-bold text-white text-base">
                         {event.event_name}
                       </h4>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
-        <div className="lg:col-span-8 space-y-6">
-          {!board.selectedEvent ? (
-            <div className="aquatic-card rounded-3xl p-12 text-center text-slate-400 font-mono text-sm">
-              Select an event from the left list to manage participants, Round 2, and winners.
-            </div>
-          ) : (
+        {isViewingEvent && board.selectedEvent && (
+          <div className="space-y-6">
             <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/30 space-y-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-cyan-500/20 pb-4 gap-4">
                 <div>
@@ -410,8 +419,8 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
                 />
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
