@@ -6,7 +6,7 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5.5rem;
     font-family: var(--font-body);
-    background: url("../public/bg.jpeg") no-repeat fixed;
+    background: url("/bg.jpeg") no-repeat fixed;
     color: var(--text-primary);
   }
 }
