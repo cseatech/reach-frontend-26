@@ -17,6 +17,18 @@ import type { EventItem } from "../../../services/eventsApi";
 import { EventImage } from "./EventImage";
 import ScrollStack, { ScrollStackItem } from "../ScrollStack";
 
+function useIsMobile(breakpoint = 768): boolean {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const mql = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
+    const onChange = () => setIsMobile(mql.matches);
+    setIsMobile(mql.matches);
+    mql.addEventListener?.("change", onChange);
+    return () => mql.removeEventListener?.("change", onChange);
+  }, [breakpoint]);
+  return isMobile;
+}
+
 
 /** Convert HH:MM:SS -> 12-hour format: "9:30 AM" */
 function formatTime(t: string | null | undefined): string {
@@ -72,7 +84,7 @@ function calcDuration(
 function categoryLabel(type: string): string {
   const t = type?.toLowerCase().trim();
   if (t === "tech" || t === "technical") return "Technical";
-  if (t === "non-tech" || t === "non-technical") return "Non-Technical";
+  if (t === "non-tech" || t === "non-technical") return "Non-Tech";
   return type || "Event";
 }
 
@@ -120,82 +132,36 @@ const EventScheduleBlock: React.FC<EventScheduleBlockProps> = ({ ev }) => {
         </div>
       ) : (
         <div className="space-y-1">
-          {rounds.map((r, idx) => {
-            
-            return (
-              <div
-                key={r.round_num ?? idx}
-                className="rounded-none overflow-hidden flex flex-row items-center justify-evenly"
-                style={{
-                  backgroundColor: "var(--color-base)",
-                  border: "1px solid var(--border-default)",
-                }}
-              >
-                  <div
-                    className="px-3.5 py-1 flex items-center justify-between"
-                  >
-                    <span
-                      className="text-xs font-bold uppercase tracking-wider"
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        color: "var(--color-light)",
-                      }}
-                    >
-                      Round {r.round_num ?? idx + 1}
-                    </span>
-                  </div>
-                
-                  <div className="space-y-1 min-w-0 flex items-center justify-between">
-                    <p
-                      className="text-xs sm:text-sm font-bold break-words"
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        color: "var(--color-light)",
-                      }}
-                    >
-                      {formatDate(r.date)}
-                    </p>
-                  </div>
-
-                  <div className="space-y-1 min-w-0 flex items-center justify-between">
-                    <p
-                      className="text-xs sm:text-sm font-bold break-words"
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        color: "var(--color-light)",
-                      }}
-                    >
-                      {r.venue || "—"}
-                    </p>
-                  </div>
-
-                  <div className="space-y-1 min-w-0 flex items-center justify-between">
-                    <p
-                      className="text-xs sm:text-sm font-bold break-words"
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        color: "var(--color-light)",
-                        textAlign: "right"
-                      }}
-                    >
-                      {formatTime(r.start_time)}
-                      {r.end_time ? (
-                        <span style={{ color: "var(--text-secondary)" }}>
-                          {" "}
-                          – {formatTime(r.end_time)}
-                        </span>
-                      ) : null}
-                    </p>
-                  </div>
-                </div>
-            );
-          })}
+          {rounds.map((r, idx) => (
+            <div
+              key={r.round_num ?? idx}
+              className="rounded-none px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5"
+              style={{
+                backgroundColor: "var(--color-base)",
+                border: "1px solid var(--border-default)",
+                fontFamily: "var(--font-mono)",
+              }}
+            >
+              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--color-light)" }}>
+                Round {r.round_num ?? idx + 1}
+              </span>
+              <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: "var(--text-secondary)" }}>
+                <span className="font-medium" style={{ color: "var(--color-light)" }}>{formatDate(r.date)}</span>
+                <span>•</span>
+                <span className="font-medium" style={{ color: "var(--color-light)" }}>{r.venue || "—"}</span>
+                <span>•</span>
+                <span className="font-medium" style={{ color: "var(--color-light)" }}>
+                  {formatTime(r.start_time)}
+                  {r.end_time ? (" – " + formatTime(r.end_time)) : ""}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>
   );
 };
-
 interface EventContactsBlockProps {
   contactEntries: [string, string][];
 }
@@ -258,6 +224,7 @@ interface EventStackCardProps {
 const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const shouldReduceMotion = useReducedMotion();
+  const isMobile = useIsMobile();
 
   const contactEntries: [string, string][] = ev.contact
     ? Object.entries(ev.contact as Record<string, string>)
@@ -273,58 +240,63 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-8 h-full items-stretch">
         {/* Left Column: Large Clean Event Image (no text overlay) */}
         <div className="md:col-span-5 flex min-w-0">
-          <div
-            className="w-full h-56 sm:h-64 md:h-full md:min-h-[360px] rounded-none overflow-hidden"
+          <motion.div
+            initial={false}
+            animate={{
+              height: isMobile && isExpanded ? 0 : 'auto',
+              opacity: isMobile && isExpanded ? 0 : 1,
+            }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
+            className="w-full overflow-hidden"
             style={{
               backgroundColor: "var(--color-base)",
               border: "1px solid var(--border-default)",
             }}
           >
-            <EventImage
-              key={ev.event_name}
-              eventName={ev.event_name}
-              className="w-full h-full object-cover"
-            />
-          </div>
+            <div
+              className="w-full h-56 sm:h-64 md:h-full md:min-h-[360px] rounded-none overflow-hidden"
+              style={{ backgroundColor: "var(--color-base)" }}
+            >
+              <EventImage
+                key={ev.event_name}
+                eventName={ev.event_name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </motion.div>
         </div>
 
         {/* Right Column: Badges, Large Name, Stats, Description, Rounds, Contacts */}
         <div className="md:col-span-7 flex flex-col justify-between gap-4 min-w-0 md:overflow-y-auto custom-scrollbar md:pr-1">
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Meta Row (moved out of image) */}
             <div className="flex items-center justify-between gap-3">
-              <span
-                className="rounded-none text-[12px] font-bold uppercase tracking-wider"
-                style={{
-                  ...getEventTypeBadgeStyle(ev.event_type),
-                  fontFamily: "var(--font-mono)",
-                }}
-              >
-                {categoryLabel(ev.event_type)}
-              </span>
-              <span
-                className="rounded-none text-[18px]"
-                style={{
-                  color: "var(--text-on-light)",
-                  fontFamily: "var(--font-display)",
-                }}
-              >
-                {index + 1}
-              </span>
+              
             </div>
 
             {/* Large Visible Event Name */}
             <div>
-              <h2
-                className="font-bold tracking-tight leading-[1.08] break-words"
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: "clamp(1.75rem, 3.2vw, 2.75rem)",
-                  color: "var(--color-base)",
-                }}
-              >
-                {ev.event_name}
-              </h2>
+              <div className="flex flex-row gap-2 items-center">
+                <h2
+                  className="font-bold flex-1 tracking-tight leading-[1.08] break-words"
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "clamp(1.75rem, 3.2vw, 2.75rem)",
+                    color: "var(--color-base)",
+                  }}
+                >
+                  {ev.event_name}
+                </h2>
+                <span
+                  className="rounded-none text-[14px] font-bold uppercase   tracking-wider"
+                  style={{
+                    ...getEventTypeBadgeStyle(ev.event_type),
+                    fontFamily: "var(--font-mono)",
+                  }}
+                >
+                  {categoryLabel(ev.event_type)}
+                </span>
+              </div>
               <div
                 className="w-16 h-1 rounded-none mt-2.5"
                 style={{ backgroundColor: "var(--color-primary)" }}
@@ -396,7 +368,7 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
                       color: "var(--color-light)",
                     }}
                   >
-                    Up to {teamSize} {teamSize === 1 ? "person" : "members"}
+                    Max {teamSize}
                   </p>
                 </div>
               </div>
@@ -404,7 +376,7 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
 
             {/* Mobile concise preview (full description is inside More details accordion) */}
             <p
-              className="md:hidden text-[15px] leading-relaxed line-clamp-3"
+              className="md:hidden text-[15px] leading-tight"
               style={{ color: "var(--text-secondary)" }}
             >
               {ev.description ||
@@ -449,7 +421,7 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
                 aria-expanded={isExpanded}
                 aria-controls={panelId}
                 onClick={() => setIsExpanded((prev) => !prev)}
-                className="min-h-[44px] w-full px-4 py-3 rounded-none flex items-center justify-between text-sm font-semibold cursor-pointer transition-colors"
+                className="min-h-[36px] w-full px-4 py-1 rounded-none flex items-center justify-between text-xs font-semibold cursor-pointer transition-colors"
                 style={{
                   backgroundColor: "var(--color-base)",
                   border: `1px solid ${isExpanded ? "var(--color-primary)" : "var(--border-default)"}`,
@@ -457,7 +429,7 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
                   fontFamily: "var(--font-display)",
                 }}
               >
-                <span>More details</span>
+                <span>{isExpanded ? "Less" : "More"} details</span>
                 <ChevronDown
                   className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
                   style={{ color: "var(--color-secondary)" }}
@@ -490,31 +462,6 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
                     className="overflow-hidden"
                   >
                     <div className="pt-1 space-y-3">
-                      <div
-                        className="rounded-none p-3.5 space-y-1.5"
-                        style={{
-                          backgroundColor: "var(--color-base)",
-                          border: "1px solid var(--border-default)",
-                        }}
-                      >
-                        <h3
-                          className="text-[11px] uppercase tracking-widest font-bold"
-                          style={{
-                            fontFamily: "var(--font-mono)",
-                            color: "var(--color-secondary)",
-                          }}
-                        >
-                          About the Event
-                        </h3>
-                        <p
-                          className="text-[15px] leading-relaxed"
-                          style={{ color: "var(--text-secondary)" }}
-                        >
-                          {ev.description ||
-                            "Detailed specifications will be available on-site."}
-                        </p>
-                      </div>
-
                       <EventScheduleBlock ev={ev} />
                       <EventContactsBlock contactEntries={contactEntries} />
                     </div>
@@ -652,7 +599,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
           stackPosition="12%"
           itemScale={0}
           baseScale={0.95}
-          dimAmount={0.12}
+          dimAmount={0.2}
           rotationAmount={1.5}
           useWindowScroll={true}
           holdDistance={120}
