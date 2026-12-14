@@ -1,19 +1,10 @@
-import React from 'react';
-import { ArrowLeft } from 'lucide-react';
-
 import { useAuth } from '../../context/AuthContext';
 import { PublicEventView } from '../components/events/PublicEventView';
 import { AdminEventView } from '../../adminSide/components/eventAdmin/AdminEventView';
 import { SuperAdminEventView } from '../../adminSide/components/eventAdmin/SuperAdminEventView';
 import type { UserRole } from '../../context/AuthContext';
 
-interface EventsPageProps {
-  onBackToHome: () => void;
-}
-
-export const EventsPage: React.FC<EventsPageProps> = ({
-  onBackToHome,
-}) => {
+export const EventsPage = () => {
   const { role, tokenRole, user, isAuthenticated } = useAuth();
 
   const isLoggedIn = Boolean(isAuthenticated && user);
@@ -45,7 +36,6 @@ export const EventsPage: React.FC<EventsPageProps> = ({
     user?.role === 'superadmin' ||
     (user?.role === 'admin' && Boolean(user?.privileged));
 
-  const isStaffRole = isLoggedIn && (effectiveRole === 'admin' || effectiveRole === 'superadmin');
 
   return (
     <div className="flex-1 pt-28 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-inter flex flex-col space-y-8">

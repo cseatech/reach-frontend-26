@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { ArrowRight, LogIn, User, LogOut } from "lucide-react";
-import { CseaCloudLogo } from "./Logos";
+import { CseaCloudLogo } from "../general/Logos";
 import { useNavigate } from "react-router-dom";
 export type AppView = "home" | "events" | "workshops";
 

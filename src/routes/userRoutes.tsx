@@ -7,9 +7,7 @@ import { PageWrapper } from "../userSide/components/general/PageWrapper";
 function EventsRoute() {
   return (
     <PageWrapper>
-      <EventsPage
-        onBackToHome={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      />
+      <EventsPage />
     </PageWrapper>
   );
 }

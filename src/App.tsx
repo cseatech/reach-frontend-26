@@ -7,7 +7,7 @@ import {
   type RouteProps,
 } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Navbar, type AppView } from "./userSide/components/general/Navbar";
+import { Navbar, type AppView } from "./userSide/components/navbar/Navbar";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { allRoutes } from "./routes/index";
 import type { Variants } from "framer-motion";
@@ -86,8 +86,7 @@ function MainLayout() {
 
   return (
     <div className="relative min-h-screenflex flex-col justify-between">
-
-      <IgnisCanvas/>
+      <IgnisCanvas />
 
       <Navbar
         onOpenRegister={() => navigate("/register")}

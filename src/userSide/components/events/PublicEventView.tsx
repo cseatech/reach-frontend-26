@@ -2,13 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  Sparkles,
   Trophy,
   Users,
   LogIn,
-  Calendar,
-  MapPin,
-  Clock,
   Phone,
   ChevronDown,
 } from "lucide-react";
@@ -62,23 +58,6 @@ function formatDate(d: string | null | undefined): string {
   const monthName = months[Number(month) - 1];
   if (!year || !monthName || !day) return d;
   return `${day} ${monthName} ${year}`;
-}
-
-function calcDuration(
-  start: string | null | undefined,
-  end: string | null | undefined,
-): string {
-  if (!start || !end) return "—";
-  const [sh, sm] = start.split(":").map(Number);
-  const [eh, em] = end.split(":").map(Number);
-  if ([sh, sm, eh, em].some(Number.isNaN)) return "—";
-  const totalMins = eh * 60 + em - (sh * 60 + sm);
-  if (totalMins <= 0) return "—";
-  const h = Math.floor(totalMins / 60);
-  const m = totalMins % 60;
-  if (h === 0) return `${m}m`;
-  if (m === 0) return `${h}h`;
-  return `${h}h ${m}m`;
 }
 
 function categoryLabel(type: string): string {
@@ -221,7 +200,7 @@ interface EventStackCardProps {
   index: number;
 }
 
-const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
+const EventStackCard: React.FC<EventStackCardProps> = ({ ev }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const shouldReduceMotion = useReducedMotion();
   const isMobile = useIsMobile();

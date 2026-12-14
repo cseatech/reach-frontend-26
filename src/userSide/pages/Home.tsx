@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { HeroSection } from "../components/home/HeroSection";
@@ -8,9 +8,6 @@ import { SponsorsFaqSection } from "../components/home/SponsorsFaqSection";
 import { scrollToSection } from "../../utils/scroll";
 
 export function Home() {
-  const [showOpening, setShowOpening] = useState(() => {
-    return !sessionStorage.getItem("hasSeenOpening");
-  });
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,10 +45,6 @@ export function Home() {
     }
   }, [location.pathname, location.state]);
 
-  const handleOpeningComplete = () => {
-    setShowOpening(false);
-    sessionStorage.setItem("hasSeenOpening", "true");
-  };
 
   return (
     <div className="relative min-h-screen text-slate-100 flex flex-col justify-between">
