@@ -1,13 +1,13 @@
 import type { FC, ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../../context/AuthContext'
 import { Loader2 } from 'lucide-react'
 
-interface ProtectedRouteProps {
+interface PublicRouteProps {
   children: ReactNode
 }
 
-const ProtectedRoute: FC<ProtectedRouteProps> = ({ children }) => {
+const PublicRoute: FC<PublicRouteProps> = ({ children }) => {
   const auth = useAuth()
 
   if (!auth.isInitialized) {
@@ -18,11 +18,12 @@ const ProtectedRoute: FC<ProtectedRouteProps> = ({ children }) => {
     )
   }
 
-  if (!auth.isAuthenticated || !auth.user) {
+  // If user is already authenticated, redirect to home
+  if (auth.isAuthenticated && auth.user) {
     return <Navigate to="/" replace />
   }
 
   return <>{children}</>
 }
 
-export default ProtectedRoute
+export default PublicRoute

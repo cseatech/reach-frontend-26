@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { env } from "../../config/env";
-import PasswordInput from "../components/PasswordInput";
+import PasswordInput from "../components/general/PasswordInput";
 
 const formatTime = (seconds: number) => {
   const mins = Math.floor(seconds / 60);
@@ -33,11 +33,19 @@ const ForgotPasswordPage: React.FC = () => {
   const [timeLeft, setTimeLeft] = useState(env.otpTimerSeconds);
   const passwordRequirements = [
     { label: "At least 8 characters", valid: newPassword.length >= 8 },
-    { label: "At least one uppercase letter", valid: /[A-Z]/.test(newPassword) },
+    {
+      label: "At least one uppercase letter",
+      valid: /[A-Z]/.test(newPassword),
+    },
     { label: "At least one number", valid: /[0-9]/.test(newPassword) },
-    { label: "At least one special character", valid: /[^A-Za-z0-9]/.test(newPassword) },
+    {
+      label: "At least one special character",
+      valid: /[^A-Za-z0-9]/.test(newPassword),
+    },
   ];
-  const isPasswordValid = passwordRequirements.every((requirement) => requirement.valid);
+  const isPasswordValid = passwordRequirements.every(
+    (requirement) => requirement.valid,
+  );
 
   // Countdown timer for OTP step
   useEffect(() => {
@@ -52,7 +60,9 @@ const ForgotPasswordPage: React.FC = () => {
           clearInterval(interval);
           setStep("email");
           setOtp("");
-          auth.setError("OTP has expired. Please request a new verification OTP.");
+          auth.setError(
+            "OTP has expired. Please request a new verification OTP.",
+          );
           return 0;
         }
         return prev - 1;
@@ -161,15 +171,15 @@ const ForgotPasswordPage: React.FC = () => {
             {step === "email"
               ? "FORGOT PASSWORD"
               : step === "otp"
-              ? "VERIFY OTP"
-              : "NEW PASSWORD"}
+                ? "VERIFY OTP"
+                : "NEW PASSWORD"}
           </h1>
           <p className="text-slate-400 text-xs sm:text-sm font-light mt-2 max-w-sm mx-auto">
             {step === "email"
               ? "Enter your registered email address to receive a verification OTP."
               : step === "otp"
-              ? `Enter the OTP sent to ${email}`
-              : "Set a strong, new password for your SYNC'26 account."}
+                ? `Enter the OTP sent to ${email}`
+                : "Set a strong, new password for your SYNC'26 account."}
           </p>
         </div>
 
@@ -241,7 +251,8 @@ const ForgotPasswordPage: React.FC = () => {
               >
                 <Clock className="w-3.5 h-3.5" />
                 <span>
-                  OTP expires in <strong className="text-white">{formatTime(timeLeft)}</strong>
+                  OTP expires in{" "}
+                  <strong className="text-white">{formatTime(timeLeft)}</strong>
                 </span>
               </div>
 

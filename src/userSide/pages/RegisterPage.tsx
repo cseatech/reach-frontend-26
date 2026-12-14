@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { env } from "../../config/env";
-import PasswordInput from "../components/PasswordInput";
+import PasswordInput from "../components/general/PasswordInput";
 
 const formatTime = (seconds: number) => {
   const mins = Math.floor(seconds / 60);
@@ -48,12 +48,26 @@ const RegisterPage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [timeLeft, setTimeLeft] = useState(env.otpTimerSeconds);
   const passwordRequirements = [
-    { label: "At least 8 characters", valid: registrationData.password.length >= 8 },
-    { label: "At least one uppercase letter", valid: /[A-Z]/.test(registrationData.password) },
-    { label: "At least one number", valid: /[0-9]/.test(registrationData.password) },
-    { label: "At least one special character", valid: /[^A-Za-z0-9]/.test(registrationData.password) },
+    {
+      label: "At least 8 characters",
+      valid: registrationData.password.length >= 8,
+    },
+    {
+      label: "At least one uppercase letter",
+      valid: /[A-Z]/.test(registrationData.password),
+    },
+    {
+      label: "At least one number",
+      valid: /[0-9]/.test(registrationData.password),
+    },
+    {
+      label: "At least one special character",
+      valid: /[^A-Za-z0-9]/.test(registrationData.password),
+    },
   ];
-  const isPasswordValid = passwordRequirements.every((requirement) => requirement.valid);
+  const isPasswordValid = passwordRequirements.every(
+    (requirement) => requirement.valid,
+  );
 
   // Countdown timer for OTP step
   useEffect(() => {
@@ -224,7 +238,10 @@ const RegisterPage: React.FC = () => {
         )}
 
         {step === "details" && (
-          <form onSubmit={handleInitiateRegistration} className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+          <form
+            onSubmit={handleInitiateRegistration}
+            className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5"
+          >
             <div className="space-y-1.5">
               <label
                 htmlFor="register_number"
@@ -320,7 +337,8 @@ const RegisterPage: React.FC = () => {
                 htmlFor="college"
                 className="text-xs font-mono font-medium uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
               >
-                <Building2 className="w-3.5 h-3.5 text-cyan-400" /> College / Institution
+                <Building2 className="w-3.5 h-3.5 text-cyan-400" /> College /
+                Institution
               </label>
               <input
                 id="college"
@@ -342,7 +360,8 @@ const RegisterPage: React.FC = () => {
                 htmlFor="department"
                 className="text-xs font-mono font-medium uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
               >
-                <GraduationCap className="w-3.5 h-3.5 text-cyan-400" /> Department
+                <GraduationCap className="w-3.5 h-3.5 text-cyan-400" />{" "}
+                Department
               </label>
               <input
                 id="department"
@@ -378,11 +397,21 @@ const RegisterPage: React.FC = () => {
                 required
                 className="w-full bg-[#030e20] border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-inter shadow-inner cursor-pointer"
               >
-                <option value={1} className="bg-[#030e20] text-white">1st Year</option>
-                <option value={2} className="bg-[#030e20] text-white">2nd Year</option>
-                <option value={3} className="bg-[#030e20] text-white">3rd Year</option>
-                <option value={4} className="bg-[#030e20] text-white">4th Year</option>
-                <option value={5} className="bg-[#030e20] text-white">5th Year</option>
+                <option value={1} className="bg-[#030e20] text-white">
+                  1st Year
+                </option>
+                <option value={2} className="bg-[#030e20] text-white">
+                  2nd Year
+                </option>
+                <option value={3} className="bg-[#030e20] text-white">
+                  3rd Year
+                </option>
+                <option value={4} className="bg-[#030e20] text-white">
+                  4th Year
+                </option>
+                <option value={5} className="bg-[#030e20] text-white">
+                  5th Year
+                </option>
               </select>
             </div>
 
@@ -405,9 +434,15 @@ const RegisterPage: React.FC = () => {
                 required
                 className="w-full bg-[#030e20] border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-inter shadow-inner cursor-pointer"
               >
-                <option value="Male" className="bg-[#030e20] text-white">Male</option>
-                <option value="Female" className="bg-[#030e20] text-white">Female</option>
-                <option value="Other" className="bg-[#030e20] text-white">Other</option>
+                <option value="Male" className="bg-[#030e20] text-white">
+                  Male
+                </option>
+                <option value="Female" className="bg-[#030e20] text-white">
+                  Female
+                </option>
+                <option value="Other" className="bg-[#030e20] text-white">
+                  Other
+                </option>
               </select>
             </div>
 
@@ -446,12 +481,13 @@ const RegisterPage: React.FC = () => {
                 required
                 placeholder="Confirm password"
               />
-              {confirmPassword && registrationData.password !== confirmPassword && (
-                <div className="flex items-center gap-1.5 text-red-400 text-xs mt-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>Passwords do not match</span>
-                </div>
-              )}
+              {confirmPassword &&
+                registrationData.password !== confirmPassword && (
+                  <div className="flex items-center gap-1.5 text-red-400 text-xs mt-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>Passwords do not match</span>
+                  </div>
+                )}
             </div>
 
             {registrationData.password && (
@@ -504,7 +540,10 @@ const RegisterPage: React.FC = () => {
         )}
 
         {step === "otp" && (
-          <form onSubmit={handleVerifyRegistration} className="space-y-6 max-w-md mx-auto">
+          <form
+            onSubmit={handleVerifyRegistration}
+            className="space-y-6 max-w-md mx-auto"
+          >
             <div className="space-y-3 text-center">
               <div
                 className={`inline-flex items-center gap-2 text-xs font-mono px-3.5 py-1.5 rounded-full border mb-1 transition-all ${
@@ -515,7 +554,8 @@ const RegisterPage: React.FC = () => {
               >
                 <Clock className="w-3.5 h-3.5" />
                 <span>
-                  OTP expires in <strong className="text-white">{formatTime(timeLeft)}</strong>
+                  OTP expires in{" "}
+                  <strong className="text-white">{formatTime(timeLeft)}</strong>
                 </span>
               </div>
 

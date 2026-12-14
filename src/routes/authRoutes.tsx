@@ -1,14 +1,14 @@
-import type { RouteObject } from 'react-router-dom';
-import LoginPage from '../userSide/pages/LoginPage';
-import RegisterPage from '../userSide/pages/RegisterPage';
-import ForgotPasswordPage from '../userSide/pages/ForgotPasswordPage';
-import AdminLoginPage from '../adminSide/pages/AdminLoginPage';
-import PublicRoute from '../userSide/components/PublicRoute';
-import { PageWrapper } from '../userSide/components/PageWrapper';
+import type { RouteObject } from "react-router-dom";
+import LoginPage from "../userSide/pages/LoginPage";
+import RegisterPage from "../userSide/pages/RegisterPage";
+import ForgotPasswordPage from "../userSide/pages/ForgotPasswordPage";
+import AdminLoginPage from "../adminSide/pages/AdminLoginPage";
+import PublicRoute from "../userSide/components/general/PublicRoute";
+import { PageWrapper } from "../userSide/components/general/PageWrapper";
 
 export const authRoutes: RouteObject[] = [
   {
-    path: '/login',
+    path: "/login",
     element: (
       <PublicRoute>
         <PageWrapper>
@@ -18,7 +18,7 @@ export const authRoutes: RouteObject[] = [
     ),
   },
   {
-    path: '/register',
+    path: "/register",
     element: (
       <PublicRoute>
         <PageWrapper>
@@ -28,7 +28,7 @@ export const authRoutes: RouteObject[] = [
     ),
   },
   {
-    path: '/forgot-password',
+    path: "/forgot-password",
     element: (
       <PublicRoute>
         <PageWrapper>
@@ -38,7 +38,7 @@ export const authRoutes: RouteObject[] = [
     ),
   },
   {
-    path: '/admin/login',
+    path: "/admin/login",
     element: (
       <PublicRoute>
         <PageWrapper>

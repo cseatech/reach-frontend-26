@@ -1,5 +1,5 @@
 import React from 'react';
-import { SYNC_DATA } from '../data/syncData';
+import { SYNC_DATA } from '../../data/syncData';
 
 interface AboutSectionProps {
 }

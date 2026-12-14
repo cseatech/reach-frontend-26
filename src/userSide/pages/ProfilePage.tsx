@@ -33,12 +33,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../../context/AuthContext";
 import { authAPI } from "../../services/api";
-import PasswordInput from "../components/PasswordInput";
+import PasswordInput from "../components/general/PasswordInput";
 
 const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const auth = useAuth();
-  const isAdmin = auth.user?.role === "admin" || auth.user?.role === "superadmin";
+  const isAdmin =
+    auth.user?.role === "admin" || auth.user?.role === "superadmin";
   // ── Update Profile States (Commented out) ──
   // const [isEditing, setIsEditing] = useState(false);
   // const [isLoading, setIsLoading] = useState(false);
@@ -68,12 +69,26 @@ const ProfilePage: React.FC = () => {
   const [expandedCerts, setExpandedCerts] = useState(true);
   const [downloadingCert, setDownloadingCert] = useState<string | null>(null);
   const passwordRequirements = [
-    { label: "At least 8 characters", valid: passwordForm.newPassword.length >= 8 },
-    { label: "At least one uppercase letter", valid: /[A-Z]/.test(passwordForm.newPassword) },
-    { label: "At least one number", valid: /[0-9]/.test(passwordForm.newPassword) },
-    { label: "At least one special character", valid: /[^A-Za-z0-9]/.test(passwordForm.newPassword) },
+    {
+      label: "At least 8 characters",
+      valid: passwordForm.newPassword.length >= 8,
+    },
+    {
+      label: "At least one uppercase letter",
+      valid: /[A-Z]/.test(passwordForm.newPassword),
+    },
+    {
+      label: "At least one number",
+      valid: /[0-9]/.test(passwordForm.newPassword),
+    },
+    {
+      label: "At least one special character",
+      valid: /[^A-Za-z0-9]/.test(passwordForm.newPassword),
+    },
   ];
-  const isPasswordValid = passwordRequirements.every((requirement) => requirement.valid);
+  const isPasswordValid = passwordRequirements.every(
+    (requirement) => requirement.valid,
+  );
 
   // Editable fields
   const [formData, setFormData] = useState({
@@ -109,7 +124,7 @@ const ProfilePage: React.FC = () => {
         email: auth.user.email || "",
       });
     }
-  }, [auth,auth.user,auth.isLoading]);
+  }, [auth, auth.user, auth.isLoading]);
 
   // ── Fetch participated events & certificates ──
   const fetchProfileData = useCallback(async () => {
@@ -147,7 +162,7 @@ const ProfilePage: React.FC = () => {
   const handleCertificateDownload = async (
     eventId: number,
     certType: "appreciation" | "participation" = "appreciation",
-    eventName?: string
+    eventName?: string,
   ) => {
     const cseaCode = auth.user?.csea_code;
     if (!cseaCode || !eventId) return;
@@ -155,8 +170,13 @@ const ProfilePage: React.FC = () => {
     const downloadKey = `${eventId}-${certType}`;
     setDownloadingCert(downloadKey);
     try {
-      const typeParam = certType === "participation" ? "participation" : "winner";
-      const blob = await authAPI.downloadCertificateBlob(cseaCode, eventId, typeParam);
+      const typeParam =
+        certType === "participation" ? "participation" : "winner";
+      const blob = await authAPI.downloadCertificateBlob(
+        cseaCode,
+        eventId,
+        typeParam,
+      );
 
       // Verify blob is valid PDF
       if (blob.type === "application/json") {
@@ -170,7 +190,8 @@ const ProfilePage: React.FC = () => {
       const a = document.createElement("a");
       a.href = url;
       const cleanEvent = (eventName || "Event").replace(/[^a-zA-Z0-9_-]/g, "_");
-      const certLabel = certType === "participation" ? "Participation" : "Winner";
+      const certLabel =
+        certType === "participation" ? "Participation" : "Winner";
       a.download = `Certificate_${certLabel}_${cseaCode}_${cleanEvent}.pdf`;
       document.body.appendChild(a);
       a.click();
@@ -202,20 +223,21 @@ const ProfilePage: React.FC = () => {
     return "🏅";
   };
   const getPositionGradient = (pos?: number | null, certType?: string) => {
-    if (certType === "Participation" || !pos) return "from-cyan-500/15 via-blue-500/10 to-cyan-700/5";
+    if (certType === "Participation" || !pos)
+      return "from-cyan-500/15 via-blue-500/10 to-cyan-700/5";
     if (pos === 1) return "from-amber-400/20 via-yellow-500/10 to-amber-600/5";
     if (pos === 2) return "from-slate-300/20 via-gray-400/10 to-slate-500/5";
     if (pos === 3) return "from-orange-400/20 via-amber-600/10 to-orange-700/5";
     return "from-cyan-400/20 via-cyan-500/10 to-cyan-600/5";
   };
   const getPositionBorder = (pos?: number | null, certType?: string) => {
-    if (certType === "Participation" || !pos) return "border-cyan-400/30 hover:border-cyan-300/60";
+    if (certType === "Participation" || !pos)
+      return "border-cyan-400/30 hover:border-cyan-300/60";
     if (pos === 1) return "border-amber-400/40 hover:border-amber-400/70";
     if (pos === 2) return "border-slate-400/40 hover:border-slate-300/70";
     if (pos === 3) return "border-orange-400/40 hover:border-orange-400/70";
     return "border-cyan-400/40 hover:border-cyan-400/70";
   };
-
 
   // ── Update Profile Handlers (Commented out) ──
   // const handleChange = (
@@ -276,17 +298,25 @@ const ProfilePage: React.FC = () => {
 
     setIsChangingPassword(true);
     try {
-        await auth.changePasswordUser(
-          passwordForm.oldPassword,
-          passwordForm.newPassword,
-        );
-      setPasswordForm({ oldPassword: "", newPassword: "", confirmPassword: "" });
+      await auth.changePasswordUser(
+        passwordForm.oldPassword,
+        passwordForm.newPassword,
+      );
+      setPasswordForm({
+        oldPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
       setShowPasswordForm(false);
-      setPasswordMessage({ type: "success", text: "Password changed successfully" });
+      setPasswordMessage({
+        type: "success",
+        text: "Password changed successfully",
+      });
     } catch (error) {
       setPasswordMessage({
         type: "error",
-        text: error instanceof Error ? error.message : "Unable to change password",
+        text:
+          error instanceof Error ? error.message : "Unable to change password",
       });
     } finally {
       setIsChangingPassword(false);
@@ -341,7 +371,7 @@ const ProfilePage: React.FC = () => {
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full border border-cyan-400/40 bg-cyan-950/60 text-cyan-300">
-                {isAdmin ? "ADMINISTRATOR" : "PARTICIPANT"}
+                  {isAdmin ? "ADMINISTRATOR" : "PARTICIPANT"}
                 </span>
               </div>
               <h1 className="font-outfit text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">
@@ -423,7 +453,8 @@ const ProfilePage: React.FC = () => {
 
                 <div className="space-y-1">
                   <label className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5">
-                    <Hash className="w-3.5 h-3.5 text-cyan-400" /> Register Number
+                    <Hash className="w-3.5 h-3.5 text-cyan-400" /> Register
+                    Number
                   </label>
                   <div className="bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-slate-300 font-mono">
                     {readOnlyData.register_number || "Not specified"}
@@ -432,9 +463,12 @@ const ProfilePage: React.FC = () => {
               </>
             )}
 
-            <div className={`space-y-1 ${isAdmin ? "sm:col-span-2" : "sm:col-span-2"}`}>
+            <div
+              className={`space-y-1 ${isAdmin ? "sm:col-span-2" : "sm:col-span-2"}`}
+            >
               <label className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-cyan-400" /> Registered Email Address
+                <Mail className="w-3.5 h-3.5 text-cyan-400" /> Registered Email
+                Address
               </label>
               <div className="bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-slate-300">
                 {readOnlyData.email}
@@ -612,69 +646,69 @@ const ProfilePage: React.FC = () => {
                 </div>
               </div>
             ) : ( */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                    Full Name
-                  </span>
-                  <p className="text-sm font-semibold text-white">
-                    {formData.full_name || "Not specified"}
-                  </p>
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
+                  Full Name
+                </span>
+                <p className="text-sm font-semibold text-white">
+                  {formData.full_name || "Not specified"}
+                </p>
+              </div>
 
-                <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                    Phone Number
-                  </span>
-                  <p className="text-sm font-semibold text-white">
-                    {formData.phone || "Not specified"}
-                  </p>
-                </div>
+              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
+                  Phone Number
+                </span>
+                <p className="text-sm font-semibold text-white">
+                  {formData.phone || "Not specified"}
+                </p>
+              </div>
 
-                <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                    College
-                  </span>
-                  <p className="text-sm font-semibold text-white">
-                    {formData.college || "Not specified"}
-                  </p>
-                </div>
+              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
+                  College
+                </span>
+                <p className="text-sm font-semibold text-white">
+                  {formData.college || "Not specified"}
+                </p>
+              </div>
 
-                <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                    Department
-                  </span>
-                  <p className="text-sm font-semibold text-white">
-                    {formData.department || "Not specified"}
-                  </p>
-                </div>
+              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
+                  Department
+                </span>
+                <p className="text-sm font-semibold text-white">
+                  {formData.department || "Not specified"}
+                </p>
+              </div>
 
-                <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                    Year of Study
-                  </span>
-                  <p className="text-sm font-semibold text-white">
-                    {formData.year}{" "}
-                    {formData.year === 1
-                      ? "st"
-                      : formData.year === 2
+              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
+                  Year of Study
+                </span>
+                <p className="text-sm font-semibold text-white">
+                  {formData.year}{" "}
+                  {formData.year === 1
+                    ? "st"
+                    : formData.year === 2
                       ? "nd"
                       : formData.year === 3
-                      ? "rd"
-                      : "th"}{" "}
-                    Year
-                  </p>
-                </div>
-
-                <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                    Gender
-                  </span>
-                  <p className="text-sm font-semibold text-white">
-                    {formData.gender || "Not specified"}
-                  </p>
-                </div>
+                        ? "rd"
+                        : "th"}{" "}
+                  Year
+                </p>
               </div>
+
+              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
+                  Gender
+                </span>
+                <p className="text-sm font-semibold text-white">
+                  {formData.gender || "Not specified"}
+                </p>
+              </div>
+            </div>
             {/* )} */}
           </div>
         )}
@@ -802,8 +836,12 @@ const ProfilePage: React.FC = () => {
                       <div className="w-14 h-14 rounded-2xl bg-cyan-950/40 border border-cyan-500/20 flex items-center justify-center mx-auto mb-3">
                         <CalendarDays className="w-7 h-7 text-cyan-400/40" />
                       </div>
-                      <p className="text-sm text-slate-400">No events registered yet</p>
-                      <p className="text-xs text-slate-500 mt-1">Events you participate in will appear here</p>
+                      <p className="text-sm text-slate-400">
+                        No events registered yet
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Events you participate in will appear here
+                      </p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -826,8 +864,8 @@ const ProfilePage: React.FC = () => {
                               <span
                                 className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                                   event.event_type === "Tech"
-                                  ? "bg-emerald-950/60 border-emerald-500/30 text-emerald-400"
-                                  : "bg-purple-950/60 border-purple-500/30 text-purple-400"
+                                    ? "bg-emerald-950/60 border-emerald-500/30 text-emerald-400"
+                                    : "bg-purple-950/60 border-purple-500/30 text-purple-400"
                                 }`}
                               >
                                 {event.event_type || "Event"}
@@ -845,36 +883,68 @@ const ProfilePage: React.FC = () => {
                           {/* Certificate download actions (Participation & Winner if awarded) */}
                           <div className="mt-3 pt-2.5 border-t border-cyan-500/10 flex flex-wrap items-center justify-center gap-2">
                             {certificates.some(
-                              (c: any) => c.event_id === event.event_id && c.certificate_type === "Appreciation"
+                              (c: any) =>
+                                c.event_id === event.event_id &&
+                                c.certificate_type === "Appreciation",
                             ) && (
                               <button
-                                onClick={() => handleCertificateDownload(event.event_id, "appreciation", event.event_name)}
-                                disabled={downloadingCert === `${event.event_id}-appreciation`}
+                                onClick={() =>
+                                  handleCertificateDownload(
+                                    event.event_id,
+                                    "appreciation",
+                                    event.event_name,
+                                  )
+                                }
+                                disabled={
+                                  downloadingCert ===
+                                  `${event.event_id}-appreciation`
+                                }
                                 className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all duration-300 bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:border-amber-400/70 hover:text-white hover:shadow-[0_0_10px_rgba(245,158,11,0.25)] active:scale-95 cursor-pointer disabled:opacity-50"
                                 title="Download Winner / Appreciation Certificate"
                               >
-                                {downloadingCert === `${event.event_id}-appreciation` ? (
+                                {downloadingCert ===
+                                `${event.event_id}-appreciation` ? (
                                   <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
                                 ) : (
                                   <Trophy className="w-3 h-3 text-amber-400" />
                                 )}
-                                <span>{downloadingCert === `${event.event_id}-appreciation` ? "Downloading..." : "Winner Certificate"}</span>
+                                <span>
+                                  {downloadingCert ===
+                                  `${event.event_id}-appreciation`
+                                    ? "Downloading..."
+                                    : "Winner Certificate"}
+                                </span>
                               </button>
                             )}
 
                             {/* Participation certificate download button */}
                             <button
-                              onClick={() => handleCertificateDownload(event.event_id, "participation", event.event_name)}
-                              disabled={downloadingCert === `${event.event_id}-participation`}
+                              onClick={() =>
+                                handleCertificateDownload(
+                                  event.event_id,
+                                  "participation",
+                                  event.event_name,
+                                )
+                              }
+                              disabled={
+                                downloadingCert ===
+                                `${event.event_id}-participation`
+                              }
                               className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all duration-300 bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 hover:border-cyan-400/60 hover:text-white hover:shadow-[0_0_10px_rgba(0,240,255,0.2)] active:scale-95 cursor-pointer disabled:opacity-50"
                               title="Download Participation Certificate"
                             >
-                              {downloadingCert === `${event.event_id}-participation` ? (
+                              {downloadingCert ===
+                              `${event.event_id}-participation` ? (
                                 <Loader2 className="w-3 h-3 animate-spin text-cyan-400" />
                               ) : (
                                 <Download className="w-3 h-3 text-cyan-400" />
                               )}
-                              <span>{downloadingCert === `${event.event_id}-participation` ? "Downloading..." : "Participation Certificate"}</span>
+                              <span>
+                                {downloadingCert ===
+                                `${event.event_id}-participation`
+                                  ? "Downloading..."
+                                  : "Participation Certificate"}
+                              </span>
                             </button>
                           </div>
 
@@ -937,14 +1007,21 @@ const ProfilePage: React.FC = () => {
                       <div className="w-14 h-14 rounded-2xl bg-amber-950/30 border border-amber-500/20 flex items-center justify-center mx-auto mb-3">
                         <Award className="w-7 h-7 text-amber-400/40" />
                       </div>
-                      <p className="text-sm text-slate-400">No certificates yet</p>
-                      <p className="text-xs text-slate-500 mt-1">Win events to earn certificates and trophies!</p>
+                      <p className="text-sm text-slate-400">
+                        No certificates yet
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Win events to earn certificates and trophies!
+                      </p>
                     </div>
                   ) : (
                     <div className="space-y-3">
                       {certificates.map((cert: any, idx: number) => {
-                        const isParticipation = cert.certificate_type === "Participation";
-                        const certTypeParam = isParticipation ? "participation" : "appreciation";
+                        const isParticipation =
+                          cert.certificate_type === "Participation";
+                        const certTypeParam = isParticipation
+                          ? "participation"
+                          : "appreciation";
                         const downloadKey = `${cert.event_id}-${certTypeParam}`;
                         const isDownloading = downloadingCert === downloadKey;
 
@@ -958,18 +1035,23 @@ const ProfilePage: React.FC = () => {
                           >
                             <div className="flex items-center gap-4">
                               <div className="relative shrink-0">
-                                <div className={`w-14 h-14 rounded-xl flex items-center justify-center text-2xl ${
-                                  isParticipation
-                                    ? "bg-cyan-500/15 shadow-[0_0_15px_rgba(6,182,212,0.15)]"
-                                    : cert.position === 1
-                                    ? "bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.2)]"
-                                    : cert.position === 2
-                                    ? "bg-slate-400/15 shadow-[0_0_20px_rgba(148,163,184,0.15)]"
-                                    : cert.position === 3
-                                    ? "bg-orange-500/15 shadow-[0_0_20px_rgba(249,115,22,0.15)]"
-                                    : "bg-cyan-500/15"
-                                }`}>
-                                  {getPositionEmoji(cert.position, cert.certificate_type)}
+                                <div
+                                  className={`w-14 h-14 rounded-xl flex items-center justify-center text-2xl ${
+                                    isParticipation
+                                      ? "bg-cyan-500/15 shadow-[0_0_15px_rgba(6,182,212,0.15)]"
+                                      : cert.position === 1
+                                        ? "bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.2)]"
+                                        : cert.position === 2
+                                          ? "bg-slate-400/15 shadow-[0_0_20px_rgba(148,163,184,0.15)]"
+                                          : cert.position === 3
+                                            ? "bg-orange-500/15 shadow-[0_0_20px_rgba(249,115,22,0.15)]"
+                                            : "bg-cyan-500/15"
+                                  }`}
+                                >
+                                  {getPositionEmoji(
+                                    cert.position,
+                                    cert.certificate_type,
+                                  )}
                                 </div>
                                 {cert.position === 1 && !isParticipation && (
                                   <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-amber-400 animate-pulse" />
@@ -981,20 +1063,35 @@ const ProfilePage: React.FC = () => {
                                   {cert.event_name}
                                 </h3>
                                 <div className="flex items-center gap-2 mt-1">
-                                  <span className={`text-xs font-semibold ${
-                                    isParticipation ? "text-cyan-300" :
-                                    cert.position === 1 ? "text-amber-400" :
-                                    cert.position === 2 ? "text-slate-300" :
-                                    cert.position === 3 ? "text-orange-400" : "text-cyan-400"
-                                  }`}>
-                                    {getPositionLabel(cert.position, cert.certificate_type)}
+                                  <span
+                                    className={`text-xs font-semibold ${
+                                      isParticipation
+                                        ? "text-cyan-300"
+                                        : cert.position === 1
+                                          ? "text-amber-400"
+                                          : cert.position === 2
+                                            ? "text-slate-300"
+                                            : cert.position === 3
+                                              ? "text-orange-400"
+                                              : "text-cyan-400"
+                                    }`}
+                                  >
+                                    {getPositionLabel(
+                                      cert.position,
+                                      cert.certificate_type,
+                                    )}
                                   </span>
-                                  
                                 </div>
                               </div>
 
                               <button
-                                onClick={() => handleCertificateDownload(cert.event_id, certTypeParam, cert.event_name)}
+                                onClick={() =>
+                                  handleCertificateDownload(
+                                    cert.event_id,
+                                    certTypeParam,
+                                    cert.event_name,
+                                  )
+                                }
                                 disabled={isDownloading}
                                 className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
                                   isDownloading
@@ -1008,7 +1105,9 @@ const ProfilePage: React.FC = () => {
                                   <Download className="w-3.5 h-3.5" />
                                 )}
                                 <span className="hidden sm:inline">
-                                  {isDownloading ? "Downloading..." : "Download"}
+                                  {isDownloading
+                                    ? "Downloading..."
+                                    : "Download"}
                                 </span>
                               </button>
                             </div>
@@ -1023,7 +1122,7 @@ const ProfilePage: React.FC = () => {
               )}
             </AnimatePresence>
           </div>
-        )} 
+        )}
 
         {/* Section 3: Contact for Certificate Queries */}
         {!isAdmin && (
@@ -1076,186 +1175,196 @@ const ProfilePage: React.FC = () => {
         )}
 
         {/* Section 3: Security & Password Change */}
-        {
-          !isAdmin && (
-            <div className="space-y-4 pt-2">
-          <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
-            <div className="flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-cyan-400" />
-              <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
-                Security & Password
-              </h2>
-            </div>
-            {!showPasswordForm && (
-              <button
-                className="btn-pill-outline px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_12px_rgba(0,240,255,0.15)]"
-                onClick={() => {
-                  setPasswordMessage({ type: "", text: "" });
-                  setShowPasswordForm(true);
-                }}
-              >
-                <Lock className="w-3 h-3 text-cyan-400" />
-                <span>Change Password</span>
-              </button>
-            )}
-          </div>
-
-          {passwordMessage.text && (
-            <div
-              className={`border text-xs px-4 py-3 rounded-xl flex items-center gap-2 shadow-lg ${
-                passwordMessage.type === "success"
-                  ? "bg-emerald-950/60 border-emerald-500/40 text-emerald-200"
-                  : "bg-red-950/60 border-red-500/40 text-red-200"
-              }`}
-            >
-              {passwordMessage.type === "success" ? (
-                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-              ) : (
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-              )}
-              <span>{passwordMessage.text}</span>
-            </div>
-          )}
-
-          {showPasswordForm && (
-            <form onSubmit={handlePasswordChange} className="space-y-5 p-5 rounded-2xl bg-[#020b18]/60 border border-cyan-500/20">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label
-                    htmlFor="oldPassword"
-                    className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                  >
-                    <Lock className="w-3.5 h-3.5 text-cyan-400" /> Current Password
-                  </label>
-                  <PasswordInput
-                    id="oldPassword"
-                    value={passwordForm.oldPassword}
-                    onChange={(e) =>
-                      setPasswordForm((prev) => ({
-                        ...prev,
-                        oldPassword: e.target.value,
-                      }))
-                    }
-                    required
-                    placeholder="Enter current password"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="newPassword"
-                    className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                  >
-                    <Lock className="w-3.5 h-3.5 text-cyan-400" /> New Password
-                  </label>
-                  <PasswordInput
-                    id="newPassword"
-                    value={passwordForm.newPassword}
-                    onChange={(e) =>
-                      setPasswordForm((prev) => ({
-                        ...prev,
-                        newPassword: e.target.value,
-                      }))
-                    }
-                    required
-                    placeholder="Enter new password"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="confirmPassword"
-                    className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                  >
-                    <Lock className="w-3.5 h-3.5 text-cyan-400" /> Confirm New Password
-                  </label>
-                  <PasswordInput
-                    id="confirmPassword"
-                    value={passwordForm.confirmPassword}
-                    onChange={(e) =>
-                      setPasswordForm((prev) => ({
-                        ...prev,
-                        confirmPassword: e.target.value,
-                      }))
-                    }
-                    required
-                    placeholder="Confirm new password"
-                  />
-                  {passwordForm.confirmPassword &&
-                    passwordForm.newPassword !== passwordForm.confirmPassword && (
-                      <div className="flex items-center gap-1.5 text-red-400 text-xs mt-1">
-                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                        <span>New password and confirm new password do not match</span>
-                      </div>
-                    )}
-                </div>
+        {!isAdmin && (
+          <div className="space-y-4 pt-2">
+            <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-cyan-400" />
+                <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                  Security & Password
+                </h2>
               </div>
+              {!showPasswordForm && (
+                <button
+                  className="btn-pill-outline px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_12px_rgba(0,240,255,0.15)]"
+                  onClick={() => {
+                    setPasswordMessage({ type: "", text: "" });
+                    setShowPasswordForm(true);
+                  }}
+                >
+                  <Lock className="w-3 h-3 text-cyan-400" />
+                  <span>Change Password</span>
+                </button>
+              )}
+            </div>
 
-              {passwordForm.newPassword && (
-                <div className="p-3.5 rounded-xl bg-[#030e20]/80 border border-cyan-500/20">
-                  <p className="text-[11px] font-mono text-cyan-300 uppercase tracking-wider mb-2">
-                    Password Requirements:
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    {passwordRequirements.map((requirement) => (
-                      <div
-                        key={requirement.label}
-                        className={`flex items-center gap-1.5 transition-colors ${
-                          requirement.valid ? "text-emerald-400" : "text-red-400"
-                        }`}
-                      >
-                        {requirement.valid ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        ) : (
-                          <X className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                        )}
-                        <span>{requirement.label}</span>
-                      </div>
-                    ))}
+            {passwordMessage.text && (
+              <div
+                className={`border text-xs px-4 py-3 rounded-xl flex items-center gap-2 shadow-lg ${
+                  passwordMessage.type === "success"
+                    ? "bg-emerald-950/60 border-emerald-500/40 text-emerald-200"
+                    : "bg-red-950/60 border-red-500/40 text-red-200"
+                }`}
+              >
+                {passwordMessage.type === "success" ? (
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                )}
+                <span>{passwordMessage.text}</span>
+              </div>
+            )}
+
+            {showPasswordForm && (
+              <form
+                onSubmit={handlePasswordChange}
+                className="space-y-5 p-5 rounded-2xl bg-[#020b18]/60 border border-cyan-500/20"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label
+                      htmlFor="oldPassword"
+                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
+                    >
+                      <Lock className="w-3.5 h-3.5 text-cyan-400" /> Current
+                      Password
+                    </label>
+                    <PasswordInput
+                      id="oldPassword"
+                      value={passwordForm.oldPassword}
+                      onChange={(e) =>
+                        setPasswordForm((prev) => ({
+                          ...prev,
+                          oldPassword: e.target.value,
+                        }))
+                      }
+                      required
+                      placeholder="Enter current password"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="newPassword"
+                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
+                    >
+                      <Lock className="w-3.5 h-3.5 text-cyan-400" /> New
+                      Password
+                    </label>
+                    <PasswordInput
+                      id="newPassword"
+                      value={passwordForm.newPassword}
+                      onChange={(e) =>
+                        setPasswordForm((prev) => ({
+                          ...prev,
+                          newPassword: e.target.value,
+                        }))
+                      }
+                      required
+                      placeholder="Enter new password"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="confirmPassword"
+                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
+                    >
+                      <Lock className="w-3.5 h-3.5 text-cyan-400" /> Confirm New
+                      Password
+                    </label>
+                    <PasswordInput
+                      id="confirmPassword"
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) =>
+                        setPasswordForm((prev) => ({
+                          ...prev,
+                          confirmPassword: e.target.value,
+                        }))
+                      }
+                      required
+                      placeholder="Confirm new password"
+                    />
+                    {passwordForm.confirmPassword &&
+                      passwordForm.newPassword !==
+                        passwordForm.confirmPassword && (
+                        <div className="flex items-center gap-1.5 text-red-400 text-xs mt-1">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            New password and confirm new password do not match
+                          </span>
+                        </div>
+                      )}
                   </div>
                 </div>
-              )}
 
-              <div className="flex items-center gap-3 pt-2">
-                <button
-                  className="btn-pill-glow px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.3)] hover:shadow-[0_0_25px_rgba(0,240,255,0.5)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                  type="submit"
-                  disabled={
-                    isChangingPassword ||
-                    passwordForm.confirmPassword === "" ||
-                    passwordForm.newPassword !== passwordForm.confirmPassword ||
-                    passwordForm.newPassword === "" ||
-                    passwordForm.oldPassword === "" ||
-                    !isPasswordValid
-                  }
-                >
-                  {isChangingPassword ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Changing...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Update Password</span>
-                    </>
-                  )}
-                </button>
+                {passwordForm.newPassword && (
+                  <div className="p-3.5 rounded-xl bg-[#030e20]/80 border border-cyan-500/20">
+                    <p className="text-[11px] font-mono text-cyan-300 uppercase tracking-wider mb-2">
+                      Password Requirements:
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      {passwordRequirements.map((requirement) => (
+                        <div
+                          key={requirement.label}
+                          className={`flex items-center gap-1.5 transition-colors ${
+                            requirement.valid
+                              ? "text-emerald-400"
+                              : "text-red-400"
+                          }`}
+                        >
+                          {requirement.valid ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          ) : (
+                            <X className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                          )}
+                          <span>{requirement.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-                <button
-                  className="btn-pill-outline px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer hover:border-cyan-400 hover:text-white transition-all disabled:opacity-50"
-                  type="button"
-                  onClick={() => setShowPasswordForm(false)}
-                  disabled={isChangingPassword}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-          )
-        }
+                <div className="flex items-center gap-3 pt-2">
+                  <button
+                    className="btn-pill-glow px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.3)] hover:shadow-[0_0_25px_rgba(0,240,255,0.5)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                    type="submit"
+                    disabled={
+                      isChangingPassword ||
+                      passwordForm.confirmPassword === "" ||
+                      passwordForm.newPassword !==
+                        passwordForm.confirmPassword ||
+                      passwordForm.newPassword === "" ||
+                      passwordForm.oldPassword === "" ||
+                      !isPasswordValid
+                    }
+                  >
+                    {isChangingPassword ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Changing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Update Password</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    className="btn-pill-outline px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer hover:border-cyan-400 hover:text-white transition-all disabled:opacity-50"
+                    type="button"
+                    onClick={() => setShowPasswordForm(false)}
+                    disabled={isChangingPassword}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

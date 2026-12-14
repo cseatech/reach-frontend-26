@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-import developersData from '../data/developers.json';
+import developersData from '../../data/developers.json';
 
 export interface DeveloperItem {
   id: string;

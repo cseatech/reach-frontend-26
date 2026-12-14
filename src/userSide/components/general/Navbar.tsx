@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowRight, LogIn, User, LogOut } from 'lucide-react';
-import { CseaCloudLogo } from './Logos';
-import { useNavigate } from 'react-router-dom';
-export type AppView = 'home' | 'events' | 'workshops';
+import React, { useState, useEffect } from "react";
+import { ArrowRight, LogIn, User, LogOut } from "lucide-react";
+import { CseaCloudLogo } from "./Logos";
+import { useNavigate } from "react-router-dom";
+export type AppView = "home" | "events" | "workshops";
 
 interface NavbarProps {
   onOpenRegister: () => void;
@@ -23,21 +23,21 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
-  const [activeSection, setActiveSection] = useState('home');
+  const [activeSection, setActiveSection] = useState("home");
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 40);
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   // Track active section on scroll when on home view
   useEffect(() => {
-    if (currentView !== 'home') return;
+    if (currentView !== "home") return;
 
-    const sections = ['hero', 'about', 'sponsors', 'contact'];
+    const sections = ["hero", "about", "sponsors", "contact"];
     const handleScrollSpy = () => {
       // If near the bottom of the page, activate contact
       // const isAtBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 50;
@@ -47,41 +47,43 @@ export const Navbar: React.FC<NavbarProps> = ({
       // }
 
       const navThreshold = 180;
-      let current = 'home';
+      let current = "home";
       for (const id of sections) {
         const el = document.getElementById(id);
         if (el) {
           const rect = el.getBoundingClientRect();
           if (rect.top <= navThreshold) {
-            current = id === 'hero' ? 'home' : id;
+            current = id === "hero" ? "home" : id;
           }
         }
       }
       setActiveSection(current);
     };
 
-    window.addEventListener('scroll', handleScrollSpy, { passive: true });
+    window.addEventListener("scroll", handleScrollSpy, { passive: true });
     handleScrollSpy();
-    return () => window.removeEventListener('scroll', handleScrollSpy);
+    return () => window.removeEventListener("scroll", handleScrollSpy);
   }, [currentView]);
 
   // Lock body scroll when mobile menu is open
   useEffect(() => {
     if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
+      document.body.style.overflow = "hidden";
     } else {
-      document.body.style.overflow = '';
+      document.body.style.overflow = "";
     }
-    return () => { document.body.style.overflow = ''; };
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [mobileMenuOpen]);
 
   const navLinks = [
-    { label: 'HOME', view: 'home' as const, id: 'hero' },
-    { label: 'ABOUT', view: 'home' as const, id: 'about' },
-    { label: 'EVENTS', view: 'events' as const, id: 'events' },
+    { label: "HOME", view: "home" as const, id: "hero" },
+    { label: "ABOUT", view: "home" as const, id: "about" },
+    { label: "EVENTS", view: "events" as const, id: "events" },
     // { label: 'WORKSHOPS', view: 'workshops' as const, id: 'workshops' },
-    { label: 'SPONSORS', view: 'home' as const, id: 'sponsors' },
-    { label: 'CONTACT', view: 'home' as const, id: 'contact' },
+    { label: "SPONSORS", view: "home" as const, id: "sponsors" },
+    { label: "CONTACT", view: "home" as const, id: "contact" },
   ];
 
   const handleToggleMobile = () => {
@@ -90,16 +92,22 @@ export const Navbar: React.FC<NavbarProps> = ({
       setTimeout(() => setMobileMenuOpen(false), 400);
     } else {
       setMobileMenuOpen(true);
-      requestAnimationFrame(() => requestAnimationFrame(() => setMobileMenuVisible(true)));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => setMobileMenuVisible(true)),
+      );
     }
   };
 
-  const handleLinkClick = (link: { label: string; view: AppView; id: string }) => {
+  const handleLinkClick = (link: {
+    label: string;
+    view: AppView;
+    id: string;
+  }) => {
     setMobileMenuVisible(false);
     setTimeout(() => setMobileMenuOpen(false), 400);
-    if (link.view === 'home') {
-      setActiveSection(link.id === 'hero' ? 'home' : link.id);
-      onNavigate('home', link.id);
+    if (link.view === "home") {
+      setActiveSection(link.id === "hero" ? "home" : link.id);
+      onNavigate("home", link.id);
     } else {
       setActiveSection(link.id);
       onNavigate(link.view);
@@ -107,9 +115,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const isLinkActive = (link: { label: string; view: AppView; id: string }) => {
-    if (currentView === 'home') {
-      if (link.view !== 'home') return false;
-      return activeSection === (link.id === 'hero' ? 'home' : link.id);
+    if (currentView === "home") {
+      if (link.view !== "home") return false;
+      return activeSection === (link.id === "hero" ? "home" : link.id);
     }
     return currentView === link.view;
   };
@@ -117,21 +125,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-40 font-inter ${scrolled
-          ? 'py-3 backdrop-blur-xl'
-          : 'py-5 bg-transparent'
-          }`}
+        className={`fixed top-0 left-0 right-0 z-40 font-inter ${
+          scrolled ? "py-3 backdrop-blur-xl" : "py-5 bg-transparent"
+        }`}
         style={{
-          
-          transition: 'padding 0.5s ease, background-color 0.5s ease, box-shadow 0.5s ease, border-color 0.5s ease'
+          transition:
+            "padding 0.5s ease, background-color 0.5s ease, box-shadow 0.5s ease, border-color 0.5s ease",
         }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           {/* Brand / Logo */}
           <button
             onClick={() => {
-              setActiveSection('home');
-              onNavigate('home', 'hero');
+              setActiveSection("home");
+              onNavigate("home", "hero");
             }}
             className="flex items-center group focus:outline-none cursor-pointer bg-transparent border-none p-0 relative z-50"
           >
@@ -146,10 +153,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={link.label}
                   onClick={() => handleLinkClick(link)}
-                  className={`text-xs font-semibold tracking-wider uppercase transition-all relative py-1 cursor-pointer bg-transparent border-none ${active
-                    ? 'text-cyan-400 font-bold'
-                    : 'text-slate-300 hover:text-white'
-                    }`}
+                  className={`text-xs font-semibold tracking-wider uppercase transition-all relative py-1 cursor-pointer bg-transparent border-none ${
+                    active
+                      ? "text-cyan-400 font-bold"
+                      : "text-slate-300 hover:text-white"
+                  }`}
                 >
                   {link.label}
                   {active && (
@@ -165,12 +173,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             {currentUser ? (
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => navigate('/profile')}
+                  onClick={() => navigate("/profile")}
                   className="flex items-center gap-2 bg-cyan-950/70 hover:bg-cyan-900/60 px-3.5 py-1.5 rounded-full border border-cyan-400/40 hover:border-cyan-400 text-cyan-300 hover:text-white font-inter text-xs font-semibold tracking-wide transition-all shadow-[0_0_12px_rgba(0,240,255,0.15)] cursor-pointer"
                   title="View Profile"
                 >
                   <User className="w-3.5 h-3.5 text-cyan-400" />
-                  <span className="max-w-[130px] truncate">{currentUser.name}</span>
+                  <span className="max-w-[130px] truncate">
+                    {currentUser.name}
+                  </span>
                 </button>
                 {onLogout && (
                   <button
@@ -185,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             ) : (
               <button
-                onClick={() => navigate('/login')}
+                onClick={() => navigate("/login")}
                 className="btn-pill-outline px-5 py-2.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer"
               >
                 <LogIn className="w-4 h-4 text-cyan-400" />
@@ -195,7 +205,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {!currentUser && (
               <button
-                onClick={() => navigate('/register')}
+                onClick={() => navigate("/register")}
                 className="btn-pill-glow px-6 py-2.5 rounded-full font-outfit font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer shadow-[0_0_20px_rgba(0,240,255,0.3)] hover:scale-105 transition-all"
               >
                 <span>REGISTER NOW</span>
@@ -214,25 +224,29 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span
                 className="block h-0.5 bg-cyan-400 rounded-full shadow-[0_0_6px_#00f0ff]"
                 style={{
-                  transformOrigin: 'center',
-                  transform: mobileMenuVisible ? 'translateY(9px) rotate(45deg)' : 'none',
-                  transition: 'transform 0.35s cubic-bezier(0.4,0,0.2,1)'
+                  transformOrigin: "center",
+                  transform: mobileMenuVisible
+                    ? "translateY(9px) rotate(45deg)"
+                    : "none",
+                  transition: "transform 0.35s cubic-bezier(0.4,0,0.2,1)",
                 }}
               />
               <span
                 className="block h-0.5 bg-cyan-300 rounded-full"
                 style={{
                   opacity: mobileMenuVisible ? 0 : 1,
-                  transform: mobileMenuVisible ? 'scaleX(0)' : 'scaleX(1)',
-                  transition: 'opacity 0.25s ease, transform 0.25s ease'
+                  transform: mobileMenuVisible ? "scaleX(0)" : "scaleX(1)",
+                  transition: "opacity 0.25s ease, transform 0.25s ease",
                 }}
               />
               <span
                 className="block h-0.5 bg-cyan-400 rounded-full shadow-[0_0_6px_#00f0ff]"
                 style={{
-                  transformOrigin: 'center',
-                  transform: mobileMenuVisible ? 'translateY(-9px) rotate(-45deg)' : 'none',
-                  transition: 'transform 0.35s cubic-bezier(0.4,0,0.2,1)'
+                  transformOrigin: "center",
+                  transform: mobileMenuVisible
+                    ? "translateY(-9px) rotate(-45deg)"
+                    : "none",
+                  transition: "transform 0.35s cubic-bezier(0.4,0,0.2,1)",
                 }}
               />
             </div>
@@ -245,11 +259,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div
           className="fixed inset-0 z-30 lg:hidden flex flex-col"
           style={{
-            background: 'rgba(1, 6, 18, 0.97)',
-            backdropFilter: 'blur(24px)',
-            WebkitBackdropFilter: 'blur(24px)',
+            background: "rgba(1, 6, 18, 0.97)",
+            backdropFilter: "blur(24px)",
+            WebkitBackdropFilter: "blur(24px)",
             opacity: mobileMenuVisible ? 1 : 0,
-            transition: 'opacity 0.4s ease'
+            transition: "opacity 0.4s ease",
           }}
         >
           {/* Subtle grid overlay */}
@@ -267,18 +281,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => handleLinkClick(link)}
                   className="w-full flex items-center gap-5 py-5 cursor-pointer bg-transparent border-none group"
                   style={{
-                    borderBottom: '1px solid rgba(0,240,255,0.08)',
+                    borderBottom: "1px solid rgba(0,240,255,0.08)",
                     opacity: mobileMenuVisible ? 1 : 0,
-                    transform: mobileMenuVisible ? 'translateX(0)' : 'translateX(-30px)',
-                    transition: `opacity 0.4s ease ${i * 0.06 + 0.1}s, transform 0.4s ease ${i * 0.06 + 0.1}s`
+                    transform: mobileMenuVisible
+                      ? "translateX(0)"
+                      : "translateX(-30px)",
+                    transition: `opacity 0.4s ease ${i * 0.06 + 0.1}s, transform 0.4s ease ${i * 0.06 + 0.1}s`,
                   }}
                 >
-
-
                   {/* Link label */}
                   <span
-                    className={`font-outfit font-extrabold text-2xl tracking-widest uppercase transition-colors duration-200 ${active ? 'text-cyan-400' : 'text-white group-hover:text-cyan-400'
-                      }`}
+                    className={`font-outfit font-extrabold text-2xl tracking-widest uppercase transition-colors duration-200 ${
+                      active
+                        ? "text-cyan-400"
+                        : "text-white group-hover:text-cyan-400"
+                    }`}
                   >
                     {link.label}
                   </span>
@@ -297,12 +314,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="px-8 pb-12 flex flex-col gap-3"
             style={{
               opacity: mobileMenuVisible ? 1 : 0,
-              transform: mobileMenuVisible ? 'translateY(0)' : 'translateY(20px)',
-              transition: 'opacity 0.4s ease 0.5s, transform 0.4s ease 0.5s'
+              transform: mobileMenuVisible
+                ? "translateY(0)"
+                : "translateY(20px)",
+              transition: "opacity 0.4s ease 0.5s, transform 0.4s ease 0.5s",
             }}
           >
             {/* Glowing divider */}
-            <div className="w-full h-px mb-2" style={{ background: 'linear-gradient(to right, transparent, rgba(0,240,255,0.35), transparent)' }} />
+            <div
+              className="w-full h-px mb-2"
+              style={{
+                background:
+                  "linear-gradient(to right, transparent, rgba(0,240,255,0.35), transparent)",
+              }}
+            />
 
             {currentUser ? (
               <div className="flex items-center justify-between p-3.5 rounded-2xl bg-cyan-950/50 border border-cyan-400/30 text-cyan-300 text-sm">
@@ -312,7 +337,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => {
                     setMobileMenuVisible(false);
                     setTimeout(() => setMobileMenuOpen(false), 400);
-                    navigate('/profile');
+                    navigate("/profile");
                   }}
                 >
                   <div className="w-8 h-8 rounded-full bg-cyan-950 border border-cyan-400/40 flex items-center justify-center shrink-0">
@@ -349,7 +374,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => {
                   setMobileMenuVisible(false);
                   setTimeout(() => setMobileMenuOpen(false), 400);
-                  navigate('/login');
+                  navigate("/login");
                 }}
                 className="w-full py-3.5 rounded-full btn-pill-outline font-outfit font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2 cursor-pointer"
               >
@@ -363,7 +388,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => {
                   setMobileMenuVisible(false);
                   setTimeout(() => setMobileMenuOpen(false), 400);
-                  navigate('/register');
+                  navigate("/register");
                 }}
                 className="w-full py-3.5 rounded-full btn-pill-glow font-outfit font-bold text-sm tracking-wider uppercase flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(0,240,255,0.25)] cursor-pointer"
               >
@@ -377,6 +402,3 @@ export const Navbar: React.FC<NavbarProps> = ({
     </>
   );
 };
-
-
-

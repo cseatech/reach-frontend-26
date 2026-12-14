@@ -1,11 +1,11 @@
-import type { RouteObject } from 'react-router-dom';
-import ProfilePage from '../userSide/pages/ProfilePage';
-import ProtectedRoute from '../userSide/components/ProtectedRoute';
-import { PageWrapper } from '../userSide/components/PageWrapper';
+import type { RouteObject } from "react-router-dom";
+import ProfilePage from "../userSide/pages/ProfilePage";
+import ProtectedRoute from "../userSide/components/general/ProtectedRoute";
+import { PageWrapper } from "../userSide/components/general/PageWrapper";
 
 export const profileRoutes: RouteObject[] = [
   {
-    path: '/profile',
+    path: "/profile",
     element: (
       <ProtectedRoute>
         <PageWrapper>

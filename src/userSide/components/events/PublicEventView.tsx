@@ -15,7 +15,7 @@ import {
 import { fetchAllEvents } from "../../../services/eventsApi";
 import type { EventItem } from "../../../services/eventsApi";
 import { EventImage } from "./EventImage";
-import ScrollStack, { ScrollStackItem } from "../ScrollStack";
+import ScrollStack, { ScrollStackItem } from "./ScrollStack";
 
 function useIsMobile(breakpoint = 768): boolean {
   const [isMobile, setIsMobile] = useState(false);
