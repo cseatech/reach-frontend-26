@@ -7,10 +7,13 @@ import { Navbar, type AppView } from './userSide/components/Navbar';
 import { HeroSection } from './userSide/components/HeroSection';
 import { AboutSection } from './userSide/components/AboutSection';
 import { EventHighlightsSection } from './userSide/components/EventHighlightsSection';
-import { EventsPage } from './userSide/pages/EventsPage';
-import { EventDetailPage } from './userSide/pages/EventDetailPage';
-//import { WorkshopsPage } from './components/WorkshopsPage';
-//import { WorkshopDetailPage } from './components/WorkshopDetailPage';
+// Dummy Events & Workshops placeholders wired for co-developers
+import { EventsPlaceholderPage } from './userSide/pages/EventsPlaceholderPage';
+import { WorkshopsPage } from './userSide/pages/WorkshopsPage';
+// TODO (Co-developer): Uncomment/switch back to full API-connected Events & Workshops pages when ready:
+// import { EventsPage } from './userSide/pages/EventsPage';
+// import { EventDetailPage } from './userSide/pages/EventDetailPage';
+// import { WorkshopDetailPage } from './userSide/pages/WorkshopDetailPage';
 import { SponsorsFaqSection } from './userSide/components/SponsorsFaqSection';
 import { Footer } from './userSide/components/Footer';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -129,32 +132,42 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Dummy Events route — placeholder for co-developers working on `/events`
+// (Existing API-connected EventsPage/EventDetailPage remain intact for handoff)
 function EventsRoute() {
   const navigate = useNavigate();
   return (
     <PageWrapper>
-      <EventsPage onBackToHome={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+      <EventsPlaceholderPage
+        onBackToHome={() => {
+          navigate('/');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
     </PageWrapper>
   );
 }
 
-function EventDetailRoute() {
-  return (
-    <PageWrapper>
-      <EventDetailPage />
-    </PageWrapper>
-  );
-}
-
-// function WorkshopsRoute() {
-//   const navigate = useNavigate();
+// TODO (Co-developer): Enable when EventDetailPage is wired to the new Events flow
+// function EventDetailRoute() {
 //   return (
 //     <PageWrapper>
-//       <WorkshopsPage onBackToHome={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+//       <EventDetailPage />
 //     </PageWrapper>
 //   );
 // }
 
+// Dummy Workshops route — placeholder for co-developers working on `/workshops`
+function WorkshopsRoute() {
+  const navigate = useNavigate();
+  return (
+    <PageWrapper>
+      <WorkshopsPage onBackToHome={() => { navigate('/'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+    </PageWrapper>
+  );
+}
+
+// TODO (Co-developer): Enable when WorkshopDetailPage is ready
 // function WorkshopDetailRoute() {
 //   const navigate = useNavigate();
 //   return (
@@ -172,14 +185,14 @@ function MainLayout() {
   // Determine current navbar view
   let currentView: AppView = 'home';
   if (location.pathname === '/events' || location.pathname.startsWith('/events/')) currentView = 'events';
-  // else if (location.pathname === '/workshops' || location.pathname.startsWith('/workshops/')) currentView = 'workshops';
+  else if (location.pathname === '/workshops' || location.pathname.startsWith('/workshops/')) currentView = 'workshops';
   const handleNavigate = (view: AppView, sectionId?: string) => {
     if (view === 'events') {
       navigate('/events');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      /* } else if (view === 'workshops') {
-        navigate('/workshops');
-        window.scrollTo({ top: 0, behavior: 'smooth' }); */
+    } else if (view === 'workshops') {
+      navigate('/workshops');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       if (location.pathname === '/') {
         scrollToSection(sectionId, true);
@@ -230,9 +243,11 @@ function MainLayout() {
           <Routes location={location}>
             <Route path="/" element={<Home />} />
             <Route path="/events" element={<EventsRoute />} />
-            <Route path="/events/:event_id" element={<EventDetailRoute />} />
-            {/* <Route path="/workshops" element={<WorkshopsRoute />} /> */}
-            {/* <Route path="/workshops/:id" element={<WorkshopDetailRoute />} /> */}
+            {/* TODO (Co-developer): Enable when EventDetailPage is wired
+            <Route path="/events/:event_id" element={<EventDetailRoute />} /> */}
+            <Route path="/workshops" element={<WorkshopsRoute />} />
+            {/* TODO (Co-developer): Enable when WorkshopDetailPage is ready
+            <Route path="/workshops/:id" element={<WorkshopDetailRoute />} /> */}
             <Route
               path="/login"
               element={
