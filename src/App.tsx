@@ -222,7 +222,7 @@ function MainLayout() {
 
   if (
     auth.isInitialized &&
-    location.pathname.startsWith('/superadmin/') &&
+    isRoleRoute &&
     (!auth.isAuthenticated || !isSuperAdmin)
   ) {
     return <Navigate to="/admin/login" replace />;
@@ -235,7 +235,7 @@ function MainLayout() {
     location.pathname !== '/admin/login' &&
     !isRoleRoute
   ) {
-    return <Navigate to={isSuperAdmin ? '/superadmin/events' : '/admin/events'} replace />;
+    return <Navigate to={isSuperAdmin ? '/superadmin/home' : '/admin/events'} replace />;
   }
 
     function LayoutWithNavbar() {
@@ -250,6 +250,7 @@ function MainLayout() {
         currentView={currentView}
         onNavigate={handleNavigate}
       />
+  <OceanCanvas />
       <Outlet />
     </>
   );
@@ -257,7 +258,6 @@ function MainLayout() {
   return (
     <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black flex flex-col justify-between">
       {/* Persistent 3D Ocean Canvas */}
-      <OceanCanvas />
 
       
 
@@ -288,9 +288,6 @@ function MainLayout() {
                 </PublicRoute>
               }
             />
-            
-            <Route path="/admin/certificates" element={<CertAdminPage />} />
-            <Route path="/admin/certificate" element={<CertAdminPage />} />
             <Route
               path="/register"
               element={
@@ -321,8 +318,10 @@ function MainLayout() {
                 </ProtectedRoute>
               }
             />
-            <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
+              </Route>
+              
+              <Route path="/admin/certificates" element={<CertAdminPage />} />
+              <Route path="/admin/certificate" element={<CertAdminPage />} />
             <Route path="/admin/events" element={<EventList />} />
             <Route path="/admin/events/:eventName" element={<AdminEventView />} />
             <Route path="/superadmin/events" element={<SuperEventList />} />
@@ -340,6 +339,7 @@ function MainLayout() {
                 </PageWrapper>
               }
             />
+              <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </motion.div>
       </AnimatePresence>

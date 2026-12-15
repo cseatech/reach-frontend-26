@@ -138,7 +138,7 @@ export const SuperAdminStatsView: React.FC = () => {
 
   return (
     <div className="space-y-8 font-inter">
-      <AdminNav />
+      <AdminNav backTo="/superadmin/home"/>
       {/* ── KPI Summary Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Card 1: Total Participations */}

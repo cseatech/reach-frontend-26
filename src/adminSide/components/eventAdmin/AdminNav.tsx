@@ -131,7 +131,7 @@ export default function AdminNav<T extends string = string>({
         }`}
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to events
+        Back
       </Link>
     );
 
@@ -139,9 +139,8 @@ export default function AdminNav<T extends string = string>({
     <>
       <nav className="sticky top-0 z-50 -mx-4 bg-[#020d20]/95 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex items-center justify-between gap-2">
-         
 
-          <div className="hidden flex-1 flex-wrap items-center justify-end gap-2 md:flex">
+          <div className="hidden flex-1 flex-wrap items-center justify-between gap-2 md:flex">
             {renderBackLink()}
             {renderLinks()}
             {sections.length > 0 && renderSections()}

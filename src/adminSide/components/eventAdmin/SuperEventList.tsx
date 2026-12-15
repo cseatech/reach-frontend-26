@@ -56,8 +56,8 @@ export default function SuperEventList() {
   if (!isSuperAdmin) return <Navigate to="/admin/login" replace />;
 
   return (
-    <div className="flex-1 pt-28 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-inter flex flex-col space-y-8">
-      <AdminNav />
+    <div className="flex-1 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-inter flex flex-col space-y-8">
+      <AdminNav backTo="superadmin/home"/>
 
       <div className="space-y-6">
         <h2 className="font-outfit text-lg font-bold text-blue-300 uppercase tracking-wider">
