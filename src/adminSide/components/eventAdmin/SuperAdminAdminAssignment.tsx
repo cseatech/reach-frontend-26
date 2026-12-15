@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
-  Calendar,
   CheckCircle2,
-  ChevronDown,
   Filter,
   RefreshCw,
   Search,
@@ -11,33 +9,54 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import {
   assignEventAdmin,
+  fetchAllEvents,
   fetchAllSystemAdmins,
   fetchEventAdmins,
   removeEventAdmin,
 } from '../../../services/eventsApi';
 import type { AdminUser, EventItem } from '../../../services/eventsApi';
 
-interface SuperAdminAdminAssignmentProps {
-  events: EventItem[];
-  loadingEvents: boolean;
-  selectedEvent: EventItem | null;
-  onSelectedEventChange: (event: EventItem) => void;
-}
-
-export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps> = ({
-  events,
-  loadingEvents,
-  selectedEvent,
-  onSelectedEventChange,
-}) => {
+export const SuperAdminAdminAssignment: React.FC = () => {
+  const { eventName } = useParams<{ eventName: string }>();
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  const [eventLoading, setEventLoading] = useState(true);
+  const [eventError, setEventError] = useState<string | null>(null);
   const [allSystemAdmins, setAllSystemAdmins] = useState<AdminUser[]>([]);
   const [assignedAdmins, setAssignedAdmins] = useState<AdminUser[]>([]);
   const [loadedEventId, setLoadedEventId] = useState<number | null>(null);
   const [actionLoadingAdminId, setActionLoadingAdminId] = useState<number | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [searchAdminQuery, setSearchAdminQuery] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setEventLoading(true);
+    setEventError(null);
+    setSelectedEvent(null);
+
+    void fetchAllEvents()
+      .then((events) => {
+        if (!active) return;
+        const event = events.find((item) => item.event_name === eventName) ?? null;
+        setSelectedEvent(event);
+        if (!event) setEventError('Event not found.');
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setEventError(err instanceof Error ? err.message : 'Failed to load event.');
+        }
+      })
+      .finally(() => {
+        if (active) setEventLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [eventName]);
 
   useEffect(() => {
     if (!message) return;
@@ -78,15 +97,6 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
       // Ignored
     } finally {
       setLoadedEventId(eventId);
-    }
-  };
-
-  const handleSelectEvent = (event: EventItem) => {
-    setMessage(null);
-    onSelectedEventChange(event);
-    if (event.event_id === selectedEvent?.event_id) {
-      setLoadedEventId(null);
-      void loadAssignedAdmins(event.event_id);
     }
   };
 
@@ -148,80 +158,20 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
   );
   const filteredUnassignedAdmins = filterAdmins(unassignedAdmins);
 
+  if (eventLoading) {
+    return <div className="py-8 text-center text-blue-400 font-mono text-xs">Loading Event...</div>;
+  }
+  if (eventError || !selectedEvent) {
+    return (
+      <div role="alert" className="aquatic-card rounded-3xl p-12 text-center text-rose-300 font-mono text-sm">
+        {eventError || 'Event not found.'}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-4 space-y-4">
-          <h3 className="font-outfit text-sm font-bold text-blue-300 uppercase tracking-wider flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-blue-400" />
-            <span>ALL SYSTEM EVENTS ({events.length})</span>
-          </h3>
-
-          {loadingEvents ? (
-            <div className="py-12 text-center text-blue-400 font-mono text-xs">Loading Events...</div>
-          ) : (
-            <>
-              <div className="lg:hidden">
-                <div className="relative">
-                  <select
-                    value={selectedEvent?.event_id || ''}
-                    onChange={(e) => {
-                      const event = events.find(
-                        (item) => String(item.event_id) === e.target.value,
-                      );
-                      if (event) handleSelectEvent(event);
-                    }}
-                    className="w-full appearance-none px-4 py-3 pr-10 bg-blue-950/90 border border-blue-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-blue-400 focus:outline-none cursor-pointer"
-                  >
-                    {events.map((event) => (
-                      <option key={event.event_id} value={event.event_id}>
-                        {event.event_name} ({event.event_type})
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-blue-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-
-              <div className="hidden lg:block space-y-3">
-                {events.map((event) => {
-                  const isSelected = selectedEvent?.event_id === event.event_id;
-                  return (
-                    <div
-                      key={event.event_id}
-                      onClick={() => handleSelectEvent(event)}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-blue-950/90 border-blue-400 shadow-[0_0_25px_rgba(0,119,190,0.3)]'
-                          : 'aquatic-card border-blue-500/20 hover:border-blue-400/50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-mono text-blue-400 uppercase font-bold">
-                          {event.event_type}
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400">
-                          Max Team: {event.max_team_size || 1}
-                        </span>
-                      </div>
-                      <h4 className="font-outfit font-bold text-white text-base">
-                        {event.event_name}
-                      </h4>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="lg:col-span-8 space-y-6">
-          {!selectedEvent ? (
-            <div className="aquatic-card rounded-3xl p-12 text-center text-slate-400 font-mono text-sm">
-              Select an event to view and assign admins.
-            </div>
-          ) : (
-            <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-blue-500/30 space-y-8">
+      <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-blue-500/30 space-y-8">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-blue-500/20 pb-4 gap-3">
                 <div>
                   <span className="text-[10px] font-mono text-blue-400 tracking-widest block uppercase">
@@ -232,7 +182,10 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
                   </h3>
                 </div>
                 <button
-                  onClick={() => handleSelectEvent(selectedEvent)}
+                  onClick={() => {
+                    setLoadedEventId(null);
+                    void loadAssignedAdmins(selectedEvent.event_id);
+                  }}
                   className="btn-pill-outline px-4 py-2.5 rounded-full text-xs font-bold font-outfit uppercase flex items-center gap-2 cursor-pointer"
                   title="Refresh admins"
                 >
@@ -399,9 +352,6 @@ export const SuperAdminAdminAssignment: React.FC<SuperAdminAdminAssignmentProps>
                   </div>
                 )}
               </div>
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );

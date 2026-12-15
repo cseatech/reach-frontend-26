@@ -1,14 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowLeft,
   AlertTriangle,
-  Calendar,
   CheckCircle2,
-  ChevronDown,
   Download,
-  RefreshCw,
 } from 'lucide-react';
+import { Navigate, useParams } from 'react-router-dom';
 import {
+  fetchAllEvents,
   fetchEventWinners,
   removeR2Team,
 } from '../../../services/eventsApi';
@@ -24,36 +22,61 @@ import {
   isMobileDevice,
 } from './eventAdminHelpers';
 import { useEventBoard } from './useEventBoard';
+import { useAuth } from '../../../context/AuthContext';
+import { SuperAdminAdminAssignment } from './SuperAdminAdminAssignment';
+import AdminNav from './AdminNav';
 
 interface SuperAdminAdminFeaturesProps {
-  events: EventItem[];
-  loadingEvents: boolean;
-  selectedEvent: EventItem | null;
-  active: boolean;
-  onSelectedEventChange: (event: EventItem) => void;
-  onRefreshEvents: () => void;
+  active?: boolean;
 }
 
-type ParticipantSection = 'team-up' | 'round1' | 'round2' | 'winners';
+type ParticipantSection = 'assignment' | 'round1' | 'round2' | 'winners';
 
-export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = ({
-  events,
-  loadingEvents,
-  selectedEvent,
-  active,
-  onSelectedEventChange,
-  onRefreshEvents,
-}) => {
+export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = ({ active = true }) => {
+  const { user, isInitialized } = useAuth();
+  const { eventName } = useParams<{ eventName: string }>();
   const board = useEventBoard();
   const { selectBoardEvent } = board;
   const selectedBoardEventId = board.selectedEvent?.event_id;
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [eventsError, setEventsError] = useState<string | null>(null);
   const [r2ActionTeamNo, setR2ActionTeamNo] = useState<number | string | null>(null);
   const [eventWinners, setEventWinners] = useState<EventWinnerRecord[]>([]);
   const [winnersLoading, setWinnersLoading] = useState<boolean>(false);
   const [winnersError, setWinnersError] = useState<string | null>(null);
   const [winnerActionTeamNo, setWinnerActionTeamNo] = useState<number | string | null>(null);
-  const [activeSection, setActiveSection] = useState<ParticipantSection>('team-up');
-  const [isViewingEvent, setIsViewingEvent] = useState(false);
+  const [activeSection, setActiveSection] = useState<ParticipantSection>('round1');
+
+  const hasUserId = user?.id != null || user?.user_id != null;
+  const hasAdminId = user?.admin_id != null || user?.adminId != null;
+  const isSuperAdmin = !hasUserId && hasAdminId && user?.privileged === true;
+  const selectedEvent = events.find((event) => event.event_name === eventName) ?? null;
+
+  useEffect(() => {
+    if (!isInitialized || !isSuperAdmin) return;
+    let activeRequest = true;
+    setEventsLoading(true);
+    setEventsError(null);
+
+    void fetchAllEvents()
+      .then((data) => {
+        if (activeRequest) setEvents(data);
+      })
+      .catch((err: unknown) => {
+        if (activeRequest) {
+          setEvents([]);
+          setEventsError(err instanceof Error ? err.message : 'Failed to load events.');
+        }
+      })
+      .finally(() => {
+        if (activeRequest) setEventsLoading(false);
+      });
+
+    return () => {
+      activeRequest = false;
+    };
+  }, [isInitialized, isSuperAdmin]);
 
   const refreshEventWinners = useCallback(async (eventId: number | string) => {
     setWinnersLoading(true);
@@ -69,27 +92,17 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
     }
   }, []);
 
-  const handleSelectParticipantEvent = useCallback(
-    async (event: EventItem) => {
-      setIsViewingEvent(true);
-      onSelectedEventChange(event);
-      setR2ActionTeamNo(null);
-      setWinnerActionTeamNo(null);
-      await selectBoardEvent(event, refreshEventWinners);
-    },
-    [selectBoardEvent, onSelectedEventChange, refreshEventWinners],
-  );
-
   useEffect(() => {
     if (
       active &&
-      isViewingEvent &&
       selectedEvent &&
       selectedBoardEventId !== selectedEvent.event_id
     ) {
+      setR2ActionTeamNo(null);
+      setWinnerActionTeamNo(null);
       void selectBoardEvent(selectedEvent, refreshEventWinners);
     }
-  }, [active, isViewingEvent, selectedEvent, selectedBoardEventId, selectBoardEvent, refreshEventWinners]);
+  }, [active, selectedEvent, selectedBoardEventId, selectBoardEvent, refreshEventWinners]);
 
   const handleRemoveR2Team = async (teamNo: number | string) => {
     if (!board.selectedEvent || r2ActionTeamNo !== null) return;
@@ -149,8 +162,44 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
   const teamCount = Object.keys(groupParticipantsByTeam(board.participants)).length;
   const r2TeamCount = Object.keys(groupParticipantsByTeam(board.r2Participants)).length;
 
+  if (!isInitialized) {
+    return <div className="py-12 text-center text-blue-400 font-mono text-xs">Checking session...</div>;
+  }
+  if (!isSuperAdmin) return <Navigate to="/admin/login" replace />;
+  if (eventsLoading) {
+    return <div className="py-12 text-center text-blue-400 font-mono text-xs">Loading Event...</div>;
+  }
+  if (eventsError) {
+    return (
+      <div role="alert" className="aquatic-card rounded-2xl p-6 text-center text-rose-300 font-mono text-xs">
+        {eventsError}
+      </div>
+    );
+  }
+  if (!selectedEvent) {
+    return (
+      <div role="alert" className="aquatic-card rounded-2xl p-6 text-center text-slate-400 font-mono text-xs">
+        Event not found.
+      </div>
+    );
+  }
+  if (!board.selectedEvent || board.selectedEvent.event_id !== selectedEvent.event_id) {
+    return <div className="py-12 text-center text-blue-400 font-mono text-xs">Loading Event...</div>;
+  }
+
   return (
     <div className="space-y-8">
+      <AdminNav<ParticipantSection>
+        backTo="/superadmin/events"
+        sections={[
+          { key: 'assignment', label: 'ASSIGNMENT' },
+          { key: 'round1', label: 'TEAM UP + ROUND 1' },
+          { key: 'round2', label: 'ROUND 2' },
+          { key: 'winners', label: 'WINNERS' },
+        ]}
+        activeSection={activeSection}
+        onSectionChange={setActiveSection}
+      />
       {board.scannerTarget && (
         <QrScannerModal
           onScan={board.handleQrScan}
@@ -158,127 +207,8 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
         />
       )}
 
-      {isViewingEvent && board.selectedEvent && (
-        <div className="sticky top-15 z-30 backdrop-blur-sm">
-          <button
-            type="button"
-            onClick={() => setIsViewingEvent(false)}
-            className="mb-2 inline-flex items-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-950 px-3 py-2 text-xs font-outfit font-bold uppercase text-cyan-300 transition-colors hover:border-cyan-400 hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to events
-          </button>
-
-          {/* {!loadingEvents && events.length > 0 && (
-            <div className="relative lg:hidden">
-              <select
-                value={board.selectedEvent.event_id}
-                onChange={(e) => {
-                  const event = events.find(
-                    (item) => String(item.event_id) === e.target.value,
-                  );
-                  if (event) void handleSelectParticipantEvent(event);
-                }}
-                className="w-full appearance-none px-4 py-3 pr-10 bg-cyan-950/90 border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
-              >
-                {events.map((event) => (
-                  <option key={event.event_id} value={event.event_id}>
-                    {event.event_name} ({event.event_type})
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-cyan-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          )} */}
-        </div>
-      )}
-
-      {isViewingEvent && board.selectedEvent && (
-        <div className="sticky top-24 z-30  py-2 backdrop-blur-sm lg:top-32">
-          <div className="flex items-center gap-1 rounded-2xl border border-cyan-500/40 bg-cyan-950 p-1">
-            {([
-              ['team-up', 'TEAM UP'],
-              ['round1', 'ROUND 1'],
-              ['round2', 'ROUND 2'],
-              ['winners', 'WINNERS'],
-            ] as const).map(([section, label]) => (
-              <button
-                key={section}
-                type="button"
-                aria-pressed={activeSection === section}
-                onClick={() => setActiveSection(section)}
-                className={`flex-1 rounded-xl px-2 py-2 text-[10px] font-outfit font-bold uppercase transition-all cursor-pointer sm:px-4 sm:text-xs ${
-                  activeSection === section
-                    ? 'bg-cyan-500 text-black shadow-[0_0_15px_rgba(0,240,255,0.3)]'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       <div className="space-y-8">
-        {!isViewingEvent && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-cyan-400" />
-                <span>ALL EVENTS ({events.length})</span>
-              </h3>
-              <button
-                type="button"
-                onClick={onRefreshEvents}
-                className="p-2 rounded-xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/30 text-cyan-300 hover:text-white transition-all cursor-pointer"
-                title="Refresh events"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {loadingEvents ? (
-              <div className="py-12 text-center text-cyan-400 font-mono text-xs">Loading Events...</div>
-            ) : events.length === 0 ? (
-              <div className="aquatic-card p-6 rounded-2xl text-center text-slate-400 font-mono text-xs">
-                No events found in the system.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {events.map((event) => {
-                  const isSelected = board.selectedEvent?.event_id === event.event_id;
-                  return (
-                    <button
-                      key={event.event_id}
-                      type="button"
-                      onClick={() => void handleSelectParticipantEvent(event)}
-                      className={`w-full p-4 rounded-2xl border text-left transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-cyan-950/90 border-cyan-400 shadow-[0_0_25px_rgba(0,240,255,0.25)]'
-                          : 'aquatic-card border-cyan-500/20 hover:border-cyan-400/50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-mono text-cyan-400 uppercase font-bold">
-                          {event.event_type}
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400">
-                          Max Team: {event.max_team_size || 1}
-                        </span>
-                      </div>
-                      <h4 className="font-outfit font-bold text-white text-base">
-                        {event.event_name}
-                      </h4>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {isViewingEvent && board.selectedEvent && (
+        {board.selectedEvent && (
           <div className="space-y-6">
             <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/30 space-y-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-cyan-500/20 pb-4 gap-4">
@@ -343,7 +273,9 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
                 </div>
               )}
 
-              <div className={activeSection === 'team-up' ? '' : 'hidden'}>
+              {activeSection === 'assignment' && <SuperAdminAdminAssignment />}
+
+              <div className={activeSection === 'round1' ? '' : 'hidden'}>
                 <TeamUpSection
                   maxTeamSize={board.selectedEvent.max_team_size || 1}
                   candidateCseaInput={board.candidateCseaInput}
@@ -358,9 +290,6 @@ export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = (
                   isMobile={isMobileDevice}
                   onOpenQrScanner={() => board.setScannerTarget('teamup')}
                 />
-              </div>
-
-              <div className={activeSection === 'round1' ? '' : 'hidden'}>
                 <Round1Section
                   eventId={board.selectedEvent.event_id}
                   participants={board.participants}

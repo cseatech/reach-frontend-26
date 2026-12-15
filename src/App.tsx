@@ -22,6 +22,11 @@ import ProtectedRoute from './userSide/components/ProtectedRoute';
 import PublicRoute from './userSide/components/PublicRoute';
 import AdminLoginPage from './adminSide/pages/AdminLoginPage';
 import CertAdminPage from './adminSide/pages/CertAdminPage';
+import EventList from './adminSide/components/eventAdmin/EventList';
+import { AdminEventView } from './adminSide/components/eventAdmin/AdminEventView';
+import SuperEventList from './adminSide/components/eventAdmin/SuperEventList';
+import { SuperAdminAdminFeatures } from './adminSide/components/eventAdmin/SuperAdminAdminFeatures';
+import { SuperAdminEventView } from './adminSide/components/eventAdmin/SuperAdminEventView';
 // Ensure browser does not interfere with custom smooth scrolls
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
@@ -42,6 +47,7 @@ export const scrollToSection = (sectionId?: string, smooth = true) => {
 };
 
 import type { Variants } from 'framer-motion';
+import { SuperAdminStatsView } from './adminSide/components/eventAdmin/SuperAdminStatsView';
 
 const pageVariants: Variants = {
   initial: { opacity: 0, y: 10 },
@@ -204,14 +210,32 @@ function MainLayout() {
   const hasUserId = auth.user?.id != null || auth.user?.user_id != null;
   const hasAdminId = auth.user?.admin_id != null || auth.user?.adminId != null;
   const isAdmin = !hasUserId && hasAdminId;
+  const isSuperAdmin = isAdmin && auth.user?.privileged === true;
+  const isAdminEventsRoute =
+    location.pathname === '/admin/events' || location.pathname.startsWith('/admin/events/');
+  const isSuperAdminRoute =
+    location.pathname === '/superadmin/home' ||
+    location.pathname === '/superadmin/stats' ||
+    location.pathname === '/superadmin/events' ||
+    location.pathname.startsWith('/superadmin/events/');
+  const isRoleRoute = isSuperAdmin ? isSuperAdminRoute : isAdminEventsRoute;
+
+  if (
+    auth.isInitialized &&
+    location.pathname.startsWith('/superadmin/') &&
+    (!auth.isAuthenticated || !isSuperAdmin)
+  ) {
+    return <Navigate to="/admin/login" replace />;
+  }
 
   if (
     auth.isInitialized &&
     auth.isAuthenticated &&
     isAdmin &&
-    location.pathname !== '/admin/login'
+    location.pathname !== '/admin/login' &&
+    !isRoleRoute
   ) {
-    return <Navigate to="/admin/login" replace />;
+    return <Navigate to={isSuperAdmin ? '/superadmin/events' : '/admin/events'} replace />;
   }
 
     function LayoutWithNavbar() {
@@ -299,6 +323,15 @@ function MainLayout() {
             />
             <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
+            <Route path="/admin/events" element={<EventList />} />
+            <Route path="/admin/events/:eventName" element={<AdminEventView />} />
+            <Route path="/superadmin/events" element={<SuperEventList />} />
+            <Route path="/superadmin/events/:eventName" element={<SuperAdminAdminFeatures />} />
+            <Route
+              path="/superadmin/home"
+              element={<SuperAdminEventView />} 
+            />
+            <Route path="/superadmin/stats" element={<SuperAdminStatsView />} />
             <Route
               path="/admin/login"
               element={

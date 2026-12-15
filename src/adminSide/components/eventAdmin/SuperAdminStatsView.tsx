@@ -15,6 +15,7 @@ import {
 import type {
   SuperAdminStatsResponse,
 } from '../../../services/eventsApi';
+import AdminNav from './AdminNav';
 
 export const SuperAdminStatsView: React.FC = () => {
   const [statsData, setStatsData] = useState<SuperAdminStatsResponse | null>(null);
@@ -137,6 +138,7 @@ export const SuperAdminStatsView: React.FC = () => {
 
   return (
     <div className="space-y-8 font-inter">
+      <AdminNav />
       {/* ── KPI Summary Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Card 1: Total Participations */}

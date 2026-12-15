@@ -1,16 +1,14 @@
 import React, { useState } from "react";
+import { Navigate } from "react-router-dom";
 import {
   ArrowRight,
   Mail,
   Lock,
   AlertCircle,
   Loader2,
-  LogOut,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import PasswordInput from "../../userSide/components/PasswordInput";
-import { AdminEventView } from "../components/eventAdmin/AdminEventView";
-import { SuperAdminEventView } from "../components/eventAdmin/SuperAdminEventView";
 
 const AdminLoginPage: React.FC = () => {
   const auth = useAuth();
@@ -22,8 +20,12 @@ const AdminLoginPage: React.FC = () => {
   const hasUserId = user?.id != null || user?.user_id != null;
   const hasAdminId = user?.admin_id != null || user?.adminId != null;
   const isAdmin = !hasUserId && hasAdminId;
-  const isSuperAdmin = isAdmin && user?.privileged === true;
   const isStaffRole = isLoggedIn && isAdmin;
+  const isSuperAdmin = isAdmin && user?.privileged === true;
+
+  if (isStaffRole) {
+    return <Navigate to={isSuperAdmin ? '/superadmin/home' : '/admin/events'} replace />;
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,44 +44,6 @@ const AdminLoginPage: React.FC = () => {
         <div className="aquatic-card rounded-2xl p-8 border border-cyan-500/30 flex items-center gap-3 text-cyan-300">
           <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
           <span>Checking session...</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (isStaffRole) {
-    return (
-      <div className="flex-1 pt-28 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-inter flex flex-col space-y-8">
-        {/* Top Header Navigation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-cyan-500/20 pb-6">
-          <div className="flex items-center gap-3 ml-auto">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 text-xs font-mono font-semibold shadow-[0_0_15px_rgba(0,240,255,0.2)]">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00f0ff] animate-pulse" />
-              <span>
-                {isSuperAdmin
-                  ? "SUPERADMIN AUTHORIZED"
-                  : "ADMIN AUTHORIZED"}
-              </span>
-            </div>
-
-            <button
-              onClick={() => auth.logout()}
-              className="px-4 py-2 rounded-full text-xs font-mono font-bold tracking-wider uppercase flex items-center gap-2 cursor-pointer bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 hover:border-rose-400 text-rose-300 hover:text-white transition-all shadow-[0_0_15px_rgba(244,63,94,0.2)] hover:shadow-[0_0_20px_rgba(244,63,94,0.35)]"
-              title="Logout from Admin Panel"
-            >
-              <LogOut className="w-3.5 h-3.5 text-rose-400" />
-              <span>LOGOUT</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Render Single View Matching Admin Role */}
-        <div className="flex-1">
-          {isSuperAdmin ? (
-            <SuperAdminEventView />
-          ) : isAdmin ? (
-            <AdminEventView />
-          ) : null}
         </div>
       </div>
     );
