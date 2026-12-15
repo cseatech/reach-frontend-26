@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, LogOut, Menu, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation,useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 
 interface AdminNavSection<T extends string> {
@@ -33,6 +33,7 @@ export default function AdminNav<T extends string = string>({
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user } = auth;
+  const navigate = useNavigate();
   const isSuperAdmin = user?.privileged === true;
   const theme = isSuperAdmin
     ? {
@@ -80,6 +81,7 @@ export default function AdminNav<T extends string = string>({
   const handleLogout = () => {
     setMobileMenuOpen(false);
     void auth.logout();
+    navigate('/admin/login', { replace: true });
   };
 
   const renderLinks = (mobile = false) =>
@@ -170,12 +172,12 @@ export default function AdminNav<T extends string = string>({
 
       {mobileMenuOpen &&
         createPortal(
-          <div className="fixed inset-0 z-[100] bg-[#020d20] md:hidden">
+          <div className="fixed inset-0 z-100 bg-[#020d20] md:hidden">
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="admin-nav-dialog-title"
-              className="flex h-[100dvh] w-full flex-col overflow-y-auto p-6"
+              className="flex h-dvh w-full flex-col overflow-y-auto p-6"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-5">
                 <h2 id="admin-nav-dialog-title" className="font-outfit text-sm font-bold uppercase tracking-wider text-white">

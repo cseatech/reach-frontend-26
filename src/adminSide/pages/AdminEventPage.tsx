@@ -6,20 +6,20 @@ import {
   Download,
 } from 'lucide-react';
 import { Navigate, useParams } from 'react-router-dom';
-import { fetchAdminAssignedEvents } from '../../../services/eventsApi';
-import type { EventItem } from '../../../services/eventsApi';
-import { useAuth } from '../../../context/AuthContext';
-import { QrScannerModal } from './QrScannerModal';
-import { TeamUpSection } from './TeamUpSection';
-import { Round1Section } from './Round1Section';
-import { Round2Section } from './Round2Section';
-import { groupParticipantsByTeam, isMobileDevice } from './eventAdminHelpers';
-import { useEventBoard } from './useEventBoard';
-import AdminNav from './AdminNav';
+import { fetchAdminAssignedEvents } from '../../services/eventsApi';
+import type { EventItem } from '../../services/eventsApi';
+import { useAuth } from '../../context/AuthContext';
+import { QrScannerModal } from '../components/eventAdmin/QrScannerModal';
+import { TeamUpSection } from '../components/eventAdmin/TeamUpSection';
+import { Round1Section } from '../components/eventAdmin/Round1Section';
+import { Round2Section } from '../components/eventAdmin/Round2Section';
+import { groupParticipantsByTeam, isMobileDevice } from '../components/eventAdmin/eventAdminHelpers';
+import { useEventBoard } from '../components/eventAdmin/useEventBoard';
+import AdminNav from '../components/eventAdmin/AdminNav';
 
 type AdminSection =  'round1' | 'round2';
 
-export const AdminEventView: React.FC = () => {
+export const AdminEventPage: React.FC = () => {
   const auth = useAuth();
   const { user } = auth;
   const { eventName } = useParams<{ eventName: string }>();

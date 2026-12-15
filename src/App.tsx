@@ -22,11 +22,13 @@ import ProtectedRoute from './userSide/components/ProtectedRoute';
 import PublicRoute from './userSide/components/PublicRoute';
 import AdminLoginPage from './adminSide/pages/AdminLoginPage';
 import CertAdminPage from './adminSide/pages/CertAdminPage';
-import EventList from './adminSide/components/eventAdmin/EventList';
-import { AdminEventView } from './adminSide/components/eventAdmin/AdminEventView';
-import SuperEventList from './adminSide/components/eventAdmin/SuperEventList';
-import { SuperAdminAdminFeatures } from './adminSide/components/eventAdmin/SuperAdminAdminFeatures';
-import { SuperAdminEventView } from './adminSide/components/eventAdmin/SuperAdminEventView';
+import EventList from './adminSide/pages/EventListPage';
+import { AdminEventPage } from './adminSide/pages/AdminEventPage';
+import SuperEventListPage from './adminSide/pages/SuperEventListPage';
+import { SuperAdminEventPage } from './adminSide/pages/SuperAdminEventPage';
+import { SuperAdminHome } from './adminSide/pages/SuperAdminHome';
+import type { Variants } from 'framer-motion';
+import { SuperAdminStatsPAge } from './adminSide/pages/SuperAdminStatsPage';
 // Ensure browser does not interfere with custom smooth scrolls
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
@@ -46,8 +48,6 @@ export const scrollToSection = (sectionId?: string, smooth = true) => {
   }
 };
 
-import type { Variants } from 'framer-motion';
-import { SuperAdminStatsView } from './adminSide/components/eventAdmin/SuperAdminStatsView';
 
 const pageVariants: Variants = {
   initial: { opacity: 0, y: 10 },
@@ -323,14 +323,14 @@ function MainLayout() {
               <Route path="/admin/certificates" element={<CertAdminPage />} />
               <Route path="/admin/certificate" element={<CertAdminPage />} />
             <Route path="/admin/events" element={<EventList />} />
-            <Route path="/admin/events/:eventName" element={<AdminEventView />} />
-            <Route path="/superadmin/events" element={<SuperEventList />} />
-            <Route path="/superadmin/events/:eventName" element={<SuperAdminAdminFeatures />} />
+            <Route path="/admin/events/:eventName" element={<AdminEventPage />} />
+            <Route path="/superadmin/events" element={<SuperEventListPage />} />
+            <Route path="/superadmin/events/:eventName" element={<SuperAdminEventPage />} />
             <Route
               path="/superadmin/home"
-              element={<SuperAdminEventView />} 
+              element={<SuperAdminHome />} 
             />
-            <Route path="/superadmin/stats" element={<SuperAdminStatsView />} />
+            <Route path="/superadmin/stats" element={<SuperAdminStatsPAge />} />
             <Route
               path="/admin/login"
               element={

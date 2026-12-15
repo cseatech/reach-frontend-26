@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { useAuth } from '../../../context/AuthContext';
-import { fetchAdminAssignedEvents } from '../../../services/eventsApi';
-import type { EventItem } from '../../../services/eventsApi';
-import AdminNav from './AdminNav';
-import { filterEventsByNameAndType, type EventTypeFilter } from './eventAdminHelpers';
+import { useAuth } from '../../context/AuthContext';
+import { fetchAllEvents } from '../../services/eventsApi';
+import type { EventItem } from '../../services/eventsApi';
+import AdminNav from '../components/eventAdmin/AdminNav';
+import { filterEventsByNameAndType, type EventTypeFilter } from '../components/eventAdmin/eventAdminHelpers';
 
-export default function EventList() {
+export default function SuperEventListPage() {
   const auth = useAuth();
   const { user } = auth;
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -18,26 +18,26 @@ export default function EventList() {
 
   const hasUserId = user?.id != null || user?.user_id != null;
   const hasAdminId = user?.admin_id != null || user?.adminId != null;
-  const isAdmin = !hasUserId && hasAdminId && user?.privileged !== true;
+  const isSuperAdmin = !hasUserId && hasAdminId && user?.privileged === true;
   const filteredEvents = useMemo(
     () => filterEventsByNameAndType(events, searchQuery, typeFilter),
     [events, searchQuery, typeFilter],
   );
 
   useEffect(() => {
-    if (!auth.isInitialized || !isAdmin) return;
+    if (!auth.isInitialized || !isSuperAdmin) return;
     let active = true;
     setLoading(true);
     setError(null);
 
-    void fetchAdminAssignedEvents()
+    void fetchAllEvents()
       .then((data) => {
-        if (active) setEvents(data.assigned_events || []);
+        if (active) setEvents(data);
       })
       .catch((err: unknown) => {
         if (active) {
           setEvents([]);
-          setError(err instanceof Error ? err.message : 'Failed to load assigned events.');
+          setError(err instanceof Error ? err.message : 'Failed to load events.');
         }
       })
       .finally(() => {
@@ -47,48 +47,48 @@ export default function EventList() {
     return () => {
       active = false;
     };
-  }, [auth.isInitialized, isAdmin]);
+  }, [auth.isInitialized, isSuperAdmin]);
 
   if (!auth.isInitialized) {
-    return <div className="py-12 text-center text-cyan-400 font-mono text-xs">Checking session...</div>;
+    return <div className="py-12 text-center text-blue-400 font-mono text-xs">Checking session...</div>;
   }
 
-  if (!isAdmin) return <Navigate to="/admin/login" replace />;
+  if (!isSuperAdmin) return <Navigate to="/admin/login" replace />;
 
   return (
-    <div className="flex-1 pt-28 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-inter flex flex-col space-y-8">
-      <AdminNav />
+    <div className="flex-1 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-inter flex flex-col space-y-8">
+      <AdminNav backTo="superadmin/home"/>
 
       <div className="space-y-6">
-        <h2 className="font-outfit text-lg font-bold text-cyan-300 uppercase tracking-wider">
-          MY EVENTS ({events.length})
+        <h2 className="font-outfit text-lg font-bold text-blue-300 uppercase tracking-wider">
+          ALL EVENTS ({events.length})
         </h2>
 
         {loading ? (
-          <div className="py-12 text-center text-cyan-400 font-mono text-xs">Loading Events...</div>
+          <div className="py-12 text-center text-blue-400 font-mono text-xs">Loading Events...</div>
         ) : error ? (
           <div role="alert" className="aquatic-card rounded-2xl p-6 text-center text-rose-300 font-mono text-xs">
             {error}
           </div>
         ) : events.length === 0 ? (
           <div className="aquatic-card rounded-2xl p-6 text-center text-slate-400 font-mono text-xs">
-            No events assigned to your admin account yet.
+            No events found in the system.
           </div>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="relative block">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-cyan-400" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-blue-400" />
                 <input
                   type="search"
                   aria-label="Search events"
                   placeholder="Search event name..."
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  className="w-full rounded-xl border border-cyan-500/30 bg-blue-950/70 py-2.5 pl-10 pr-4 text-xs text-white placeholder-slate-400 transition-all focus:border-cyan-400 focus:outline-none"
+                  className="w-full rounded-xl border border-blue-500/30 bg-blue-950/70 py-2.5 pl-10 pr-4 text-xs text-white placeholder-slate-400 transition-all focus:border-blue-400 focus:outline-none"
                 />
               </label>
-              <div role="group" aria-label="Filter events by type" className="flex items-center gap-1 rounded-xl border border-cyan-500/30 bg-blue-950/70 p-1">
+              <div role="group" aria-label="Filter events by type" className="flex items-center gap-1 rounded-xl border border-blue-500/30 bg-blue-950/70 p-1">
                 {([
                   ['all', 'ALL'],
                   ['technical', 'TECH'],
@@ -101,7 +101,7 @@ export default function EventList() {
                     onClick={() => setTypeFilter(filter)}
                     className={`flex-1 rounded-lg py-1.5 text-[11px] font-mono font-bold uppercase transition-all ${
                       typeFilter === filter
-                        ? 'border border-cyan-400/40 bg-cyan-600/60 text-cyan-200'
+                        ? 'border border-blue-400/40 bg-blue-600/60 text-blue-200'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -120,11 +120,11 @@ export default function EventList() {
                 {filteredEvents.map((event) => (
                   <Link
                     key={event.event_id}
-                    to={`/admin/events/${encodeURIComponent(event.event_name)}`}
-                    className="aquatic-card w-full rounded-2xl border border-cyan-500/20 p-4 text-left transition-all hover:border-cyan-400/50"
+                    to={`/superadmin/events/${encodeURIComponent(event.event_name)}`}
+                    className="aquatic-card w-full rounded-2xl border border-blue-500/20 p-4 text-left transition-all hover:border-blue-400/50"
                   >
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="text-[10px] font-mono font-bold uppercase text-cyan-400">
+                      <span className="text-[10px] font-mono font-bold uppercase text-blue-400">
                         {event.event_type}
                       </span>
                       <span className="text-[10px] font-mono text-slate-400">

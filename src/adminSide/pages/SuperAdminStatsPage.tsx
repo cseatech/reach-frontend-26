@@ -11,13 +11,13 @@ import {
 } from 'lucide-react';
 import {
   fetchSuperAdminStats,
-} from '../../../services/eventsApi';
+} from '../../services/eventsApi';
 import type {
   SuperAdminStatsResponse,
-} from '../../../services/eventsApi';
-import AdminNav from './AdminNav';
+} from '../../services/eventsApi';
+import AdminNav from '../components/eventAdmin/AdminNav';
 
-export const SuperAdminStatsView: React.FC = () => {
+export const SuperAdminStatsPAge: React.FC = () => {
   const [statsData, setStatsData] = useState<SuperAdminStatsResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -424,7 +424,7 @@ export const SuperAdminStatsView: React.FC = () => {
                   <div>
                     <div className="w-full bg-blue-950/80 rounded-full h-1.5 overflow-hidden">
                       <div
-                        className="bg-gradient-to-r from-cyan-400 to-blue-500 h-1.5 rounded-full transition-all duration-500"
+                        className="bg-linear-to-r from-cyan-400 to-blue-500 h-1.5 rounded-full transition-all duration-500"
                         style={{ width: `${percent}%` }}
                       />
                     </div>

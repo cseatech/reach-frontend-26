@@ -14,7 +14,7 @@ This document provides a comprehensive, production-grade technical specification
 6. [Module 3: Visual & Audio Immersion Engine](#6-module-3-visual--audio-immersion-engine)
 7. [Module 4: Student Portal & Profile Dashboard (`ProfilePage.tsx`)](#7-module-4-student-portal--profile-dashboard-profilepagetsx)
 8. [Module 5: Event Desk Administration (`AdminEventView.tsx` & `QrScannerModal.tsx`)](#8-module-5-event-desk-administration-admineventviewtsx--qrscannermodaltsx)
-9. [Module 6: Superadmin Operations & Analytics (`SuperAdminEventView.tsx` & `SuperAdminStatsView.tsx`)](#9-module-6-superadmin-operations--analytics-superadmineventviewtsx--superadminstatsviewtsx)
+9. [Module 6: Superadmin Operations & Analytics (`SuperAdminHome.tsx` & `SuperAdminStatsPAge.tsx`)](#9-module-6-superadmin-operations--analytics-superadmineventviewtsx--superadminstatsviewtsx)
 10. [Module 7: Certificate Administration Desk (`CertAdminPage.tsx`)](#10-module-7-certificate-administration-desk-certadminpagetsx)
 11. [Module 8: Landing Page & Public Showcase Sections](#11-module-8-landing-page--public-showcase-sections)
 12. [Module 9: Styling Architecture & Design Tokens](#12-module-9-styling-architecture--design-tokens)
@@ -451,7 +451,7 @@ Four simultaneous, real-time search filters:
 
 ---
 
-## 9. Module 6: Superadmin Operations & Analytics (`SuperAdminEventView.tsx` & `SuperAdminStatsView.tsx`)
+## 9. Module 6: Superadmin Operations & Analytics (`SuperAdminHome.tsx` & `SuperAdminStatsPAge.tsx`)
 
 Provides governance tools, admin delegation controls, and high-level analytical dashboards.
 
@@ -460,7 +460,7 @@ Provides governance tools, admin delegation controls, and high-level analytical 
 The superadmin interface supports three modes via a top navigation bar:
 
 #### Mode 1: Analytics & Metrics Dashboard (`admin-stats`)
-Rendered by `SuperAdminStatsView.tsx`:
+Rendered by `SuperAdminStatsPAge.tsx`:
 - **Summary Cards**: Displays key metrics including Total Event Enrollments, Unique Participants, Total Registered Users, Total Teams Formed, Total Competitions, and Total Scheduled Rounds.
 - **Category Split**: Compares participation metrics between Technical and Non-Technical events.
 - **Round & Venue Distribution**: Summarizes round counts and lists room utilization across campus labs and halls.

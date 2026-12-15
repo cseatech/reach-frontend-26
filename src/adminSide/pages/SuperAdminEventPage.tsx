@@ -9,22 +9,22 @@ import {
   fetchAllEvents,
   fetchEventWinners,
   removeR2Team,
-} from '../../../services/eventsApi';
-import type { EventItem, EventWinnerRecord } from '../../../services/eventsApi';
-import { QrScannerModal } from './QrScannerModal';
-import { Round1Section } from './Round1Section';
-import { Round2Section } from './Round2Section';
-import { TeamUpSection } from './TeamUpSection';
-import { WinnersSection } from './WinnersSection';
+} from '../../services/eventsApi';
+import type { EventItem, EventWinnerRecord } from '../../services/eventsApi';
+import { QrScannerModal } from '../components/eventAdmin/QrScannerModal';
+import { Round1Section } from '../components/eventAdmin/Round1Section';
+import { Round2Section } from '../components/eventAdmin/Round2Section';
+import { TeamUpSection } from '../components/eventAdmin/TeamUpSection';
+import { WinnersSection } from '../components/eventAdmin/WinnersSection';
 import {
   groupParticipantsByTeam,
   groupWinnersByTeam,
   isMobileDevice,
-} from './eventAdminHelpers';
-import { useEventBoard } from './useEventBoard';
-import { useAuth } from '../../../context/AuthContext';
-import { SuperAdminAdminAssignment } from './SuperAdminAdminAssignment';
-import AdminNav from './AdminNav';
+} from '../components/eventAdmin/eventAdminHelpers';
+import { useEventBoard } from '../components/eventAdmin/useEventBoard';
+import { useAuth } from '../../context/AuthContext';
+import { SuperAdminAdminAssignment } from '../components/eventAdmin/SuperAdminAdminAssignment';
+import AdminNav from '../components/eventAdmin/AdminNav';
 
 interface SuperAdminAdminFeaturesProps {
   active?: boolean;
@@ -32,7 +32,7 @@ interface SuperAdminAdminFeaturesProps {
 
 type ParticipantSection = 'assignment' | 'round1' | 'round2' | 'winners';
 
-export const SuperAdminAdminFeatures: React.FC<SuperAdminAdminFeaturesProps> = ({ active = true }) => {
+export const SuperAdminEventPage: React.FC<SuperAdminAdminFeaturesProps> = ({ active = true }) => {
   const { user, isInitialized } = useAuth();
   const { eventName } = useParams<{ eventName: string }>();
   const board = useEventBoard();

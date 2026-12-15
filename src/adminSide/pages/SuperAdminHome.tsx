@@ -1,6 +1,6 @@
-import AdminNav from './AdminNav';
+import AdminNav from '../components/eventAdmin/AdminNav';
 import {Link} from 'react-router-dom';
-export const SuperAdminEventView = () => {
+export const SuperAdminHome = () => {
 
   return (
     <div className="space-y-8 font-inter">

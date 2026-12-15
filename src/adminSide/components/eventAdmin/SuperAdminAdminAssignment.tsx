@@ -285,7 +285,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                         <button
                           disabled={actionLoadingAdminId !== null}
                           onClick={() => void handleRemoveAdmin(admin.admin_id)}
-                          className={`px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 font-outfit text-xs font-bold uppercase transition-all flex items-center gap-1 flex-shrink-0 ${
+                          className={`px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 font-outfit text-xs font-bold uppercase transition-all flex items-center gap-1 shrink-0 ${
                             actionLoadingAdminId !== null
                               ? 'opacity-50 cursor-not-allowed'
                               : 'hover:bg-rose-800 cursor-pointer'
@@ -332,7 +332,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                         <button
                           disabled={actionLoadingAdminId !== null}
                           onClick={() => void handleAssignAdmin(admin.admin_id)}
-                          className={`px-4 py-2 rounded-xl text-black font-outfit text-xs font-extrabold uppercase transition-all flex items-center gap-1 flex-shrink-0 ${
+                          className={`px-4 py-2 rounded-xl text-black font-outfit text-xs font-extrabold uppercase transition-all flex items-center gap-1 shrink-0 ${
                             actionLoadingAdminId !== null
                               ? 'bg-emerald-500/50 opacity-50 cursor-not-allowed shadow-none'
                               : 'bg-emerald-500 hover:bg-emerald-400 cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.3)]'
