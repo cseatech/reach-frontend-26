@@ -1,6 +1,25 @@
-import type { EventWinnerRecord, ParticipantUser } from '../../../services/eventsApi';
+import type { EventItem, EventWinnerRecord, ParticipantUser } from '../../../services/eventsApi';
 
 export const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+export type EventTypeFilter = 'all' | 'technical' | 'non-technical';
+
+export function filterEventsByNameAndType(
+    events: EventItem[],
+    searchQuery: string,
+    typeFilter: EventTypeFilter,
+): EventItem[] {
+    const query = searchQuery.trim().toLowerCase();
+    return events.filter((event) => {
+        const eventType = (event.event_type || '').toLowerCase();
+        const matchesType =
+            typeFilter === 'all' ||
+            (typeFilter === 'technical'
+                ? eventType.includes('tech') && !eventType.includes('non')
+                : eventType.includes('non'));
+        return matchesType && event.event_name.toLowerCase().includes(query);
+    });
+}
 
 export function groupParticipantsByTeam(
     list: ParticipantUser[],
