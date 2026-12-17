@@ -21,6 +21,144 @@ interface NavItem {
   id: string;
 }
 
+interface SlotLinkProps {
+  label: string;
+  isActive: boolean;
+  ariaCurrent?: 'page' | 'location';
+  onClick: () => void;
+}
+
+/** Style 3: Forged Slot-Roll mechanical dual-text nav link with active float, shine & sparks. */
+export const ForgedSlotNavLink: React.FC<SlotLinkProps> = ({
+  label,
+  isActive,
+  ariaCurrent,
+  onClick,
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-current={ariaCurrent}
+    className={`reach-nav__link reach-nav-link ${isActive ? 'reach-nav__link--active is-active' : ''}`}
+  >
+    <span className="reach-nav-label">
+      <span className="slot-glow" aria-hidden="true" />
+      <span className="slot-window">
+        <span className="slot-text slot-text--idle">{label}</span>
+        <span className="slot-text slot-text--active" aria-hidden="true">
+          {label}
+          <span className="slot-text__shine" aria-hidden="true">
+            {label}
+          </span>
+        </span>
+      </span>
+      <span className="slot-sparks" aria-hidden="true">
+        <span className="slot-spark slot-spark--1" />
+        <span className="slot-spark slot-spark--2" />
+        <span className="slot-spark slot-spark--3" />
+        <span className="slot-spark slot-spark--4" />
+        <span className="slot-spark slot-spark--5" />
+        <span className="slot-spark slot-spark--6" />
+        <span className="slot-spark slot-spark--7" />
+      </span>
+      <span className="slot-underline" aria-hidden="true">
+        <span className="slot-underline__shine" />
+      </span>
+    </span>
+  </button>
+);
+
+interface IgnisAuthButtonProps {
+  isCurrent: boolean;
+  onClick: () => void;
+}
+
+/** Secondary companion CTA: live orbiting glowing border, dual-state contrast & state flash. */
+function IgnisLoginButton({ isCurrent, onClick }: IgnisAuthButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={isCurrent ? 'page' : undefined}
+      className="ignis-btn ignis-btn--login"
+    >
+      <span className="ignis-btn__aura" aria-hidden="true">
+        <span className="ignis-btn__aura-core" />
+      </span>
+      <span className="ignis-btn__shell">
+        <span className="ignis-btn__pulse">
+          <span className="ignis-btn__body">
+            <span className="ignis-btn__orbit-wrap" aria-hidden="true">
+              <span className="ignis-btn__orbit-scrolled" />
+              <span className="ignis-btn__orbit" />
+            </span>
+            <span className="ignis-btn__inner-face" aria-hidden="true">
+              <span className="ignis-btn__inner-scrolled" />
+              <span className="ignis-btn__sheen" />
+              <span className="ignis-btn__flash" />
+            </span>
+            <span className="ignis-btn__content">
+              <span className="ignis-btn__label">Login</span>
+            </span>
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** Primary magnet CTA: living molten surface, dual-state separation & staggered flash. */
+function IgnisRegisterButton({ isCurrent, onClick }: IgnisAuthButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={isCurrent ? 'page' : undefined}
+      className="ignis-btn ignis-btn--register"
+    >
+      <span className="ignis-btn__aura" aria-hidden="true">
+        <span className="ignis-btn__aura-core" />
+      </span>
+      <span className="ignis-btn__shell">
+        <span className="ignis-btn__pulse">
+          <span className="ignis-btn__body">
+            <span className="ignis-btn__clip" aria-hidden="true">
+              <span className="ignis-btn__flow" />
+              <span className="ignis-btn__flow-scrolled" />
+              <span className="ignis-btn__sheen" />
+              <span className="ignis-btn__flash" />
+            </span>
+            <span className="ignis-btn__edge-scrolled" aria-hidden="true" />
+            <span className="ignis-btn__edge" aria-hidden="true" />
+            <span className="ignis-btn__content">
+              <span className="ignis-btn__label">Register</span>
+              <span className="ignis-btn__arrow-wrap" aria-hidden="true">
+                <svg
+                  className="ignis-btn__arrow"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M3 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12"
+                    stroke="currentColor"
+                    strokeWidth="1.65"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            </span>
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
 const NAV_LINKS: NavItem[] = [
   { label: 'Home', view: 'home', id: 'hero' },
   { label: 'About', view: 'about', id: 'about' },
@@ -268,6 +406,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const shouldReduceMotion = useReducedMotion();
 
   const [scrolled, setScrolled] = useState(false);
+  const [scrollToggle, setScrollToggle] = useState<'none' | 'enter' | 'exit'>('none');
   const [heroTitleVisible, setHeroTitleVisible] = useState(() => location.pathname === '/');
   const [activeSection, setActiveSection] = useState('home');
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
@@ -347,7 +486,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       const y = window.scrollY;
       setScrolled((prev) => {
         const next = y > 36;
-        return prev === next ? prev : next;
+        if (prev === next) return prev;
+        setScrollToggle(next ? 'enter' : 'exit');
+        return next;
       });
 
       if (location.pathname !== '/') return;
@@ -695,7 +836,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header ref={headerRef} className={headerClassName}>
+      <header
+        ref={headerRef}
+        className={headerClassName}
+        data-scroll-toggle={scrollToggle}
+      >
         <div className="reach-header__inner">
           {/* Brand: CSEA Lava Logo at Home Hero -> burning-paper morph to REACH 2027 on scroll */}
           <button
@@ -714,20 +859,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Desktop primary navigation */}
           <nav className="reach-nav" aria-label="Primary">
-            {NAV_LINKS.map((link) => {
-              const active = isLinkActive(link);
-              return (
-                <button
-                  key={link.label}
-                  type="button"
-                  onClick={() => handleLinkClick(link)}
-                  aria-current={getAriaCurrent(link)}
-                  className={`reach-nav__link ${active ? 'reach-nav__link--active is-active' : ''}`}
-                >
-                  <span className="reach-nav-link__label">{link.label}</span>
-                </button>
-              );
-            })}
+            {NAV_LINKS.map((link) => (
+              <ForgedSlotNavLink
+                key={link.label}
+                label={link.label}
+                isActive={isLinkActive(link)}
+                ariaCurrent={getAriaCurrent(link)}
+                onClick={() => handleLinkClick(link)}
+              />
+            ))}
           </nav>
 
           {/* Desktop auth CTAs (separated Login & Register, or Profile & Logout) */}
@@ -756,22 +896,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               </>
             ) : (
               <>
-                <button
-                  type="button"
+                <IgnisLoginButton
+                  isCurrent={location.pathname === '/login'}
                   onClick={handleLoginClick}
-                  aria-current={location.pathname === '/login' ? 'page' : undefined}
-                  className="reach-btn reach-btn--secondary"
-                >
-                  <span>Login</span>
-                </button>
-                <button
-                  type="button"
+                />
+                <IgnisRegisterButton
+                  isCurrent={location.pathname === '/register'}
                   onClick={handleRegisterClick}
-                  aria-current={location.pathname === '/register' ? 'page' : undefined}
-                  className="reach-btn reach-btn--primary"
-                >
-                  <span>Register</span>
-                </button>
+                />
               </>
             )}
           </div>
@@ -888,22 +1020,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                 ) : (
                   <>
-                    <button
-                      type="button"
+                    <IgnisLoginButton
+                      isCurrent={location.pathname === '/login'}
                       onClick={handleLoginClick}
-                      aria-current={location.pathname === '/login' ? 'page' : undefined}
-                      className="reach-btn reach-btn--secondary"
-                    >
-                      <span>Login</span>
-                    </button>
-                    <button
-                      type="button"
+                    />
+                    <IgnisRegisterButton
+                      isCurrent={location.pathname === '/register'}
                       onClick={handleRegisterClick}
-                      aria-current={location.pathname === '/register' ? 'page' : undefined}
-                      className="reach-btn reach-btn--primary"
-                    >
-                      <span>Register</span>
-                    </button>
+                    />
                   </>
                 )}
               </div>
