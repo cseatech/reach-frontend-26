@@ -7,7 +7,8 @@ import { Navbar, type AppView } from './userSide/components/Navbar';
 import { HeroSection } from './userSide/components/HeroSection';
 import { AboutSection } from './userSide/components/AboutSection';
 import { EventHighlightsSection } from './userSide/components/EventHighlightsSection';
-// Dummy Events & Workshops placeholders wired for co-developers
+// Dummy About, Events & Workshops placeholders wired for co-developers
+import { AboutPage } from './userSide/pages/AboutPage';
 import { EventsPlaceholderPage } from './userSide/pages/EventsPlaceholderPage';
 import { WorkshopsPage } from './userSide/pages/WorkshopsPage';
 // TODO (Co-developer): Uncomment/switch back to full API-connected Events & Workshops pages when ready:
@@ -132,6 +133,15 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Dummy About route — kept empty for upcoming content at `/about`
+function AboutRoute() {
+  return (
+    <PageWrapper>
+      <AboutPage />
+    </PageWrapper>
+  );
+}
+
 // Dummy Events route — placeholder for co-developers working on `/events`
 // (Existing API-connected EventsPage/EventDetailPage remain intact for handoff)
 function EventsRoute() {
@@ -184,10 +194,14 @@ function MainLayout() {
 
   // Determine current navbar view
   let currentView: AppView = 'home';
-  if (location.pathname === '/events' || location.pathname.startsWith('/events/')) currentView = 'events';
+  if (location.pathname === '/about' || location.pathname.startsWith('/about/')) currentView = 'about';
+  else if (location.pathname === '/events' || location.pathname.startsWith('/events/')) currentView = 'events';
   else if (location.pathname === '/workshops' || location.pathname.startsWith('/workshops/')) currentView = 'workshops';
   const handleNavigate = (view: AppView, sectionId?: string) => {
-    if (view === 'events') {
+    if (view === 'about') {
+      navigate('/about');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (view === 'events') {
       navigate('/events');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (view === 'workshops') {
@@ -242,6 +256,7 @@ function MainLayout() {
         >
           <Routes location={location}>
             <Route path="/" element={<Home />} />
+            <Route path="/about" element={<AboutRoute />} />
             <Route path="/events" element={<EventsRoute />} />
             {/* TODO (Co-developer): Enable when EventDetailPage is wired
             <Route path="/events/:event_id" element={<EventDetailRoute />} /> */}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import MaskedHeading from './MaskedHeading';
 
 /** Exact vector paths of the CSEA logo artwork (from Logos.tsx, viewBox="76 74 1086 650"). */
@@ -8,7 +8,7 @@ const CSEA_CLOUD_PATH =
 const CSEA_TRIANGLE_PATH =
   'M7063 6428 c-38 -46 -84 -103 -103 -128 -19 -25 -68 -85 -110 -135 -42 -49 -83 -100 -91 -112 -8 -12 -38 -48 -68 -81 -29 -33 -71 -85 -94 -115 -67 -87 -270 -338 -316 -391 -27 -31 -41 -56 -39 -70 l3 -21 870 -2 c479 -2 876 1 884 6 21 14 6 44 -82 155 -45 57 -101 130 -124 163 -23 32 -55 72 -71 89 -15 17 -57 69 -92 115 -90 119 -129 169 -223 289 -45 58 -93 121 -107 140 -13 19 -42 56 -64 81 -23 26 -51 58 -63 73 -12 14 -26 26 -31 26 -5 0 -41 -37 -79 -82z';
 
-/** Clear theme-colored CSEA cloud logo with animated molten glow. */
+/** Clear theme-colored CSEA cloud logo. */
 function CseaGlowingLogo() {
   return (
     <svg
@@ -30,62 +30,134 @@ interface BrandBurnMorphProps {
   reduceMotion: boolean;
   wordmarkBounds: { left: number; width: number; right: number } | null;
   onBoundsChange: (bounds: { left: number; width: number; right: number }) => void;
-  onBurnStateChange?: (burning: boolean) => void;
+}
+
+/** Upgradeable burn constants (0 per-frame allocations, contained inside navbar bar) */
+const CANVAS_PAD_X = 22;
+const CANVAS_PAD_Y = 8;
+const MAX_CANVAS_DPR = 1.5;
+const BURN_DURATION_SEC = 0.94;
+const TRAIL_DURATION_SEC = 0.2;
+const CRUST_LAG_NORM = 0.18 / BURN_DURATION_SEC;
+const CONTOUR_SAMPLES = 72;
+const POLY_STRIDE = 3; // 72 / 3 = 24 vertices for low-vertex ragged clip-path
+const SPARK_POOL_SIZE = 48;
+const ASH_POOL_SIZE = 14;
+const SMOKE_POOL_SIZE = 12;
+
+/** Staggered burn pockets across the logo: center-left -> right (~80ms) -> far-left (~155ms). */
+const BURN_POCKETS = [
+  { delayNorm: 0, xFactor: -0.12, yFactor: 0.04, reachScale: 1.05 },
+  { delayNorm: 0.085, xFactor: 0.3, yFactor: -0.06, reachScale: 0.78 },
+  { delayNorm: 0.165, xFactor: -0.38, yFactor: -0.02, reachScale: 0.72 },
+] as const;
+
+interface SparkParticle {
+  active: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  ttl: number;
+  width: number;
+  len: number;
+  curlPhase: number;
+  seed: number;
+}
+
+interface AshParticle {
+  active: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  ttl: number;
+  size: number;
+  rot: number;
+  vRot: number;
+  phase: number;
+  useCopper: boolean;
+}
+
+interface SmokeParticle {
+  active: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  ttl: number;
+  radius: number;
+  useCopper: boolean;
+}
+
+function createRadialSprite(size: number, stops: Array<[number, string]>): HTMLCanvasElement {
+  const sprite = document.createElement('canvas');
+  sprite.width = size;
+  sprite.height = size;
+  const sCtx = sprite.getContext('2d');
+  if (sCtx) {
+    const half = size * 0.5;
+    const grad = sCtx.createRadialGradient(half, half, 0, half, half, half);
+    for (const [offset, color] of stops) {
+      grad.addColorStop(offset, color);
+    }
+    sCtx.fillStyle = grad;
+    sCtx.fillRect(0, 0, size, size);
+  }
+  return sprite;
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return `rgba(216, 64, 44, ${alpha})`;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 /**
- * Center-origin fractal fire burn transition contained inside the navbar bounds,
- * with soft elliptical vignette attenuation and zero persistent box clipping.
+ * High-FPS multi-pocket fire, scorched char, ignition flare, sparks, ash & smoke transition
+ * rendered in a single unclipped Canvas2D pass paired with a 24-vertex ragged CSS clip-path.
  */
 export function BrandBurnMorph({
   mode,
   reduceMotion,
   wordmarkBounds,
   onBoundsChange,
-  onBurnStateChange,
 }: BrandBurnMorphProps) {
-  const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const displaceId = `burn-disp-${rawId}`;
-  const fireGlowId = `burn-fire-glow-${rawId}`;
-  const edgeFadeId = `burn-edge-fade-${rawId}`;
-  const edgeMaskId = `burn-edge-mask-${rawId}`;
-  const outMaskId = `burn-out-mask-${rawId}`;
-  const inMaskId = `burn-in-mask-${rawId}`;
-  const rimMaskId = `burn-rim-mask-${rawId}`;
-  const coreRimMaskId = `burn-core-mask-${rawId}`;
-
   const stageRef = useRef<HTMLSpanElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
+  const burnCanvasRef = useRef<HTMLCanvasElement>(null);
   const cseaLayerRef = useRef<HTMLSpanElement>(null);
   const reachLayerRef = useRef<HTMLSpanElement>(null);
-  const dispMapRef = useRef<SVGFEDisplacementMapElement>(null);
-  const rimGroupRef = useRef<SVGGElement>(null);
-  const coreGroupRef = useRef<SVGGElement>(null);
-  const flameFlickerRef = useRef<SVGRectElement>(null);
-
-  // 6 hole ellipses (out, in, rim outer/inner, core outer/inner)
-  const holeRefs = useRef<Array<SVGEllipseElement | null>>([]);
-  const burnCallbackRef = useRef(onBurnStateChange);
+  const reduceAnimOutRef = useRef<Animation | null>(null);
+  const reduceAnimInRef = useRef<Animation | null>(null);
   const boundsRef = useRef(wordmarkBounds);
-  const lastReportedBurningRef = useRef<boolean | null>(null);
 
   useEffect(() => {
-    burnCallbackRef.current = onBurnStateChange;
     boundsRef.current = wordmarkBounds;
-  }, [onBurnStateChange, wordmarkBounds]);
+  }, [wordmarkBounds]);
 
   const [stageSize, setStageSize] = useState({ w: 220, h: 52 });
+  const [settledMode, setSettledMode] = useState(mode);
 
   const transitionRef = useRef<{
     fromMode: 'csea' | 'reach';
     toMode: 'csea' | 'reach';
     burn: number;
+    trail: number;
+    layersSettled: boolean;
   }>({
     fromMode: mode,
     toMode: mode,
     burn: 1,
+    trail: 1,
+    layersSettled: true,
   });
-  const wakeRef = useRef<() => void>(() => {});
+  const wakeRef = useRef<(startNew?: boolean) => void>(() => {});
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -101,174 +173,805 @@ export function BrandBurnMorph({
     return () => ro.disconnect();
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const st = transitionRef.current;
     if (mode === st.toMode) return;
 
     if (st.burn >= 0.999) {
       st.fromMode = st.toMode;
       st.toMode = mode;
-      st.burn = 0;
+      st.burn = 0.015;
     } else if (mode === st.fromMode) {
       st.fromMode = st.toMode;
       st.toMode = mode;
-      st.burn = Math.max(0, Math.min(1, 1 - st.burn));
+      st.burn = Math.max(0.015, Math.min(1, 1 - st.burn));
     }
-    wakeRef.current();
+    st.trail = 0;
+    st.layersSettled = false;
+    wakeRef.current(true);
   }, [mode]);
 
   useEffect(() => {
     const cseaLayer = cseaLayerRef.current;
     const reachLayer = reachLayerRef.current;
-    if (!cseaLayer || !reachLayer) return undefined;
+    const canvas = burnCanvasRef.current;
+    if (!cseaLayer || !reachLayer || !canvas) return undefined;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+
+    const rootStyles = getComputedStyle(document.documentElement);
+    const charredClay = rootStyles.getPropertyValue('--color-base').trim() || '#2B1B14';
+    const emberRed = rootStyles.getPropertyValue('--color-primary').trim() || '#D8402C';
+    const marigold = rootStyles.getPropertyValue('--color-secondary').trim() || '#F2A93C';
+    const turmeric = rootStyles.getPropertyValue('--color-accent').trim() || '#F5C84C';
+    const rustCopper = rootStyles.getPropertyValue('--color-support').trim() || '#8C4A2F';
+    const warmBone = rootStyles.getPropertyValue('--color-light').trim() || '#F7EFE6';
+
+    const { w, h } = stageSize;
+    const cw = w + CANVAS_PAD_X * 2;
+    const ch = h + CANVAS_PAD_Y * 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_CANVAS_DPR);
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+
+    // Pre-allocate trig lookup tables and contour vertex buffers
+    const stepAngle = (Math.PI * 2) / CONTOUR_SAMPLES;
+    const cosTable = new Float32Array(CONTOUR_SAMPLES);
+    const sinTable = new Float32Array(CONTOUR_SAMPLES);
+    for (let i = 0; i < CONTOUR_SAMPLES; i += 1) {
+      const a = i * stepAngle;
+      cosTable[i] = Math.cos(a);
+      sinTable[i] = Math.sin(a);
+    }
+
+    const hullX = new Float32Array(CONTOUR_SAMPLES);
+    const hullY = new Float32Array(CONTOUR_SAMPLES);
+    const crustX = new Float32Array(CONTOUR_SAMPLES);
+    const crustY = new Float32Array(CONTOUR_SAMPLES);
+    const pktX = new Float32Array(CONTOUR_SAMPLES);
+    const pktY = new Float32Array(CONTOUR_SAMPLES);
+
+    const numPolyVerts = Math.floor(CONTOUR_SAMPLES / POLY_STRIDE);
+    const inPolyVerts = new Array<string>(numPolyVerts);
+    const invHoleVerts = new Array<string>(numPolyVerts);
+
+    // Pre-bake offscreen radial sprites once (0 per-frame gradient allocations)
+    const smokePuffChar = createRadialSprite(32, [
+      [0, hexToRgba(charredClay, 0.55)],
+      [0.45, hexToRgba(charredClay, 0.25)],
+      [1, hexToRgba(charredClay, 0)],
+    ]);
+    const smokePuffCopper = createRadialSprite(32, [
+      [0, hexToRgba(rustCopper, 0.48)],
+      [0.5, hexToRgba(rustCopper, 0.2)],
+      [1, hexToRgba(rustCopper, 0)],
+    ]);
+    const flashSprite = createRadialSprite(64, [
+      [0, hexToRgba(warmBone, 0.95)],
+      [0.24, hexToRgba(turmeric, 0.88)],
+      [0.55, hexToRgba(emberRed, 0.52)],
+      [1, hexToRgba(emberRed, 0)],
+    ]);
+
+    // Pre-allocated fixed particle pools
+    const sparks: SparkParticle[] = Array.from({ length: SPARK_POOL_SIZE }, () => ({
+      active: false,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      age: 0,
+      ttl: 0.4,
+      width: 1.2,
+      len: 0.04,
+      curlPhase: 0,
+      seed: 0,
+    }));
+
+    const ashFlakes: AshParticle[] = Array.from({ length: ASH_POOL_SIZE }, () => ({
+      active: false,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      age: 0,
+      ttl: 0.65,
+      size: 2,
+      rot: 0,
+      vRot: 0,
+      phase: 0,
+      useCopper: false,
+    }));
+
+    const smokePuffs: SmokeParticle[] = Array.from({ length: SMOKE_POOL_SIZE }, () => ({
+      active: false,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      age: 0,
+      ttl: 0.72,
+      radius: 10,
+      useCopper: false,
+    }));
 
     let raf = 0;
     let alive = true;
     let last = performance.now();
-    const burnDuration = 0.78;
-    const { w, h } = stageSize;
 
-    const easeInOutSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
+    const cancelReducedWaapi = () => {
+      reduceAnimOutRef.current?.cancel();
+      reduceAnimInRef.current?.cancel();
+      reduceAnimOutRef.current = null;
+      reduceAnimInRef.current = null;
+    };
 
-    const maskPadX = 28;
-    const maskPadY = 20;
+    const resetParticlePools = () => {
+      for (let i = 0; i < sparks.length; i += 1) sparks[i].active = false;
+      for (let i = 0; i < ashFlakes.length; i += 1) ashFlakes[i].active = false;
+      for (let i = 0; i < smokePuffs.length; i += 1) smokePuffs[i].active = false;
+    };
 
-    const notifyBurning = (nextBurning: boolean) => {
-      if (lastReportedBurningRef.current !== nextBurning) {
-        lastReportedBurningRef.current = nextBurning;
-        burnCallbackRef.current?.(nextBurning);
+    const shutdownCanvas = () => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.style.opacity = '0';
+      canvas.style.visibility = 'hidden';
+      resetParticlePools();
+    };
+
+    const settleLogoLayers = () => {
+      const st = transitionRef.current;
+      const activeLayer = st.toMode === 'csea' ? cseaLayer : reachLayer;
+      const hiddenLayer = st.toMode === 'csea' ? reachLayer : cseaLayer;
+
+      cancelReducedWaapi();
+      activeLayer.style.zIndex = '2';
+      activeLayer.style.opacity = '1';
+      activeLayer.style.clipPath = '';
+      activeLayer.style.transform = '';
+
+      hiddenLayer.style.zIndex = '1';
+      hiddenLayer.style.opacity = '0';
+      hiddenLayer.style.clipPath = '';
+      hiddenLayer.style.transform = '';
+
+      st.layersSettled = true;
+      setSettledMode(st.toMode);
+    };
+
+    const computeMergedHull = (
+      pNorm: number,
+      timeSec: number,
+      cx: number,
+      cy: number,
+      visW: number,
+      outX: Float32Array,
+      outY: Float32Array,
+      jitterScale: number,
+    ) => {
+      const clampedP = Math.max(0, Math.min(1, pNorm));
+      const p0u = Math.max(
+        0,
+        Math.min(1, (clampedP - BURN_POCKETS[0].delayNorm) / (1 - BURN_POCKETS[0].delayNorm)),
+      );
+      const p1u = Math.max(
+        0,
+        Math.min(1, (clampedP - BURN_POCKETS[1].delayNorm) / (1 - BURN_POCKETS[1].delayNorm)),
+      );
+      const p2u = Math.max(
+        0,
+        Math.min(1, (clampedP - BURN_POCKETS[2].delayNorm) / (1 - BURN_POCKETS[2].delayNorm)),
+      );
+
+      const e0 = 1 - Math.pow(1 - p0u, 2.2);
+      const e1 = 1 - Math.pow(1 - p1u, 2.2);
+      const e2 = 1 - Math.pow(1 - p2u, 2.2);
+
+      const baseReachX = Math.max(cx, w - cx) + 26;
+      const baseReachY = Math.max(cy, h - cy) + 8;
+      const ox0 = visW * BURN_POCKETS[0].xFactor;
+      const oy0 = h * BURN_POCKETS[0].yFactor;
+      const ox1 = visW * BURN_POCKETS[1].xFactor;
+      const oy1 = h * BURN_POCKETS[1].yFactor;
+      const ox2 = visW * BURN_POCKETS[2].xFactor;
+      const oy2 = h * BURN_POCKETS[2].yFactor;
+
+      const rx0 = Math.max(2, e0 * (baseReachX * BURN_POCKETS[0].reachScale));
+      const ry0 = Math.max(2, e0 * (baseReachY * BURN_POCKETS[0].reachScale));
+      const rx1 = Math.max(0, e1 * (baseReachX * BURN_POCKETS[1].reachScale));
+      const ry1 = Math.max(0, e1 * (baseReachY * BURN_POCKETS[1].reachScale));
+      const rx2 = Math.max(0, e2 * (baseReachX * BURN_POCKETS[2].reachScale));
+      const ry2 = Math.max(0, e2 * (baseReachY * BURN_POCKETS[2].reachScale));
+
+      const ampX = (9.5 + 5.5 * (1 - clampedP)) * jitterScale;
+      const ampY = (4.5 + 2.5 * (1 - clampedP)) * jitterScale;
+      const flameEnv = Math.sin(clampedP * Math.PI);
+      const minY = -CANVAS_PAD_Y + 4;
+      const maxY = h + CANVAS_PAD_Y - 4;
+
+      for (let i = 0; i < CONTOUR_SAMPLES; i += 1) {
+        const theta = i * stepAngle;
+        const cs = cosTable[i];
+        const sn = sinTable[i];
+
+        // Multi-frequency ~2x amplitude harmonic flame waves with faster vertical velocity
+        const hWave =
+          Math.sin(theta * 5 + timeSec * 13.5) * 0.46 +
+          Math.cos(theta * 9 - timeSec * 19.5 + 1.4) * 0.34 +
+          Math.sin(theta * 15 + timeSec * 27.0 + 0.7) * 0.2;
+
+        // Union distance of staggered pockets around logo center
+        const proj0 = ox0 * cs + oy0 * sn;
+        const ell0 = (rx0 * ry0) / Math.max(1, Math.hypot(ry0 * cs, rx0 * sn));
+        let dist = Math.max(2, proj0 + ell0);
+
+        if (rx1 > 1) {
+          const proj1 = ox1 * cs + oy1 * sn;
+          const ell1 = (rx1 * ry1) / Math.max(1, Math.hypot(ry1 * cs, rx1 * sn));
+          // Ramp lobe contribution smoothly as right pocket opens and merges
+          const w1 = Math.min(1, p1u * 2.4);
+          const candidate1 = Math.max(0, (proj1 + ell1) * w1);
+          if (candidate1 > dist) dist = candidate1;
+        }
+
+        if (rx2 > 1) {
+          const proj2 = ox2 * cs + oy2 * sn;
+          const ell2 = (rx2 * ry2) / Math.max(1, Math.hypot(ry2 * cs, rx2 * sn));
+          const w2 = Math.min(1, p2u * 2.4);
+          const candidate2 = Math.max(0, (proj2 + ell2) * w2);
+          if (candidate2 > dist) dist = candidate2;
+        }
+
+        const upWeight = sn < 0 ? -sn : 0;
+        const upLick = upWeight * (4.2 + 3.4 * (0.5 + 0.5 * hWave)) * flameEnv * jitterScale;
+
+        const vx = cx + cs * Math.max(2, dist + hWave * ampX);
+        const vy = Math.max(
+          minY,
+          Math.min(maxY, cy + sn * Math.max(2, dist + hWave * ampY) - upLick),
+        );
+        outX[i] = vx;
+        outY[i] = vy;
       }
     };
 
-    const applyBurn = (p: number, timeSec: number) => {
-      const st = transitionRef.current;
-      const outLayer = st.fromMode === 'csea' ? cseaLayer : reachLayer;
-      const inLayer = st.toMode === 'csea' ? cseaLayer : reachLayer;
+    const computePocketContour = (
+      pocketIdx: number,
+      pU: number,
+      timeSec: number,
+      cx: number,
+      cy: number,
+      visW: number,
+    ) => {
+      const cfg = BURN_POCKETS[pocketIdx];
+      const e = 1 - Math.pow(1 - pU, 2.2);
+      const px = cx + visW * cfg.xFactor;
+      const py = cy + h * cfg.yFactor;
+      const rx = Math.max(2, e * ((w * 0.34 + 14) * cfg.reachScale));
+      const ry = Math.max(2, e * ((h * 0.42 + 6) * cfg.reachScale));
+      const ampX = 6.0 + 4.0 * (1 - pU);
+      const ampY = 3.5 + 2.5 * (1 - pU);
+      const minY = -CANVAS_PAD_Y + 4;
+      const maxY = h + CANVAS_PAD_Y - 4;
 
-      if (p >= 0.999 || st.fromMode === st.toMode) {
-        const activeLayer = st.toMode === 'csea' ? cseaLayer : reachLayer;
-        const hiddenLayer = st.toMode === 'csea' ? reachLayer : cseaLayer;
+      for (let i = 0; i < CONTOUR_SAMPLES; i += 1) {
+        const theta = i * stepAngle;
+        const sn = sinTable[i];
+        const wave =
+          Math.sin(theta * 5 + timeSec * 14 + pocketIdx * 1.9) * 0.5 +
+          Math.cos(theta * 11 - timeSec * 21 + pocketIdx) * 0.32 +
+          Math.sin(theta * 17 + timeSec * 29) * 0.18;
+        const upBias = sn < 0 ? -sn * (3.0 + 2.5 * (0.5 + 0.5 * wave)) : 0;
+        pktX[i] = px + cosTable[i] * Math.max(1, rx + wave * ampX);
+        pktY[i] = Math.max(
+          minY,
+          Math.min(maxY, py + sn * Math.max(1, ry + wave * ampY) - upBias),
+        );
+      }
+    };
 
-        activeLayer.style.opacity = '1';
-        activeLayer.style.maskImage = '';
-        activeLayer.style.webkitMaskImage = '';
+    const strokeBufferPath = (
+      bufX: Float32Array,
+      bufY: Float32Array,
+      offsetScale: number,
+      centerX: number,
+      centerY: number,
+      upLift: number,
+    ) => {
+      ctx.beginPath();
+      for (let i = 0; i < CONTOUR_SAMPLES; i += 1) {
+        const vx = CANVAS_PAD_X + centerX + (bufX[i] - centerX) * offsetScale;
+        const rawVy =
+          CANVAS_PAD_Y +
+          centerY +
+          (bufY[i] - centerY) * offsetScale -
+          (sinTable[i] < 0 ? -sinTable[i] * upLift : 0);
+        const vy = Math.max(3, Math.min(ch - 3, rawVy));
+        if (i === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    };
 
-        hiddenLayer.style.opacity = '0';
-        hiddenLayer.style.maskImage = '';
-        hiddenLayer.style.webkitMaskImage = '';
+    const spawnCrestParticles = (
+      dt: number,
+      timeSec: number,
+      cx: number,
+      cy: number,
+    ) => {
+      // Spawn intense sparks at jagged crests (contained cleanly inside bar height)
+      let sparkBudget = Math.min(4, Math.ceil(dt * 110));
+      for (let i = 0; i < sparks.length && sparkBudget > 0; i += 1) {
+        const sp = sparks[i];
+        if (sp.active) continue;
+        const idx = Math.floor(Math.random() * CONTOUR_SAMPLES);
+        const crestWave = Math.sin(idx * stepAngle * 5 + timeSec * 13.5);
+        if (crestWave < -0.15 && Math.random() < 0.65) continue;
 
-        if (dispMapRef.current) dispMapRef.current.setAttribute('scale', '0');
-        if (rimGroupRef.current) rimGroupRef.current.style.opacity = '0';
-        if (coreGroupRef.current) coreGroupRef.current.style.opacity = '0';
-        if (svgRef.current) {
-          svgRef.current.style.opacity = '0';
-          svgRef.current.style.visibility = 'hidden';
-        }
-        notifyBurning(false);
-        return;
+        const sx = CANVAS_PAD_X + hullX[idx];
+        const sy = Math.max(4, Math.min(ch - 4, CANVAS_PAD_Y + hullY[idx]));
+        const dx = hullX[idx] - cx;
+        const dy = hullY[idx] - cy;
+        const norm = Math.max(1, Math.hypot(dx, dy));
+        const outVx = (dx / norm) * (24 + Math.random() * 54);
+        const outVy = (dy / norm) * (8 + Math.random() * 14);
+
+        sp.active = true;
+        sp.x = sx + (Math.random() - 0.5) * 4;
+        sp.y = sy + (Math.random() - 0.5) * 3;
+        sp.vx = outVx + (Math.random() - 0.5) * 26;
+        sp.vy = outVy - 16 - Math.random() * 28;
+        sp.age = 0;
+        sp.ttl = 0.2 + Math.random() * 0.28;
+        sp.width = 0.85 + Math.random() * 1.0;
+        sp.len = 0.028 + Math.random() * 0.035;
+        sp.curlPhase = Math.random() * Math.PI * 2;
+        sp.seed = Math.random() * Math.PI * 2;
+        sparkBudget -= 1;
       }
 
-      notifyBurning(true);
+      // Spawn drifting charred ash flakes inside bar bounds
+      if (Math.random() < dt * 26) {
+        for (let i = 0; i < ashFlakes.length; i += 1) {
+          const ash = ashFlakes[i];
+          if (ash.active) continue;
+          const idx = Math.floor(Math.random() * CONTOUR_SAMPLES);
+          ash.active = true;
+          ash.x = CANVAS_PAD_X + hullX[idx] + (Math.random() - 0.5) * 6;
+          ash.y = Math.max(5, Math.min(ch - 5, CANVAS_PAD_Y + hullY[idx] + (Math.random() - 0.5) * 3));
+          ash.vx = (Math.random() - 0.5) * 24;
+          ash.vy = -10 - Math.random() * 18;
+          ash.age = 0;
+          ash.ttl = 0.3 + Math.random() * 0.28;
+          ash.size = 1.4 + Math.random() * 1.8;
+          ash.rot = Math.random() * Math.PI;
+          ash.vRot = (Math.random() - 0.5) * 8;
+          ash.phase = Math.random() * Math.PI * 2;
+          ash.useCopper = Math.random() < 0.45;
+          break;
+        }
+      }
+
+      // Spawn soft smoke wisps along active burn front inside bar height
+      if (Math.random() < dt * 22) {
+        for (let i = 0; i < smokePuffs.length; i += 1) {
+          const sm = smokePuffs[i];
+          if (sm.active) continue;
+          const idx = Math.floor(Math.random() * CONTOUR_SAMPLES);
+          sm.active = true;
+          sm.x = CANVAS_PAD_X + hullX[idx] + (Math.random() - 0.5) * 6;
+          sm.y = Math.max(6, Math.min(ch - 6, CANVAS_PAD_Y + hullY[idx] - 1));
+          sm.vx = (Math.random() - 0.5) * 16;
+          sm.vy = -8 - Math.random() * 12;
+          sm.age = 0;
+          sm.ttl = 0.34 + Math.random() * 0.26;
+          sm.radius = 5 + Math.random() * 4.5;
+          sm.useCopper = Math.random() < 0.55;
+          break;
+        }
+      }
+    };
+
+    const drawFrame = (dt: number, timeSec: number) => {
+      const st = transitionRef.current;
 
       if (reduceMotion) {
-        outLayer.style.opacity = `${(1 - p).toFixed(3)}`;
-        outLayer.style.maskImage = '';
-        outLayer.style.webkitMaskImage = '';
-        inLayer.style.opacity = `${p.toFixed(3)}`;
-        inLayer.style.maskImage = '';
-        inLayer.style.webkitMaskImage = '';
-        if (svgRef.current) {
-          svgRef.current.style.opacity = '0';
-          svgRef.current.style.visibility = 'hidden';
-        }
+        shutdownCanvas();
         return;
       }
 
-      if (svgRef.current) {
-        const svgFade = p > 0.78 ? Math.max(0, 1 - (p - 0.78) / 0.219) : 1;
-        svgRef.current.style.visibility = 'visible';
-        svgRef.current.style.opacity = svgFade.toFixed(3);
-      }
-
-      outLayer.style.opacity = `${Math.max(0, 1 - Math.pow(p, 2.5)).toFixed(3)}`;
-      outLayer.style.maskImage = `url(#${outMaskId})`;
-      outLayer.style.webkitMaskImage = `url(#${outMaskId})`;
-
-      inLayer.style.opacity = `${Math.min(1, p * 1.4).toFixed(3)}`;
-      inLayer.style.maskImage = `url(#${inMaskId})`;
-      inLayer.style.webkitMaskImage = `url(#${inMaskId})`;
-
-      // Ramp displacement smoothly from 0 -> 16
-      if (dispMapRef.current) {
-        const dispScale = 16 * Math.min(1, p * 3.5);
-        dispMapRef.current.setAttribute('scale', dispScale.toFixed(2));
-      }
-
-      // Elliptical expansion clearing the padded wordmark bounds + glow halo cleanly
       const b = boundsRef.current;
       const cx = b ? (b.left + b.right) / 2 : w / 2;
       const cy = h * 0.5;
-      const reachX = Math.max(cx, w - cx) + maskPadX;
-      const reachY = Math.max(cy, h - cy) + maskPadY;
-      const rxMax = reachX + 16;
-      const ryMax = reachY + 14;
-      const rx = p * rxMax;
-      const ry = p * ryMax;
-      const offsets = [0, 0, 4.5, -3.5, 1.8, -1.2];
+      const visW = b ? b.width : w * 0.85;
+      const burning = st.burn < 1 && st.fromMode !== st.toMode;
+      const trailFade =
+        burning ? 1 : Math.max(0, 1 - Math.max(0, st.trail - 0.35) / 0.65);
 
-      for (let i = 0; i < offsets.length; i += 1) {
-        const el = holeRefs.current[i];
-        if (!el) continue;
-        const off = offsets[i];
-        const vx = rx <= 0.1 ? 0 : Math.max(0, rx + off);
-        const vy = ry <= 0.1 ? 0 : Math.max(0, ry + off * 0.75);
-        el.setAttribute('rx', vx.toFixed(2));
-        el.setAttribute('ry', vy.toFixed(2));
+      if (burning) {
+        const p = st.burn;
+        computeMergedHull(p, timeSec, cx, cy, visW, hullX, hullY, 1);
+
+        const lagP = Math.max(0, p - CRUST_LAG_NORM);
+        if (lagP > 0.01) {
+          computeMergedHull(lagP, timeSec - 0.12, cx, cy, visW, crustX, crustY, 0.72);
+        }
+
+        // Update ~24-vertex ragged clip-paths on outLayer and inLayer (0 mask-image updates)
+        const outLayer = st.fromMode === 'csea' ? cseaLayer : reachLayer;
+        const inLayer = st.toMode === 'csea' ? cseaLayer : reachLayer;
+        outLayer.style.zIndex = '1';
+        inLayer.style.zIndex = '2';
+
+        for (let k = 0; k < numPolyVerts; k += 1) {
+          const vi = k * POLY_STRIDE;
+          inPolyVerts[k] = `${hullX[vi].toFixed(1)}px ${hullY[vi].toFixed(1)}px`;
+          const invIdx = (numPolyVerts - 1 - k) * POLY_STRIDE;
+          invHoleVerts[k] = `${hullX[invIdx].toFixed(1)}px ${hullY[invIdx].toFixed(1)}px`;
+        }
+
+        const inClip = `polygon(${inPolyVerts.join(',')})`;
+        const invClip = `polygon(evenodd, -24px -10px, ${(w + 24).toFixed(0)}px -10px, ${(w + 24).toFixed(0)}px ${(h + 10).toFixed(0)}px, -24px ${(h + 10).toFixed(0)}px, -24px -10px, ${invHoleVerts.join(',')})`;
+
+        inLayer.style.clipPath = inClip;
+        inLayer.style.opacity = `${Math.min(1, 0.45 + p * 1.4).toFixed(3)}`;
+
+        outLayer.style.clipPath = invClip;
+        outLayer.style.opacity = `${Math.max(0, 1 - Math.pow(p, 2.3)).toFixed(3)}`;
+
+        spawnCrestParticles(dt, timeSec, cx, cy);
       }
 
-      // Smoothly attenuate flame rim well inside the soft vignette perimeter
-      const env = Math.sin(p * Math.PI) * Math.pow(1 - p, 1.4);
-      const flicker = 0.88 + 0.12 * Math.sin(timeSec * 28);
-      if (rimGroupRef.current) {
-        rimGroupRef.current.style.opacity = `${(Math.min(1, env * 1.9) * flicker).toFixed(3)}`;
+      // Advance particle pools (clamped softly within bar vertical bounds)
+      let hasActiveParticles = false;
+      for (let i = 0; i < sparks.length; i += 1) {
+        const sp = sparks[i];
+        if (!sp.active) continue;
+        sp.age += dt;
+        sp.vx = sp.vx * Math.pow(0.45, dt) + Math.sin(timeSec * 14 + sp.curlPhase) * 65 * dt;
+        sp.vy = sp.vy * Math.pow(0.55, dt) - 55 * dt;
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        if (sp.age >= sp.ttl || sp.y < 1 || sp.y > ch - 1) {
+          sp.active = false;
+          continue;
+        }
+        hasActiveParticles = true;
       }
-      if (coreGroupRef.current) {
-        coreGroupRef.current.style.opacity = `${Math.min(1, env * 1.95).toFixed(3)}`;
+
+      for (let i = 0; i < ashFlakes.length; i += 1) {
+        const ash = ashFlakes[i];
+        if (!ash.active) continue;
+        ash.age += dt;
+        ash.vx = ash.vx * Math.pow(0.6, dt) + Math.cos(timeSec * 6 + ash.phase) * 30 * dt;
+        ash.vy = ash.vy * Math.pow(0.75, dt) - 12 * dt;
+        ash.x += ash.vx * dt;
+        ash.y += ash.vy * dt;
+        ash.rot += ash.vRot * dt;
+        if (ash.age >= ash.ttl || ash.y < 2 || ash.y > ch - 2) {
+          ash.active = false;
+          continue;
+        }
+        hasActiveParticles = true;
       }
-      if (flameFlickerRef.current) {
-        const shift = Math.sin(timeSec * 14) * 10 - 10;
-        flameFlickerRef.current.setAttribute('transform', `translate(0, ${shift.toFixed(1)})`);
+
+      for (let i = 0; i < smokePuffs.length; i += 1) {
+        const sm = smokePuffs[i];
+        if (!sm.active) continue;
+        sm.age += dt;
+        sm.x += sm.vx * dt;
+        sm.y += sm.vy * dt;
+        if (sm.age >= sm.ttl || sm.y < 3 || sm.y > ch - 3) {
+          sm.active = false;
+          continue;
+        }
+        hasActiveParticles = true;
       }
+
+      if (!burning && (!hasActiveParticles || st.trail >= 1)) {
+        shutdownCanvas();
+        return;
+      }
+
+      canvas.style.visibility = 'visible';
+      canvas.style.opacity = trailFade.toFixed(3);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+
+      // PASS 1: source-over (smoke wisps -> thick char/ash front -> charred ash flakes)
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // 1a. Rising smoke puffs behind char & fire
+      for (let i = 0; i < smokePuffs.length; i += 1) {
+        const sm = smokePuffs[i];
+        if (!sm.active) continue;
+        const life = sm.age / sm.ttl;
+        const rad = sm.radius * (0.75 + life * 0.9);
+        ctx.globalAlpha = Math.sin(life * Math.PI) * 0.34 * trailFade;
+        ctx.drawImage(
+          sm.useCopper ? smokePuffCopper : smokePuffChar,
+          sm.x - rad,
+          sm.y - rad,
+          rad * 2,
+          rad * 2,
+        );
+      }
+
+      if (burning) {
+        const p = st.burn;
+        const charEnv = Math.sin(p * Math.PI) * (p > 0.84 ? Math.max(0, 1 - (p - 0.84) / 0.16) : 1);
+
+        // 1b. Secondary early-pocket char bands before full merge
+        for (let k = 1; k < BURN_POCKETS.length; k += 1) {
+          const u = Math.max(
+            0,
+            Math.min(1, (p - BURN_POCKETS[k].delayNorm) / (1 - BURN_POCKETS[k].delayNorm)),
+          );
+          if (u > 0.01 && u < 0.34) {
+            const pAlpha = Math.min(1, u * 5) * (1 - u / 0.34);
+            computePocketContour(k, u, timeSec, cx, cy, visW);
+            const pcx = cx + visW * BURN_POCKETS[k].xFactor;
+            const pcy = cy + h * BURN_POCKETS[k].yFactor;
+            ctx.globalAlpha = 0.82 * pAlpha;
+            ctx.strokeStyle = charredClay;
+            ctx.lineWidth = 14;
+            strokeBufferPath(pktX, pktY, 1.07, pcx, pcy, 2);
+            ctx.globalAlpha = 0.56 * pAlpha;
+            ctx.strokeStyle = rustCopper;
+            ctx.lineWidth = 9;
+            strokeBufferPath(pktX, pktY, 1.04, pcx, pcy, 1);
+          }
+        }
+
+        // 1c. Thick jagged Charred Clay scorched front edged with Rust Copper ash
+        ctx.globalAlpha = 0.88 * charEnv;
+        ctx.strokeStyle = charredClay;
+        ctx.lineWidth = 14;
+        strokeBufferPath(hullX, hullY, 1.06, cx, cy, 2);
+
+        ctx.globalAlpha = 0.68 * charEnv;
+        ctx.strokeStyle = rustCopper;
+        ctx.lineWidth = 9.5;
+        strokeBufferPath(hullX, hullY, 1.04, cx, cy, 1.5);
+      }
+
+      // 1d. Drifting charred ash flakes
+      for (let i = 0; i < ashFlakes.length; i += 1) {
+        const ash = ashFlakes[i];
+        if (!ash.active) continue;
+        const life = ash.age / ash.ttl;
+        ctx.globalAlpha = (1 - Math.pow(life, 1.5)) * 0.82 * trailFade;
+        ctx.fillStyle = ash.useCopper ? rustCopper : charredClay;
+        ctx.save();
+        ctx.translate(ash.x, ash.y);
+        ctx.rotate(ash.rot);
+        const s = ash.size;
+        ctx.fillRect(-s * 0.5, -s * 0.35, s, s * 0.7);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // PASS 2: lighter (ignition flash -> bloom -> upward flames -> cooling crust -> sparks)
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      if (burning) {
+        const p = st.burn;
+        const flameEnv =
+          Math.sin(p * Math.PI) *
+          (p > 0.82 ? Math.max(0, 1 - (p - 0.82) / 0.18) : 1);
+
+        // 2a. Punchy initial ignition flare at t = 0.05..0.22 on first burn seed
+        if (p >= 0.03 && p <= 0.24) {
+          const flashPhase = Math.max(0, Math.min(1, (p - 0.03) / 0.21));
+          const flashAlpha = Math.sin(flashPhase * Math.PI);
+          const flashRadius = 14 + flashPhase * 22;
+          const fx = CANVAS_PAD_X + cx + visW * BURN_POCKETS[0].xFactor;
+          const fy = CANVAS_PAD_Y + cy + h * BURN_POCKETS[0].yFactor;
+          ctx.globalAlpha = 0.92 * flashAlpha;
+          ctx.drawImage(
+            flashSprite,
+            fx - flashRadius,
+            fy - flashRadius * 0.72,
+            flashRadius * 2,
+            flashRadius * 1.44,
+          );
+        }
+
+        // Secondary staggered ignition bursts as Pockets 1 & 2 pop open
+        for (let k = 1; k < BURN_POCKETS.length; k += 1) {
+          const u = Math.max(
+            0,
+            Math.min(1, (p - BURN_POCKETS[k].delayNorm) / (1 - BURN_POCKETS[k].delayNorm)),
+          );
+          if (u > 0.01 && u < 0.34) {
+            const pAlpha = Math.sin((u / 0.34) * Math.PI);
+            computePocketContour(k, u, timeSec, cx, cy, visW);
+            const pcx = cx + visW * BURN_POCKETS[k].xFactor;
+            const pcy = cy + h * BURN_POCKETS[k].yFactor;
+            ctx.globalAlpha = 0.32 * pAlpha;
+            ctx.strokeStyle = emberRed;
+            ctx.lineWidth = 11;
+            strokeBufferPath(pktX, pktY, 1.01, pcx, pcy, 2.5);
+            ctx.globalAlpha = 0.76 * pAlpha;
+            ctx.strokeStyle = marigold;
+            ctx.lineWidth = 4.5;
+            strokeBufferPath(pktX, pktY, 1, pcx, pcy, 2);
+            ctx.globalAlpha = 0.85 * pAlpha;
+            ctx.strokeStyle = warmBone;
+            ctx.lineWidth = 1.5;
+            strokeBufferPath(pktX, pktY, 0.99, pcx, pcy, 1.5);
+          }
+        }
+
+        // 2b. Wide additive fire bloom strokes (zero ctx.shadowBlur)
+        ctx.globalAlpha = 0.28 * flameEnv;
+        ctx.strokeStyle = emberRed;
+        ctx.lineWidth = 16;
+        strokeBufferPath(hullX, hullY, 1.02, cx, cy, 3);
+
+        ctx.globalAlpha = 0.38 * flameEnv;
+        ctx.strokeStyle = marigold;
+        ctx.lineWidth = 10.5;
+        strokeBufferPath(hullX, hullY, 1.0, cx, cy, 2.5);
+
+        // 2c. Intense upward-licking sharp inner flame contours
+        ctx.globalAlpha = 0.78 * flameEnv;
+        ctx.strokeStyle = emberRed;
+        ctx.lineWidth = 7.5;
+        strokeBufferPath(hullX, hullY, 1.01, cx, cy, 2.2);
+
+        ctx.globalAlpha = 0.9 * flameEnv;
+        ctx.strokeStyle = marigold;
+        ctx.lineWidth = 4.8;
+        strokeBufferPath(hullX, hullY, 1.0, cx, cy, 1.8);
+
+        ctx.globalAlpha = 0.95 * flameEnv;
+        ctx.strokeStyle = turmeric;
+        ctx.lineWidth = 2.6;
+        strokeBufferPath(hullX, hullY, 0.992, cx, cy, 1.4);
+
+        ctx.globalAlpha = 0.96 * flameEnv;
+        ctx.strokeStyle = warmBone;
+        ctx.lineWidth = 1.4;
+        strokeBufferPath(hullX, hullY, 0.986, cx, cy, 1);
+
+        // 2d. Smoldering ~180ms cooling ember crust trailing behind fire peak
+        const lagP = Math.max(0, p - CRUST_LAG_NORM);
+        if (lagP > 0.01) {
+          const crustEnv = Math.sin(lagP * Math.PI) * 0.62;
+          ctx.globalAlpha = crustEnv;
+          ctx.strokeStyle = emberRed;
+          ctx.lineWidth = 5.5;
+          strokeBufferPath(crustX, crustY, 0.99, cx, cy, 1);
+
+          ctx.globalAlpha = crustEnv * 0.78;
+          ctx.strokeStyle = rustCopper;
+          ctx.lineWidth = 3.2;
+          strokeBufferPath(crustX, crustY, 0.98, cx, cy, 0.5);
+        }
+      }
+
+      // 2e. Velocity-streaked flickering sparks (#F2A93C/#F5C84C tail -> #F7EFE6 head)
+      ctx.lineCap = 'butt';
+      for (let i = 0; i < sparks.length; i += 1) {
+        const sp = sparks[i];
+        if (!sp.active) continue;
+        const life = sp.age / sp.ttl;
+        const crackle = 0.55 + 0.45 * Math.sin(timeSec * 58 + sp.seed);
+        const alpha = Math.max(0, (1 - Math.pow(life, 1.35)) * crackle * trailFade);
+        if (alpha <= 0.01) continue;
+
+        const tailX = sp.x - sp.vx * sp.len;
+        const tailY = sp.y - sp.vy * sp.len;
+        const midX = (tailX + sp.x) * 0.5;
+        const midY = (tailY + sp.y) * 0.5;
+
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.strokeStyle = life < 0.48 ? turmeric : marigold;
+        ctx.lineWidth = Math.max(0.7, sp.width * (1 - life * 0.35));
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(midX, midY);
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = warmBone;
+        ctx.lineWidth = Math.max(0.65, sp.width * (1 - life * 0.2));
+        ctx.beginPath();
+        ctx.moveTo(midX, midY);
+        ctx.lineTo(sp.x, sp.y);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    };
+
+    const startReducedCrossfade = () => {
+      const st = transitionRef.current;
+      const outLayer = st.fromMode === 'csea' ? cseaLayer : reachLayer;
+      const inLayer = st.toMode === 'csea' ? cseaLayer : reachLayer;
+      const remainingMs = Math.max(80, Math.round((1 - st.burn) * BURN_DURATION_SEC * 1000));
+
+      cancelReducedWaapi();
+      outLayer.style.zIndex = '1';
+      inLayer.style.zIndex = '2';
+
+      if (typeof outLayer.animate === 'function' && typeof inLayer.animate === 'function') {
+        reduceAnimOutRef.current = outLayer.animate(
+          [{ opacity: 1 - st.burn }, { opacity: 0 }],
+          { duration: remainingMs, easing: 'ease-out', fill: 'forwards' },
+        );
+        reduceAnimInRef.current = inLayer.animate(
+          [{ opacity: st.burn }, { opacity: 1 }],
+          { duration: remainingMs, easing: 'ease-out', fill: 'forwards' },
+        );
+      }
+      shutdownCanvas();
     };
 
     const step = (now: number) => {
       raf = 0;
       if (!alive) return;
-      const dt = Math.min(0.04, Math.max(0.004, (now - last) / 1000));
+      const dt = Math.min(0.033, Math.max(0.004, (now - last) / 1000));
       last = now;
       const timeSec = now / 1000;
       const st = transitionRef.current;
 
       if (reduceMotion) {
         st.burn = 1;
-        applyBurn(1, timeSec);
+        st.trail = 1;
+        settleLogoLayers();
+        shutdownCanvas();
         return;
       }
 
       if (st.burn < 1) {
-        st.burn = Math.min(1, st.burn + dt / burnDuration);
-        const eased = easeInOutSine(st.burn);
-        applyBurn(eased, timeSec);
-        if (st.burn < 1) {
+        st.burn = Math.min(1, st.burn + dt / BURN_DURATION_SEC);
+        if (st.burn >= 1 && !st.layersSettled) {
+          settleLogoLayers();
+        }
+        drawFrame(dt, timeSec);
+        raf = requestAnimationFrame(step);
+      } else if (st.trail < 1) {
+        if (!st.layersSettled) {
+          settleLogoLayers();
+        }
+        st.trail = Math.min(1, st.trail + dt / TRAIL_DURATION_SEC);
+        drawFrame(dt, timeSec);
+        if (st.trail < 1) {
           raf = requestAnimationFrame(step);
+        } else {
+          shutdownCanvas();
         }
       } else {
-        applyBurn(1, timeSec);
+        settleLogoLayers();
+        shutdownCanvas();
       }
     };
 
-    const wake = () => {
-      if (!raf && alive) {
+    const wake = (startNew = false) => {
+      if (!alive) return;
+      const st = transitionRef.current;
+      if (reduceMotion) {
+        if (startNew || st.burn < 1) startReducedCrossfade();
+        if (!raf && st.burn < 1) {
+          last = performance.now();
+          raf = requestAnimationFrame(step);
+        }
+        return;
+      }
+      drawFrame(0.016, performance.now() / 1000);
+      if (!raf && (st.burn < 1 || st.trail < 1)) {
         last = performance.now();
         raf = requestAnimationFrame(step);
       }
@@ -276,51 +979,28 @@ export function BrandBurnMorph({
     wakeRef.current = wake;
 
     const st = transitionRef.current;
-    applyBurn(st.burn >= 1 ? 1 : easeInOutSine(st.burn), last / 1000);
-    if (st.burn < 1) {
-      wake();
+    if (st.burn >= 1 && st.trail >= 1) {
+      settleLogoLayers();
+      shutdownCanvas();
+    } else {
+      wake(false);
     }
 
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      raf = 0;
+      cancelReducedWaapi();
+      shutdownCanvas();
       wakeRef.current = () => {};
     };
-  }, [reduceMotion, stageSize, outMaskId, inMaskId]);
+  }, [reduceMotion, stageSize]);
 
-  const { w, h } = stageSize;
-  const centerX = wordmarkBounds
-    ? (wordmarkBounds.left + wordmarkBounds.right) / 2
-    : w / 2;
-  const centerY = h * 0.5;
-  const svgPadX = 18;
-  const svgPadY = 6;
-  const svgWidth = w + svgPadX * 2;
-  const svgHeight = h + svgPadY * 2;
-  const maskPadX = 28;
-  const maskPadY = 20;
-  const fadeRx = Math.max(
-    48,
-    (wordmarkBounds ? wordmarkBounds.width * 0.5 : w * 0.5) + svgPadX - 1,
-  );
-  const fadeRy = Math.max(18, h * 0.5 + svgPadY - 1);
-
-  const renderHole = (slotIndex: number, fill: string) => (
-    <ellipse
-      ref={(el) => {
-        holeRefs.current[slotIndex] = el;
-      }}
-      cx={centerX}
-      cy={centerY}
-      rx={0}
-      ry={0}
-      fill={fill}
-    />
-  );
+  const tightBrandWidth = wordmarkBounds ? `${Math.ceil(wordmarkBounds.right + 1)}px` : undefined;
 
   const cseaCenterStyle = wordmarkBounds
     ? {
-        width: `${Math.ceil(wordmarkBounds.right)}px`,
+        width: tightBrandWidth,
         paddingLeft: `${Math.max(0, wordmarkBounds.left).toFixed(1)}px`,
       }
     : undefined;
@@ -328,7 +1008,8 @@ export function BrandBurnMorph({
   return (
     <span
       ref={stageRef}
-      className={`reach-brand-stage${reduceMotion ? ' reach-wordmark--reduced' : ''}`}
+      className="reach-brand-stage"
+      style={tightBrandWidth ? { width: tightBrandWidth } : undefined}
       data-target-mode={mode}
     >
       {/* Layer 1: Clear theme-colored CSEA Cloud Logo centered over REACH */}
@@ -346,28 +1027,27 @@ export function BrandBurnMorph({
       <span ref={reachLayerRef} className="reach-brand-layer reach-brand-layer--reach">
         <span
           className="reach-wordmark"
-          style={
-            wordmarkBounds ? { minWidth: `${Math.ceil(wordmarkBounds.right)}px` } : undefined
-          }
+          style={tightBrandWidth ? { width: tightBrandWidth } : undefined}
         >
           <MaskedHeading
             text="REACH"
             tag="span"
             mediaType="lava"
+            compact
+            paused={mode === 'csea' || mode !== settledMode}
             reveal={reduceMotion ? 'none' : 'scale'}
             trigger="mount"
             duration={0.9}
             stagger={0.07}
-            fillScale={1.28}
-            parallax={reduceMotion ? 0 : 22}
-            drift={reduceMotion ? 0 : 14}
-            hoverZoom={reduceMotion ? 0 : 0.08}
+            fillScale={1.15}
+            parallax={0}
+            drift={0}
+            hoverZoom={0}
             brightness={1.18}
             saturation={1.25}
             outline
             outlineColor="var(--color-secondary)"
             outlineWidth={1.1}
-            overlapShadow
             align="left"
             weight={800}
             tracking={-0.015}
@@ -396,206 +1076,8 @@ export function BrandBurnMorph({
         </span>
       </span>
 
-      {/* Layer 3: Soft-feathered SVG fractal burn masks & fire rim, hidden once transition settles */}
-      <svg
-        ref={svgRef}
-        className="reach-burn-svg"
-        viewBox={`${-svgPadX} ${-svgPadY} ${svgWidth} ${svgHeight}`}
-        aria-hidden="true"
-        focusable="false"
-      >
-        <defs>
-          <filter
-            id={displaceId}
-            filterUnits="userSpaceOnUse"
-            x={-maskPadX - 8}
-            y={-maskPadY - 8}
-            width={w + (maskPadX + 8) * 2}
-            height={h + (maskPadY + 8) * 2}
-          >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.065 0.085"
-              numOctaves={2}
-              seed={14}
-              result="noise"
-            />
-            <feDisplacementMap
-              ref={dispMapRef}
-              in="SourceGraphic"
-              in2="noise"
-              scale={0}
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-
-          <filter
-            id={fireGlowId}
-            filterUnits="userSpaceOnUse"
-            x={-svgPadX}
-            y={-svgPadY}
-            width={svgWidth}
-            height={svgHeight}
-          >
-            <feGaussianBlur stdDeviation="2.5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-
-          <linearGradient id={`${fireGlowId}-grad`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="var(--color-primary)" />
-            <stop offset="45%" stopColor="var(--color-secondary)" />
-            <stop offset="75%" stopColor="var(--color-accent)" />
-            <stop offset="100%" stopColor="var(--color-primary)" />
-          </linearGradient>
-
-          {/* Ultra-soft centered elliptical vignette preventing any rectangular box edge on the fire ring */}
-          <radialGradient
-            id={edgeFadeId}
-            gradientUnits="userSpaceOnUse"
-            cx={0}
-            cy={0}
-            r={1}
-            gradientTransform={`translate(${centerX.toFixed(1)} ${centerY.toFixed(1)}) scale(${fadeRx.toFixed(1)} ${fadeRy.toFixed(1)})`}
-          >
-            <stop offset="0%" stopColor="#fff" stopOpacity="1" />
-            <stop offset="46%" stopColor="#fff" stopOpacity="0.9" />
-            <stop offset="72%" stopColor="#fff" stopOpacity="0.42" />
-            <stop offset="88%" stopColor="#fff" stopOpacity="0.1" />
-            <stop offset="98%" stopColor="#fff" stopOpacity="0" />
-          </radialGradient>
-
-          <mask
-            id={edgeMaskId}
-            maskUnits="userSpaceOnUse"
-            x={-svgPadX}
-            y={-svgPadY}
-            width={svgWidth}
-            height={svgHeight}
-          >
-            <rect
-              x={-svgPadX}
-              y={-svgPadY}
-              width={svgWidth}
-              height={svgHeight}
-              fill={`url(#${edgeFadeId})`}
-            />
-          </mask>
-
-          {/* Outgoing logo fractal burn-away mask (generous bounds so outer glow isn't hard-clipped) */}
-          <mask
-            id={outMaskId}
-            maskUnits="userSpaceOnUse"
-            x={-maskPadX}
-            y={-maskPadY}
-            width={w + maskPadX * 2}
-            height={h + maskPadY * 2}
-          >
-            <rect
-              x={-maskPadX}
-              y={-maskPadY}
-              width={w + maskPadX * 2}
-              height={h + maskPadY * 2}
-              fill="#fff"
-            />
-            <g filter={`url(#${displaceId})`}>{renderHole(0, '#000')}</g>
-          </mask>
-
-          {/* Incoming logo fractal reveal mask (generous bounds so outer glow stays soft) */}
-          <mask
-            id={inMaskId}
-            maskUnits="userSpaceOnUse"
-            x={-maskPadX}
-            y={-maskPadY}
-            width={w + maskPadX * 2}
-            height={h + maskPadY * 2}
-          >
-            <rect
-              x={-maskPadX}
-              y={-maskPadY}
-              width={w + maskPadX * 2}
-              height={h + maskPadY * 2}
-              fill="#000"
-            />
-            <g filter={`url(#${displaceId})`}>{renderHole(1, '#fff')}</g>
-          </mask>
-
-          {/* Glowing fire perimeter */}
-          <mask
-            id={rimMaskId}
-            maskUnits="userSpaceOnUse"
-            x={-svgPadX}
-            y={-svgPadY}
-            width={svgWidth}
-            height={svgHeight}
-          >
-            <rect
-              x={-svgPadX}
-              y={-svgPadY}
-              width={svgWidth}
-              height={svgHeight}
-              fill="#000"
-            />
-            <g filter={`url(#${displaceId})`}>
-              {renderHole(2, '#fff')}
-              {renderHole(3, '#000')}
-            </g>
-          </mask>
-
-          {/* White-hot inner flame core */}
-          <mask
-            id={coreRimMaskId}
-            maskUnits="userSpaceOnUse"
-            x={-svgPadX}
-            y={-svgPadY}
-            width={svgWidth}
-            height={svgHeight}
-          >
-            <rect
-              x={-svgPadX}
-              y={-svgPadY}
-              width={svgWidth}
-              height={svgHeight}
-              fill="#000"
-            />
-            <g filter={`url(#${displaceId})`}>
-              {renderHole(4, '#fff')}
-              {renderHole(5, '#000')}
-            </g>
-          </mask>
-        </defs>
-
-        <g mask={`url(#${edgeMaskId})`}>
-          {/* Flickering golden-ember fire perimeter */}
-          <g ref={rimGroupRef} filter={`url(#${fireGlowId})`}>
-            <g mask={`url(#${rimMaskId})`}>
-              <rect
-                ref={flameFlickerRef}
-                x={-svgPadX}
-                y={-svgPadY}
-                width={svgWidth}
-                height={svgHeight + 24}
-                fill={`url(#${fireGlowId}-grad)`}
-              />
-            </g>
-          </g>
-
-          {/* Razor-bright Warm Bone flame core */}
-          <g ref={coreGroupRef}>
-            <rect
-              x={-svgPadX}
-              y={-svgPadY}
-              width={svgWidth}
-              height={svgHeight}
-              fill="var(--color-light)"
-              mask={`url(#${coreRimMaskId})`}
-            />
-          </g>
-        </g>
-      </svg>
+      {/* Layer 3: Hardware-friendly Canvas2D fractal flame ring, hidden when settled */}
+      <canvas ref={burnCanvasRef} className="reach-burn-canvas" aria-hidden="true" />
     </span>
   );
 }
