@@ -1,24 +1,10 @@
-
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import {
-  ArrowRight,
-  Award,
-  CalendarDays,
-  Home,
-  Info,
-  LogIn,
-  LogOut,
-  Mail,
-  User,
-  UserPlus,
-  Wrench,
-} from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BrandBurnMorph } from './BrandBurnMorph';
 import './Navbar.css';
 
-export type AppView = 'home' | 'events' | 'workshops';
+export type AppView = 'home' | 'about' | 'events' | 'workshops';
 
 interface NavbarProps {
   onOpenRegister?: () => void;
@@ -31,22 +17,21 @@ interface NavbarProps {
 
 interface NavItem {
   label: string;
-  index: string;
   view: AppView;
   id: string;
-  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 }
 
 const NAV_LINKS: NavItem[] = [
-  { label: 'Home', index: '01', view: 'home', id: 'hero', icon: Home },
-  { label: 'About', index: '02', view: 'home', id: 'about', icon: Info },
-  { label: 'Events', index: '03', view: 'events', id: 'events', icon: CalendarDays },
-  { label: 'Workshops', index: '04', view: 'workshops', id: 'workshops', icon: Wrench },
-  { label: 'Sponsors', index: '05', view: 'home', id: 'sponsors', icon: Award },
-  { label: 'Contact', index: '06', view: 'home', id: 'contact', icon: Mail },
+  { label: 'Home', view: 'home', id: 'hero' },
+  { label: 'About', view: 'about', id: 'about' },
+  { label: 'Events', view: 'events', id: 'events' },
+  { label: 'Workshops', view: 'workshops', id: 'workshops' },
+  { label: 'Sponsors', view: 'home', id: 'sponsors' },
+  { label: 'Contact', view: 'home', id: 'contact' },
 ];
 
 interface SparkParticle {
+  active: boolean;
   x: number;
   y: number;
   vx: number;
@@ -60,7 +45,17 @@ interface SparkParticle {
   seed: number;
 }
 
-function SparklingTipCanvas({ reduceMotion }: { reduceMotion: boolean }) {
+interface SparklingTipCanvasProps {
+  reduceMotion: boolean;
+  scrollSettledRef: React.RefObject<boolean>;
+  wakeTipRef: React.RefObject<(() => void) | null>;
+}
+
+function SparklingTipCanvas({
+  reduceMotion,
+  scrollSettledRef,
+  wakeTipRef,
+}: SparklingTipCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -75,7 +70,7 @@ function SparklingTipCanvas({ reduceMotion }: { reduceMotion: boolean }) {
     const turmeric = styles.getPropertyValue('--color-accent').trim() || '#F5C84C';
     const warmBone = styles.getPropertyValue('--color-light').trim() || '#F7EFE6';
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const width = 160;
     const height = 64;
     const originX = 132;
@@ -85,13 +80,14 @@ function SparklingTipCanvas({ reduceMotion }: { reduceMotion: boolean }) {
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const spawnSpark = (initialAge = 0): SparkParticle => {
+    const spawnSpark = (initialAge = 0, active = true): SparkParticle => {
       const forward = Math.random() < 0.2;
       const angle = forward
         ? (Math.random() - 0.35) * 0.9
         : Math.PI + (Math.random() - 0.25) * 1.45;
       const speed = forward ? 38 + Math.random() * 75 : 58 + Math.random() * 175;
       return {
+        active,
         x: originX + (Math.random() - 0.5) * 2,
         y: originY + (Math.random() - 0.5) * 1.5,
         vx: Math.cos(angle) * speed,
@@ -106,48 +102,13 @@ function SparklingTipCanvas({ reduceMotion }: { reduceMotion: boolean }) {
       };
     };
 
-    const sparks: SparkParticle[] = Array.from({ length: 48 }, (_, i) =>
-      spawnSpark((i / 48) * 0.36),
-    );
+    const sparks: SparkParticle[] = Array.from({ length: 48 }, () => spawnSpark(0, false));
 
     let raf = 0;
     let alive = true;
     let last = performance.now();
 
-    const drawFrame = (now: number) => {
-      raf = 0;
-      if (!alive) return;
-      const dt = Math.min(0.033, Math.max(0.004, (now - last) / 1000));
-      last = now;
-      const t = now / 1000;
-
-      ctx.clearRect(0, 0, width, height);
-
-      for (let i = 0; i < sparks.length; i += 1) {
-        const sp = sparks[i];
-        if (!reduceMotion) {
-          sp.age += dt;
-          if (sp.age >= sp.ttl || sp.x < -8 || sp.x > width + 8 || sp.y > height + 8) {
-            sparks[i] = spawnSpark(0);
-            continue;
-          }
-          sp.vx *= Math.pow(0.24, dt);
-          sp.vy = sp.vy * Math.pow(0.38, dt) + 160 * dt;
-          sp.x += sp.vx * dt;
-          sp.y += sp.vy * dt;
-        } else {
-          const p = sp.age / sp.ttl;
-          sp.x = originX + sp.vx * sp.age * 0.55;
-          sp.y = originY + sp.vy * sp.age * 0.55 + 75 * sp.age * sp.age;
-          if (p > 1) sp.age = 0;
-        }
-      }
-
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'butt';
-
-      // Sharp molten tip wedge extending cleanly along the 3px lava line (no circular blob)
+    const drawTipWedge = () => {
       const tipWedge = ctx.createLinearGradient(originX - 14, originY, originX + 7, originY);
       tipWedge.addColorStop(0, emberRed);
       tipWedge.addColorStop(0.55, turmeric);
@@ -160,9 +121,59 @@ function SparklingTipCanvas({ reduceMotion }: { reduceMotion: boolean }) {
       ctx.lineTo(originX - 14, originY + 1.5);
       ctx.closePath();
       ctx.fill();
+    };
+
+    const drawFrame = (now: number) => {
+      raf = 0;
+      if (!alive) return;
+      const dt = Math.min(0.033, Math.max(0.004, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      const emitting = !scrollSettledRef.current && !reduceMotion;
+      let hasAliveSpark = false;
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < sparks.length; i += 1) {
+        const sp = sparks[i];
+        if (!sp.active) {
+          if (emitting) {
+            sparks[i] = spawnSpark(Math.random() * 0.08, true);
+            hasAliveSpark = true;
+          }
+          continue;
+        }
+        if (!reduceMotion) {
+          sp.age += dt;
+          if (sp.age >= sp.ttl || sp.x < -8 || sp.x > width + 8 || sp.y > height + 8) {
+            if (emitting) {
+              sparks[i] = spawnSpark(0, true);
+              hasAliveSpark = true;
+            } else {
+              sp.active = false;
+            }
+            continue;
+          }
+          hasAliveSpark = true;
+          sp.vx *= Math.pow(0.24, dt);
+          sp.vy = sp.vy * Math.pow(0.38, dt) + 160 * dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+        } else {
+          hasAliveSpark = false;
+        }
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'butt';
+
+      // Sharp molten tip wedge extending cleanly along the 3px lava line (no circular blob)
+      drawTipWedge();
 
       // High-intensity crisp ballistic spark streaks & Y-fork branches
       for (const sp of sparks) {
+        if (!sp.active) continue;
         const life = sp.age / sp.ttl;
         const crackle = reduceMotion ? 1 : 0.72 + 0.28 * Math.sin(t * 64 + sp.seed);
         const alpha = Math.max(0.25, (1 - Math.pow(life, 1.5)) * crackle);
@@ -205,17 +216,41 @@ function SparklingTipCanvas({ reduceMotion }: { reduceMotion: boolean }) {
 
       ctx.restore();
 
-      if (!reduceMotion && alive) {
+      // Sleep automatically once scroll settles and all particles extinguish
+      if (!reduceMotion && alive && (!scrollSettledRef.current || hasAliveSpark)) {
         raf = requestAnimationFrame(drawFrame);
       }
     };
 
+    const wakeTip = () => {
+      if (!alive || reduceMotion) return;
+      let anyActive = false;
+      for (let i = 0; i < sparks.length; i += 1) {
+        if (sparks[i].active) {
+          anyActive = true;
+          break;
+        }
+      }
+      if (!anyActive && !scrollSettledRef.current) {
+        for (let i = 0; i < sparks.length; i += 1) {
+          sparks[i] = spawnSpark((i / sparks.length) * 0.16, true);
+        }
+      }
+      if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(drawFrame);
+      }
+    };
+
+    wakeTipRef.current = wakeTip;
     drawFrame(last);
+
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      wakeTipRef.current = null;
     };
-  }, [reduceMotion]);
+  }, [reduceMotion, scrollSettledRef, wakeTipRef]);
 
   return <canvas ref={canvasRef} className="reach-flame-canvas" aria-hidden="true" />;
 }
@@ -236,7 +271,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [heroTitleVisible, setHeroTitleVisible] = useState(() => location.pathname === '/');
   const [activeSection, setActiveSection] = useState('home');
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
-  const [isBrandBurning, setIsBrandBurning] = useState(false);
   const [wordmarkBounds, setWordmarkBounds] = useState<{
     left: number;
     width: number;
@@ -266,6 +300,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const trackRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef<HTMLDivElement>(null);
+  const scrollSettledRef = useRef(true);
+  const wakeTipRef = useRef<(() => void) | null>(null);
 
   const mobileMenuOpen = drawerPath === location.pathname;
   const isHomeRoute = location.pathname === '/' && currentView === 'home';
@@ -277,79 +313,164 @@ export const Navbar: React.FC<NavbarProps> = ({
   const brandMode: 'csea' | 'reach' =
     isHomeRoute && heroTitleVisible ? 'csea' : 'reach';
 
-  // Track Home Hero REACH visibility (CSEA -> REACH 2027 burn trigger) & scroll-spy sections
+  // Track Home Hero visibility via compositor IntersectionObserver & zero-reflow scroll-spy
   useEffect(() => {
-    const checkBrandAndSections = () => {
-      setScrolled(window.scrollY > 36);
+    let scrollRaf = 0;
+    let heroObserver: IntersectionObserver | null = null;
+    let mountObserver: MutationObserver | null = null;
+    let observedEl: Element | null = null;
+    let docHeight = document.documentElement.scrollHeight;
+    let sectionTops: Array<{ name: string; top: number }> = [];
 
+    const measureLayout = () => {
+      docHeight = document.documentElement.scrollHeight;
       if (location.pathname !== '/') {
-        setHeroTitleVisible(false);
+        sectionTops = [];
         return;
       }
-
-      const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 72;
-      const heroTitle = document.querySelector('#hero h1');
-      const heroSection = document.getElementById('hero');
-
-      if (heroTitle) {
-        setHeroTitleVisible(heroTitle.getBoundingClientRect().bottom > headerBottom + 4);
-      } else if (heroSection) {
-        const rect = heroSection.getBoundingClientRect();
-        setHeroTitleVisible(rect.top + rect.height * 0.45 > headerBottom);
-      } else {
-        setHeroTitleVisible(window.scrollY < 180);
-      }
-
-      // Scroll-spy for Home sections (Home / Sponsors / Contact)
-      const isAtBottom =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
-      if (isAtBottom) {
-        setActiveSection('contact');
-        return;
-      }
-
-      const sections = ['hero', 'about', 'sponsors', 'contact'];
-      const navThreshold = 180;
-      let current = 'home';
-      for (const id of sections) {
+      const ids = ['hero', 'sponsors', 'contact'];
+      const next: Array<{ name: string; top: number }> = [];
+      for (const id of ids) {
         const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= navThreshold) {
-          current = id === 'hero' ? 'home' : id;
+        if (el) {
+          next.push({
+            name: id === 'hero' ? 'home' : id,
+            top: el.getBoundingClientRect().top + window.scrollY,
+          });
         }
       }
-      setActiveSection(current);
+      sectionTops = next;
     };
 
-    checkBrandAndSections();
-    // Re-check briefly after route transitions mount HeroSection
-    const t1 = window.setTimeout(checkBrandAndSections, 80);
-    const t2 = window.setTimeout(checkBrandAndSections, 350);
+    const evaluateScroll = () => {
+      scrollRaf = 0;
+      const y = window.scrollY;
+      setScrolled((prev) => {
+        const next = y > 36;
+        return prev === next ? prev : next;
+      });
 
-    window.addEventListener('scroll', checkBrandAndSections, { passive: true });
-    window.addEventListener('resize', checkBrandAndSections, { passive: true });
+      if (location.pathname !== '/') return;
+
+      if (window.innerHeight + y >= docHeight - 40) {
+        setActiveSection((prev) => (prev === 'contact' ? prev : 'contact'));
+        return;
+      }
+
+      const navThreshold = y + 180;
+      let current = 'home';
+      for (let i = 0; i < sectionTops.length; i += 1) {
+        if (sectionTops[i].top <= navThreshold) {
+          current = sectionTops[i].name;
+        }
+      }
+      setActiveSection((prev) => (prev === current ? prev : current));
+    };
+
+    const onScroll = () => {
+      if (!scrollRaf) {
+        scrollRaf = requestAnimationFrame(evaluateScroll);
+      }
+    };
+
+    const connectHeroObserver = () => {
+      if (location.pathname !== '/') {
+        setHeroTitleVisible(false);
+        return true;
+      }
+      const target =
+        document.querySelector('#hero h1') ?? document.getElementById('hero');
+      if (!target) {
+        setHeroTitleVisible(window.scrollY < 180);
+        return false;
+      }
+      if (target === observedEl && heroObserver) return true;
+
+      heroObserver?.disconnect();
+      observedEl = target;
+      const headerHeight = headerRef.current?.offsetHeight ?? 68;
+      heroObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            setHeroTitleVisible(entry.isIntersecting);
+          }
+        },
+        {
+          threshold: 0,
+          rootMargin: `-${headerHeight + 4}px 0px 0px 0px`,
+        },
+      );
+      heroObserver.observe(target);
+      measureLayout();
+      evaluateScroll();
+      return true;
+    };
+
+    measureLayout();
+    evaluateScroll();
+
+    if (!connectHeroObserver() && location.pathname === '/') {
+      mountObserver = new MutationObserver(() => {
+        if (connectHeroObserver()) {
+          mountObserver?.disconnect();
+          mountObserver = null;
+        }
+      });
+      mountObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    const tSync = window.setTimeout(() => {
+      measureLayout();
+      connectHeroObserver();
+      evaluateScroll();
+    }, 350);
+
+    const onResize = () => {
+      heroObserver?.disconnect();
+      heroObserver = null;
+      observedEl = null;
+      measureLayout();
+      connectHeroObserver();
+      onScroll();
+    };
+
+    const ro = new ResizeObserver(() => {
+      measureLayout();
+    });
+    ro.observe(document.documentElement);
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.removeEventListener('scroll', checkBrandAndSections);
-      window.removeEventListener('resize', checkBrandAndSections);
+      cancelAnimationFrame(scrollRaf);
+      window.clearTimeout(tSync);
+      heroObserver?.disconnect();
+      mountObserver?.disconnect();
+      ro.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
     };
   }, [location.pathname]);
 
-  // Buttery smooth interpolated scroll line & sparkling tip below navbar
+  // Buttery smooth interpolated scroll line & sparkling tip below navbar (cached bounds)
   useEffect(() => {
     if (isAuthPage) return undefined;
     let raf = 0;
     let last = performance.now();
     let smoothProgress = -1;
     let targetProgress = 0;
+    let maxScroll = 0;
+    let trackWidth = window.innerWidth;
+
+    const measureBounds = () => {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      trackWidth = trackRef.current?.clientWidth || window.innerWidth;
+    };
 
     const readTarget = () => {
-      const maxScroll = Math.max(
-        0,
-        document.documentElement.scrollHeight - window.innerHeight,
-      );
-      targetProgress =
-        maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      targetProgress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
       if (smoothProgress < 0) smoothProgress = targetProgress;
     };
 
@@ -360,48 +481,64 @@ export const Navbar: React.FC<NavbarProps> = ({
       readTarget();
 
       const diff = targetProgress - smoothProgress;
-      if (reduceMotion || Math.abs(diff) < 0.0003) {
+      if (reduceMotion || Math.abs(diff) < 0.0005) {
         smoothProgress = targetProgress;
+        scrollSettledRef.current = true;
       } else {
+        scrollSettledRef.current = false;
         smoothProgress += diff * (1 - Math.exp(-dt * 24));
       }
 
-      const track = trackRef.current;
       const bar = barRef.current;
       const ptr = pointerRef.current;
-      if (track && bar && ptr) {
-        const trackWidth = track.clientWidth || window.innerWidth;
-        const rightClip = Math.max(0, (1 - smoothProgress) * 100);
+      if (bar && ptr) {
         const tipX = Math.min(smoothProgress * trackWidth, Math.max(0, trackWidth - 18));
 
-        bar.style.clipPath = `inset(0 ${rightClip.toFixed(3)}% 0 0)`;
+        bar.style.transform = `scaleX(${smoothProgress.toFixed(5)})`;
         ptr.style.transform = `translate3d(${tipX.toFixed(2)}px, 0, 0)`;
         ptr.style.opacity = smoothProgress > 0.001 ? '1' : '0';
       }
 
-      if (Math.abs(targetProgress - smoothProgress) >= 0.0003 && !reduceMotion) {
+      if (!scrollSettledRef.current && !reduceMotion) {
         raf = requestAnimationFrame(paint);
       }
     };
 
-    const wake = () => {
+    const wake = (fromScroll = false) => {
       readTarget();
+      const diff = Math.abs(targetProgress - smoothProgress);
+      if (fromScroll || diff >= 0.0005) {
+        scrollSettledRef.current = false;
+        wakeTipRef.current?.();
+      } else {
+        scrollSettledRef.current = true;
+      }
       if (!raf) {
         last = performance.now();
         raf = requestAnimationFrame(paint);
       }
     };
 
-    wake();
-    window.addEventListener('scroll', wake, { passive: true });
-    window.addEventListener('resize', wake, { passive: true });
-    const ro = new ResizeObserver(wake);
+    const handleScrollWake = () => {
+      wake(true);
+    };
+
+    const handleBounds = () => {
+      measureBounds();
+      wake(false);
+    };
+
+    measureBounds();
+    wake(false);
+    window.addEventListener('scroll', handleScrollWake, { passive: true });
+    window.addEventListener('resize', handleBounds, { passive: true });
+    const ro = new ResizeObserver(handleBounds);
     ro.observe(document.documentElement);
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', wake);
-      window.removeEventListener('resize', wake);
+      window.removeEventListener('scroll', handleScrollWake);
+      window.removeEventListener('resize', handleBounds);
       ro.disconnect();
     };
   }, [isAuthPage, location.pathname, reduceMotion]);
@@ -512,6 +649,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const isLinkActive = (link: NavItem) => {
+    const isAboutRoute =
+      currentView === 'about' ||
+      location.pathname === '/about' ||
+      location.pathname.startsWith('/about/');
     const isEventsRoute =
       currentView === 'events' ||
       location.pathname === '/events' ||
@@ -521,6 +662,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       location.pathname === '/workshops' ||
       location.pathname.startsWith('/workshops/');
 
+    if (isAboutRoute) return link.view === 'about';
     if (isEventsRoute) return link.view === 'events';
     if (isWorkshopsRoute) return link.view === 'workshops';
     if (isHomeRoute) {
@@ -532,7 +674,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const getAriaCurrent = (link: NavItem): 'page' | 'location' | undefined => {
     if (!isLinkActive(link)) return undefined;
-    if (link.view === 'events' || link.view === 'workshops' || link.id === 'hero') return 'page';
+    if (
+      link.view === 'about' ||
+      link.view === 'events' ||
+      link.view === 'workshops' ||
+      link.id === 'hero'
+    ) {
+      return 'page';
+    }
     return 'location';
   };
 
@@ -547,124 +696,116 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header ref={headerRef} className={headerClassName}>
-        <div
-          className={`reach-header__clip${isBrandBurning ? ' reach-header__clip--burning' : ''}`}
-        >
-          <div className="reach-header__inner">
-            {/* Brand: CSEA Lava Logo at Home Hero -> burning-paper morph to REACH 2027 on scroll */}
-            <button
-              type="button"
-              onClick={handleBrandClick}
-              className="reach-brand"
-              aria-label={brandMode === 'csea' ? 'CSEA Home' : 'REACH 2027 Home'}
-            >
-              <BrandBurnMorph
-                mode={brandMode}
-                reduceMotion={reduceMotion}
-                wordmarkBounds={wordmarkBounds}
-                onBoundsChange={handleBoundsChange}
-                onBurnStateChange={setIsBrandBurning}
-              />
-            </button>
+        <div className="reach-header__inner">
+          {/* Brand: CSEA Lava Logo at Home Hero -> burning-paper morph to REACH 2027 on scroll */}
+          <button
+            type="button"
+            onClick={handleBrandClick}
+            className="reach-brand"
+            aria-label={brandMode === 'csea' ? 'CSEA Home' : 'REACH 2027 Home'}
+          >
+            <BrandBurnMorph
+              mode={brandMode}
+              reduceMotion={reduceMotion}
+              wordmarkBounds={wordmarkBounds}
+              onBoundsChange={handleBoundsChange}
+            />
+          </button>
 
-            {/* Desktop primary navigation */}
-            <nav className="reach-nav" aria-label="Primary">
-              {NAV_LINKS.map((link) => {
-                const active = isLinkActive(link);
-                const Icon = link.icon;
-                return (
-                  <button
-                    key={link.label}
-                    type="button"
-                    onClick={() => handleLinkClick(link)}
-                    aria-current={getAriaCurrent(link)}
-                    className={`reach-nav__link ${active ? 'reach-nav__link--active' : ''}`}
-                  >
-                    <span className="reach-nav__content">
-                      <Icon className="w-4 h-4 reach-nav__icon" aria-hidden={true} />
-                      <span>{link.label}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
+          {/* Desktop primary navigation */}
+          <nav className="reach-nav" aria-label="Primary">
+            {NAV_LINKS.map((link) => {
+              const active = isLinkActive(link);
+              return (
+                <button
+                  key={link.label}
+                  type="button"
+                  onClick={() => handleLinkClick(link)}
+                  aria-current={getAriaCurrent(link)}
+                  className={`reach-nav__link ${active ? 'reach-nav__link--active is-active' : ''}`}
+                >
+                  <span className="reach-nav-link__label">{link.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-            {/* Desktop auth CTAs (separated Login & Register, or Profile & Logout) */}
-            <div className="reach-actions">
-              {currentUser ? (
-                <>
+          {/* Desktop auth CTAs (separated Login & Register, or Profile & Logout) */}
+          <div className="reach-actions">
+            {currentUser ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleProfileClick}
+                  aria-current={location.pathname === '/profile' ? 'page' : undefined}
+                  className="reach-btn reach-btn--profile"
+                  title="View Profile"
+                >
+                  <span className="reach-btn__name">{currentUser.name}</span>
+                </button>
+                {onLogout && (
                   <button
                     type="button"
-                    onClick={handleProfileClick}
-                    aria-current={location.pathname === '/profile' ? 'page' : undefined}
-                    className="reach-btn reach-btn--profile"
-                    title="View Profile"
+                    onClick={handleLogoutClick}
+                    className="reach-btn reach-btn--logout"
+                    title="Logout"
                   >
-                    <User className="w-4 h-4 reach-icon--accent" aria-hidden="true" />
-                    <span className="reach-btn__name">{currentUser.name}</span>
+                    <span>Logout</span>
                   </button>
-                  {onLogout && (
-                    <button
-                      type="button"
-                      onClick={handleLogoutClick}
-                      className="reach-btn reach-btn--logout"
-                      title="Logout"
-                    >
-                      <LogOut className="w-4 h-4" aria-hidden="true" />
-                      <span>Logout</span>
-                    </button>
-                  )}
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleLoginClick}
-                    aria-current={location.pathname === '/login' ? 'page' : undefined}
-                    className="reach-btn reach-btn--secondary"
-                  >
-                    <LogIn className="w-4 h-4 reach-icon--accent" aria-hidden="true" />
-                    <span>Login</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRegisterClick}
-                    aria-current={location.pathname === '/register' ? 'page' : undefined}
-                    className="reach-btn reach-btn--primary"
-                  >
-                    <UserPlus className="w-4 h-4" aria-hidden="true" />
-                    <span>Register</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {/* Mobile menu toggle */}
-            <button
-              ref={hamburgerRef}
-              type="button"
-              onClick={handleToggleMobile}
-              className="reach-hamburger"
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-nav-drawer"
-            >
-              <span className="reach-hamburger__box" aria-hidden="true">
-                <span className="reach-hamburger__line reach-hamburger__line--top" />
-                <span className="reach-hamburger__line reach-hamburger__line--mid" />
-                <span className="reach-hamburger__line reach-hamburger__line--bot" />
-              </span>
-            </button>
+                )}
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleLoginClick}
+                  aria-current={location.pathname === '/login' ? 'page' : undefined}
+                  className="reach-btn reach-btn--secondary"
+                >
+                  <span>Login</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRegisterClick}
+                  aria-current={location.pathname === '/register' ? 'page' : undefined}
+                  className="reach-btn reach-btn--primary"
+                >
+                  <span>Register</span>
+                </button>
+              </>
+            )}
           </div>
+
+          {/* Mobile menu toggle */}
+          <button
+            ref={hamburgerRef}
+            type="button"
+            onClick={handleToggleMobile}
+            className="reach-hamburger"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+          >
+            <span className="reach-hamburger__box" aria-hidden="true">
+              <span className="reach-hamburger__line reach-hamburger__line--top" />
+              <span className="reach-hamburger__line reach-hamburger__line--mid" />
+              <span className="reach-hamburger__line reach-hamburger__line--bot" />
+            </span>
+          </button>
         </div>
 
-        {/* Streaming lava scroll line with realistic sparkling tip */}
+        {/* Zero-repaint streaming lava scroll line with idle-sleeping sparkling tip */}
         {!isAuthPage && (
           <div ref={trackRef} className="reach-scroll-track" aria-hidden="true">
-            <div ref={barRef} className="reach-scroll-progress" />
+            <div ref={barRef} className="reach-scroll-progress">
+              <div className="reach-scroll-stream" />
+            </div>
             <div ref={pointerRef} className="reach-scroll-pointer">
-              <SparklingTipCanvas reduceMotion={reduceMotion} />
+              <SparklingTipCanvas
+                reduceMotion={reduceMotion}
+                scrollSettledRef={scrollSettledRef}
+                wakeTipRef={wakeTipRef}
+              />
             </div>
           </div>
         )}
@@ -704,22 +845,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               <nav className="reach-drawer__nav" aria-label="Primary mobile">
                 {NAV_LINKS.map((link) => {
                   const active = isLinkActive(link);
-                  const Icon = link.icon;
                   return (
                     <button
                       key={link.label}
                       type="button"
                       onClick={() => handleLinkClick(link)}
                       aria-current={getAriaCurrent(link)}
-                      className={`reach-drawer__link ${active ? 'reach-drawer__link--active' : ''}`}
+                      className={`reach-drawer__link ${active ? 'reach-drawer__link--active is-active' : ''}`}
                     >
-                      <span className="reach-drawer__link-main">
-                        <span className="reach-drawer__index" aria-hidden="true">
-                          {link.index}
-                        </span>
-                        <Icon className="w-5 h-5 reach-nav__icon" aria-hidden={true} />
-                        <span className="reach-drawer__label">{link.label}</span>
-                      </span>
+                      <span className="reach-drawer__label">{link.label}</span>
                     </button>
                   );
                 })}
@@ -729,7 +863,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {currentUser ? (
                   <div className="reach-drawer__profile-card">
                     <div className="reach-drawer__profile-meta">
-                      <User className="w-4 h-4 reach-icon--accent" aria-hidden="true" />
                       <div className="min-w-0">
                         <p className="reach-drawer__profile-name">{currentUser.name}</p>
                         <p className="reach-drawer__profile-email">{currentUser.email}</p>
@@ -749,7 +882,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                         onClick={handleLogoutClick}
                         className="reach-btn reach-btn--logout"
                       >
-                        <LogOut className="w-4 h-4" aria-hidden="true" />
                         <span>Logout</span>
                       </button>
                     )}
@@ -762,7 +894,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                       aria-current={location.pathname === '/login' ? 'page' : undefined}
                       className="reach-btn reach-btn--secondary"
                     >
-                      <LogIn className="w-4 h-4 reach-icon--accent" aria-hidden="true" />
                       <span>Login</span>
                     </button>
                     <button
@@ -771,9 +902,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       aria-current={location.pathname === '/register' ? 'page' : undefined}
                       className="reach-btn reach-btn--primary"
                     >
-                      <UserPlus className="w-4 h-4" aria-hidden="true" />
                       <span>Register</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </>
                 )}
