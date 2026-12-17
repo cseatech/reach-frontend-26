@@ -1,5 +1,5 @@
 import type { RouteObject } from "react-router-dom";
-import { ReachHomePage } from "../userSide/pages/ReachHomePage";
+import { Home } from "../userSide/pages/Home";
 import { EventsPage } from "../userSide/pages/EventsPage";
 import { EventDetailPage } from "../userSide/pages/EventDetailPage";
 import { PageWrapper } from "../userSide/components/general/PageWrapper";
@@ -21,7 +21,7 @@ function EventDetailRoute() {
 }
 
 export const userRoutes: RouteObject[] = [
-  { path: "/", element: <ReachHomePage /> },
+  { path: "/", element: <Home /> },
   { path: "/events", element: <EventsRoute /> },
   { path: "/events/:event_id", element: <EventDetailRoute /> },
 ];

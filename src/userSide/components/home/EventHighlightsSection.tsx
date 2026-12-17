@@ -1,83 +1,41 @@
-import React from 'react';
-import { Calendar, MapPin, Users, ArrowRight, Sparkles } from 'lucide-react';
-
 interface EventHighlightsSectionProps {
-  onExploreEvents: () => void;
+  onExploreEvents?: () => void;
 }
 
-export const EventHighlightsSection: React.FC<EventHighlightsSectionProps> = ({
-  onExploreEvents,
-}) => {
-  const highlights = [
-    {
-      icon: <Calendar className="w-8 h-8 text-cyan-400" />,
-      title: 'September 24-26, 2026',
-      subtitle: 'Two days of immersive experiences',
-    },
-    {
-      icon: <MapPin className="w-8 h-8 text-cyan-400" />,
-      title: 'CEG, Anna University',
-      subtitle: 'Guindy - Chennai, Tamil Nadu',
-    },
-    {
-      icon: <Users className="w-8 h-8 text-cyan-400" />,
-      title: '800+ Attendees',
-      subtitle: 'Students & Young Innovators',
-    },
-  ];
-
+export function EventHighlightsSection({ onExploreEvents: _ }: EventHighlightsSectionProps) {
   return (
-    <section id="event-highlights" className="relative pt-4 lg:pt-8 pb-12 lg:pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-inter scroll-mt-24">
-      {/* Cyan Ambient Background Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-5xl h-80 bg-gradient-to-r from-cyan-500/10 via-blue-500/15 to-cyan-500/10 blur-3xl pointer-events-none -z-10 rounded-full" />
+    <section className="section" id="events">
+      <div className="container">
+        <div className="section-header">
+          <h2 className="section-title">EVENT HIGHLIGHTS</h2>
+        </div>
 
-      {/* Header matching site style */}
-      <div className="text-center max-w-3xl mx-auto mb-16">
-        <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
-          EVENT HIGHLIGHTS
-        </h2>
-        <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
-      </div>
-
-      {/* 3 Highlight Cards matching aquatic glassmorphism theme */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 mb-14">
-        {highlights.map((item, idx) => (
-          <div
-            key={idx}
-            className="aquatic-card p-8 sm:p-10 rounded-3xl border border-cyan-500/25 aquatic-card-hover flex flex-col items-center text-center group cursor-pointer"
-          >
-            {/* Circular Glowing Icon Badge matching site theme */}
-            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-cyan-950/80 border border-cyan-400/40 shadow-[0_0_25px_rgba(0,240,255,0.35)] flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-              {item.icon}
+        <div className="cards-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+          <article className="stat-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.85rem', padding: '2.25rem 1.5rem' }}>
+            <div style={{ width: '54px', height: '54px', borderRadius: '50%', background: 'rgba(242, 169, 60, 0.14)', border: '1px solid var(--rust-copper)', display: 'grid', placeItems: 'center', color: 'var(--marigold)' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" /></svg>
             </div>
+            <h3 style={{ fontSize: '1.2rem', color: 'var(--warm-bone)' }}>February 19-21, 2026</h3>
+            <p style={{ color: 'var(--warm-bone-muted)', fontSize: '0.92rem' }}>Three days of immersive experiences</p>
+          </article>
 
-            {/* Title */}
-            <h3 className="font-outfit text-xl sm:text-2xl font-bold text-white mb-2 tracking-tight group-hover:text-cyan-300 transition-colors">
-              {item.title}
-            </h3>
+          <article className="stat-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.85rem', padding: '2.25rem 1.5rem' }}>
+            <div style={{ width: '54px', height: '54px', borderRadius: '50%', background: 'rgba(242, 169, 60, 0.14)', border: '1px solid var(--rust-copper)', display: 'grid', placeItems: 'center', color: 'var(--marigold)' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+            </div>
+            <h3 style={{ fontSize: '1.2rem', color: 'var(--warm-bone)' }}>CEG, Anna University</h3>
+            <p style={{ color: 'var(--warm-bone-muted)', fontSize: '0.92rem' }}>Guindy - Chennai, Tamil Nadu</p>
+          </article>
 
-            {/* Subtitle */}
-            <p className="text-slate-300 text-xs sm:text-sm font-light leading-relaxed max-w-[250px]">
-              {item.subtitle}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Explore Events Button in Bottom Section matching site button theme */}
-      <div className="flex flex-col items-center justify-center">
-        <button
-          onClick={onExploreEvents}
-          className="btn-pill-glow px-9 py-3.5 sm:px-11 sm:py-4 rounded-full font-outfit font-bold text-xs sm:text-sm tracking-wider uppercase flex items-center gap-3 cursor-pointer shadow-[0_0_30px_rgba(0,240,255,0.4)] hover:scale-105 transition-all"
-        >
-          <Sparkles className="w-4 h-4 text-cyan-300" />
-          <span>EXPLORE EVENTS</span>
-          <ArrowRight className="w-4 h-4 text-cyan-300 group-hover:translate-x-1 transition-transform" />
-        </button>
-        <p className="text-slate-400 text-xs font-light mt-3 tracking-wider text-center">
-          Click to view full catalogue, rules, prize details & registration
-        </p>
+          <article className="stat-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.85rem', padding: '2.25rem 1.5rem' }}>
+            <div style={{ width: '54px', height: '54px', borderRadius: '50%', background: 'rgba(242, 169, 60, 0.14)', border: '1px solid var(--rust-copper)', display: 'grid', placeItems: 'center', color: 'var(--marigold)' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            </div>
+            <h3 style={{ fontSize: '1.2rem', color: 'var(--warm-bone)' }}>1500+ Attendees</h3>
+            <p style={{ color: 'var(--warm-bone-muted)', fontSize: '0.92rem' }}>Industry experts, leaders &amp; innovators</p>
+          </article>
+        </div>
       </div>
     </section>
   );
-};
+}

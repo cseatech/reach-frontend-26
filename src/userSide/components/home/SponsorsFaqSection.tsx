@@ -1,144 +1,104 @@
-import React from "react";
-import { ArrowRight } from "lucide-react";
-import sponsorsData from "../../data/sponsors.json";
-import contactsData from "../../data/contacts.json";
-import { DevelopersSection } from "./DevelopersSection";
-import { Footer } from "../general/Footer";
+import { useEffect, useRef } from 'react';
+
+const SPONSORS = [
+  { name: 'E2W', src: '/sponsors/E2W.jpeg' },
+  { name: 'Globe Ecologistics', src: '/sponsors/Globe%20Ecologistics.jpeg' },
+  { name: 'Food Park', src: '/sponsors/Food%20Park.png' },
+  { name: 'Apollo', src: '/sponsors/Apollo.jpg' },
+  { name: 'Gurunath', src: '/sponsors/Gurunath.jpeg' },
+  { name: 'Rajams', src: '/sponsors/Rajams.jpeg' },
+];
 
 interface SponsorsFaqSectionProps {
   onOpenRegister?: () => void;
 }
 
-export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({
-  onOpenRegister,
-}) => {
+export function SponsorsFaqSection({ onOpenRegister: _ }: SponsorsFaqSectionProps) {
+  const gmRootRef = useRef<HTMLDivElement>(null);
+  const gmPlaneRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const gmRoot = gmRootRef.current;
+    const gmPlane = gmPlaneRef.current;
+    if (!gmRoot || !gmPlane) return;
+    gmPlane.innerHTML = '';
+    const ROWS = 4;
+    const STEP = 226;
+    const PERIOD = SPONSORS.length * STEP;
+    const offsets = Array.from({ length: ROWS }, (_, r) => r * 80);
+    const rowEls: HTMLDivElement[] = [];
+
+    for (let r = 0; r < ROWS; r++) {
+      const row = document.createElement('div');
+      row.className = 'grid-motion__row';
+      row.style.top = `${r * 146 + 10}px`;
+      for (let k = 0; k < SPONSORS.length * 2; k++) {
+        const sp = SPONSORS[(r + k) % SPONSORS.length];
+        const tile = document.createElement('div');
+        tile.className = 'grid-motion__tile';
+        tile.innerHTML = `<img src="${sp.src}" alt="${sp.name}" draggable="false" /><span>${sp.name}</span>`;
+        row.appendChild(tile);
+      }
+      gmPlane.appendChild(row);
+      rowEls.push(row);
+    }
+
+    let pointerX = 0;
+    let pointerY = 0;
+    let pointerActive = false;
+    const onMove = (e: PointerEvent) => {
+      const rect = gmRoot.getBoundingClientRect();
+      pointerX = e.clientX - rect.left;
+      pointerY = e.clientY - rect.top;
+      pointerActive = true;
+    };
+    const onLeave = () => { pointerActive = false; };
+    gmRoot.addEventListener('pointermove', onMove);
+    gmRoot.addEventListener('pointerleave', onLeave);
+
+    let raf = 0;
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let last = performance.now();
+      const animateGM = (now: number) => {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        rowEls.forEach((row, r) => {
+          const dir = r % 2 === 0 ? -1 : 1;
+          offsets[r] = (((offsets[r] + 28 * dir * dt) % PERIOD) + PERIOD) % PERIOD;
+          row.style.transform = `translate3d(${(-PERIOD + offsets[r]).toFixed(1)}px, 0, 0)`;
+          if (pointerActive) {
+            Array.from(row.children).forEach((tile) => {
+              const el = tile as HTMLElement;
+              const tr = el.getBoundingClientRect();
+              const gr = gmRoot.getBoundingClientRect();
+              const dx = tr.left + tr.width / 2 - gr.left - pointerX;
+              const dy = tr.top + tr.height / 2 - gr.top - pointerY;
+              const spot = Math.max(0, 1 - Math.hypot(dx, dy) / 260);
+              el.style.setProperty('--spot', spot.toFixed(2));
+            });
+          }
+        });
+        raf = requestAnimationFrame(animateGM);
+      };
+      raf = requestAnimationFrame(animateGM);
+    }
+    return () => {
+      cancelAnimationFrame(raf);
+      gmRoot.removeEventListener('pointermove', onMove);
+      gmRoot.removeEventListener('pointerleave', onLeave);
+    };
+  }, []);
+
   return (
-    <div className="relative font-jakarta">
-      {/* Sponsors Section */}
-      <section
-        id="sponsors"
-        className="relative pt-12 lg:pt-16 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-24"
-      >
-        <div className="text-center max-w-3xl mx-auto mb-6">
-          <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
-            SPONSORS & PARTNERS
-          </h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
+    <section className="section" id="sponsors">
+      <div className="container">
+        <div className="section-header">
+          <h2 className="section-title">SPONSORS</h2>
         </div>
-
-        <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-10">
-          {sponsorsData.map((sp) => (
-            <a
-              key={sp.name}
-              href={sp.website}
-              target="_blank"
-              rel="noreferrer"
-              className="aquatic-card p-8 sm:p-10 rounded-3xl border border-cyan-500/30 aquatic-card-hover flex flex-col items-center justify-between text-center group cursor-pointer shadow-[0_15px_40px_rgba(0,10,30,0.6)] hover:border-cyan-400/60 hover:shadow-[0_0_35px_rgba(0,240,255,0.3)] transition-all duration-300 min-h-[240px]"
-            >
-              <span className="text-xs font-mono uppercase tracking-widest text-cyan-300 px-4 py-1.5 rounded-full bg-cyan-950/80 border border-cyan-500/30 mb-6">
-                {sp.category}
-              </span>
-
-              <div className="h-20 sm:h-24 w-full flex items-center justify-center mb-6">
-                <img
-                  src={sp.logo}
-                  alt={sp.name}
-                  className="max-h-16 sm:max-h-20 max-w-[220px] object-contain group-hover:scale-105 transition-transform duration-300 filter drop-shadow-[0_0_15px_rgba(0,240,255,0.3)]"
-                  loading="lazy"
-                />
-              </div>
-
-              <div>
-                <h3 className="font-outfit text-xl sm:text-2xl font-extrabold text-white group-hover:text-cyan-300 transition-colors">
-                  {sp.name}
-                </h3>
-              </div>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      {/* Developers Section: Circular 6-Member Auto-Revolving Carousel after Sponsors */}
-      <DevelopersSection />
-
-      {/* CTA Bottom Banner */}
-      <div className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto mb-16">
-        <div className="p-8 sm:p-12 rounded-3xl aquatic-card border border-cyan-500/30 shadow-[0_0_50px_rgba(0,240,255,0.2)] relative overflow-hidden">
-          <div className="flex flex-col items-center justify-center text-center relative z-10">
-            <h3 className="font-jakarta text-2xl sm:text-4xl font-extrabold text-white mb-2">
-              Be a part of something extraordinary.
-            </h3>
-            <p className="text-slate-300 text-sm font-light mb-8">
-              Join us at SYNC and make waves together.
-            </p>
-            {onOpenRegister && (
-              <button
-                onClick={onOpenRegister}
-                className="btn-pill-glow px-8 py-3.5 rounded-full font-jakarta font-bold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer flex-shrink-0"
-              >
-                <span>REGISTER NOW</span>
-                <ArrowRight className="w-4 h-4 text-cyan-300" />
-              </button>
-            )}
-          </div>
+        <div ref={gmRootRef} className="grid-motion" aria-label="Sponsors">
+          <div ref={gmPlaneRef} className="grid-motion__plane" />
         </div>
       </div>
-
-      {/* Contact Us & CTA Banner */}
-      <section
-        id="contact"
-        className="relative pb-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-24"
-      >
-        {/* Contact Us */}
-        <div className="mb-8">
-          {/* Section Title at Top */}
-          <div className="text-center max-w-3xl mx-auto mb-6">
-            <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
-              CONTACT US
-            </h2>
-            <div className="w-24 h-1 bg-gradient-to-r from-cyan-400 to-blue-500 mx-auto mt-4 rounded-full" />
-          </div>
-
-          {/* Sub-header */}
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-2 text-center">
-              Reach Out
-            </p>
-            {/* <div className="w-20 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent mx-auto mt-3 rounded-full shadow-[0_0_12px_#00f0ff]" /> */}
-          </div>
-
-          <div className="flex flex-wrap justify-center gap-4">
-            {contactsData.map((c) => (
-              <div
-                key={`${c.name}-${c.phone}`}
-                className="w-[calc(50%-0.5rem)] lg:w-[calc(20%-0.8rem)] aquatic-card p-5 rounded-2xl border border-cyan-500/20 aquatic-card-hover flex flex-col items-center text-center"
-              >
-                <h3 className="font-jakarta text-sm font-bold text-white">
-                  {c.name}
-                </h3>
-                <p className="text-[10px] font-mono text-cyan-400 mt-1 uppercase tracking-wide">
-                  {c.role}
-                </p>
-                <a
-                  href={`tel:${c.phone.replace(/\s+/g, "")}`}
-                  className="text-xs text-slate-300 mt-2 hover:text-cyan-300 transition-colors"
-                >
-                  {c.phone}
-                </a>
-                <a
-                  href={`mailto:${c.email}`}
-                  className="text-[11px] text-slate-400 mt-1 hover:text-cyan-300 transition-colors break-all"
-                >
-                  {c.email}
-                </a>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Bottom Footer */}
-        <Footer className="border-t-0 px-0 pt-4 pb-4" />
-      </section>
-    </div>
+    </section>
   );
-};
+}
