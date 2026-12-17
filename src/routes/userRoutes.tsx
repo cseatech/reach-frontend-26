@@ -1,8 +1,17 @@
 import type { RouteObject } from "react-router-dom";
 import { Home } from "../userSide/pages/Home";
+import { AboutPage } from "../userSide/pages/AboutPage";
 import { EventsPage } from "../userSide/pages/EventsPage";
 import { EventDetailPage } from "../userSide/pages/EventDetailPage";
 import { PageWrapper } from "../userSide/components/general/PageWrapper";
+
+function AboutRoute() {
+  return (
+    <PageWrapper>
+      <AboutPage />
+    </PageWrapper>
+  );
+}
 
 function EventsRoute() {
   return (
@@ -22,6 +31,7 @@ function EventDetailRoute() {
 
 export const userRoutes: RouteObject[] = [
   { path: "/", element: <Home /> },
+  { path: "/about", element: <AboutRoute /> },
   { path: "/events", element: <EventsRoute /> },
   { path: "/events/:event_id", element: <EventDetailRoute /> },
 ];

@@ -54,6 +54,11 @@ function MainLayout() {
 
   let currentView: AppView = "home";
   if (
+    location.pathname === "/about" ||
+    location.pathname.startsWith("/about/")
+  ) {
+    currentView = "about";
+  } else if (
     location.pathname === "/events" ||
     location.pathname.startsWith("/events/")
   ) {
@@ -61,7 +66,10 @@ function MainLayout() {
   }
 
   const handleNavigate = (view: AppView, sectionId?: string) => {
-    if (view === "events") {
+    if (view === "about") {
+      navigate("/about");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (view === "events") {
       navigate("/events");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (location.pathname === "/") {
