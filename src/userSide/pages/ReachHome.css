@@ -1,5 +1,6 @@
-:root {
-  /* Ignis / Pyra Color Palette */
+/* :root {
+  // USE COLOR PALETTE AVAILABLE IN token.css
+  /* Ignis / Pyra Color Palette 
   --charred-clay: #2B1B14;
   --charred-deep: #2B1B14;
   --ember-red: #D8402C;
@@ -40,7 +41,7 @@ body {
 .container {
   width: min(1140px, 92%);
   margin-inline: auto;
-}
+} */
 
 /* Fixed Background */
 .ignis-backdrop {
