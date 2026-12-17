@@ -1,19 +1,24 @@
-import React from 'react';
-import { ArrowRight } from 'lucide-react';
-import sponsorsData from '../data/sponsors.json';
-import contactsData from '../data/contacts.json';
-import { DevelopersSection } from './DevelopersSection';
-import { Footer } from './Footer';
+import React from "react";
+import { ArrowRight } from "lucide-react";
+import sponsorsData from "../../data/sponsors.json";
+import contactsData from "../../data/contacts.json";
+import { DevelopersSection } from "./DevelopersSection";
+import { Footer } from "../general/Footer";
 
 interface SponsorsFaqSectionProps {
   onOpenRegister?: () => void;
 }
 
-export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRegister }) => {
+export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({
+  onOpenRegister,
+}) => {
   return (
     <div className="relative font-jakarta">
       {/* Sponsors Section */}
-      <section id="sponsors" className="relative pt-12 lg:pt-16 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-24">
+      <section
+        id="sponsors"
+        className="relative pt-12 lg:pt-16 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-24"
+      >
         <div className="text-center max-w-3xl mx-auto mb-6">
           <h2 className="font-outfit text-4xl sm:text-6xl font-extrabold text-white tracking-tight">
             SPONSORS & PARTNERS
@@ -80,7 +85,10 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
       </div>
 
       {/* Contact Us & CTA Banner */}
-      <section id="contact" className="relative pb-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-24">
+      <section
+        id="contact"
+        className="relative pb-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-24"
+      >
         {/* Contact Us */}
         <div className="mb-8">
           {/* Section Title at Top */}
@@ -105,20 +113,28 @@ export const SponsorsFaqSection: React.FC<SponsorsFaqSectionProps> = ({ onOpenRe
                 key={`${c.name}-${c.phone}`}
                 className="w-[calc(50%-0.5rem)] lg:w-[calc(20%-0.8rem)] aquatic-card p-5 rounded-2xl border border-cyan-500/20 aquatic-card-hover flex flex-col items-center text-center"
               >
-                <h3 className="font-jakarta text-sm font-bold text-white">{c.name}</h3>
-                <p className="text-[10px] font-mono text-cyan-400 mt-1 uppercase tracking-wide">{c.role}</p>
-                <a href={`tel:${c.phone.replace(/\s+/g, '')}`} className="text-xs text-slate-300 mt-2 hover:text-cyan-300 transition-colors">
+                <h3 className="font-jakarta text-sm font-bold text-white">
+                  {c.name}
+                </h3>
+                <p className="text-[10px] font-mono text-cyan-400 mt-1 uppercase tracking-wide">
+                  {c.role}
+                </p>
+                <a
+                  href={`tel:${c.phone.replace(/\s+/g, "")}`}
+                  className="text-xs text-slate-300 mt-2 hover:text-cyan-300 transition-colors"
+                >
                   {c.phone}
                 </a>
-                <a href={`mailto:${c.email}`} className="text-[11px] text-slate-400 mt-1 hover:text-cyan-300 transition-colors break-all">
+                <a
+                  href={`mailto:${c.email}`}
+                  className="text-[11px] text-slate-400 mt-1 hover:text-cyan-300 transition-colors break-all"
+                >
                   {c.email}
                 </a>
               </div>
             ))}
           </div>
         </div>
-
-
 
         {/* Bottom Footer */}
         <Footer className="border-t-0 px-0 pt-4 pb-4" />

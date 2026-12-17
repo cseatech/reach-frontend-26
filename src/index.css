@@ -1,33 +1,25 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 @layer base {
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 5.5rem;
-  }
-  :root {
-    --font-outfit: 'Outfit', sans-serif;
-    --font-inter: 'Inter', sans-serif;
-    --font-jakarta: 'Plus Jakarta Sans', sans-serif;
-    --font-syne: 'Syne', sans-serif;
+    font-family: var(--font-body);
+    background: url("/bg.jpeg") no-repeat fixed;
+    color: var(--text-primary);
   }
 }
 
-.font-outfit { font-family: var(--font-outfit); }
-.font-inter { font-family: var(--font-inter); }
-.font-jakarta { font-family: var(--font-jakarta); }
-.font-syne { font-family: var(--font-syne); }
-.font-syncopate { font-family: var(--font-outfit); }
-.font-space { font-family: var(--font-inter); }
-.font-orbitron { font-family: var(--font-outfit); }
-.font-jetbrains { font-family: var(--font-inter); }
+.font-display { font-family: var(--font-display); }
+.font-body { font-family: var(--font-body); }
+.font-mono { font-family: var(--font-mono); }
 
 
-
-/* Custom Ocean Scrollbar (Thin, Clean, No Glow) */
+/* Custom Warm Scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(0, 240, 255, 0.35) rgba(2, 11, 24, 0.6);
+  scrollbar-color: var(--color-primary) var(--color-base);
 }
 
 ::-webkit-scrollbar {
@@ -35,106 +27,88 @@
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(2, 11, 24, 0.6);
-  border-radius: 9999px;
+  background: var(--color-base);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 240, 255, 0.35);
-  border-radius: 9999px;
+  background: var(--color-support);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 240, 255, 0.65);
+  background: var(--color-primary);
 }
 
-/* Specific sleek thin scrollbar for lists and tables */
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 240, 255, 0.4) rgba(2, 11, 24, 0.6);
-}
-.custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(2, 11, 24, 0.5);
-  border-radius: 9999px;
-  margin: 3px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(0, 240, 255, 0.4);
-  border-radius: 9999px;
-  border: 1px solid rgba(0, 240, 255, 0.15);
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #00f0ff;
-}
-
-/* Glassmorphism Aquatic Containers matching reference image */
+/* 
 .aquatic-card {
-  background: rgba(5, 20, 42, 0.6);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(0, 240, 255, 0.18);
-  box-shadow: 0 8px 32px 0 rgba(0, 10, 30, 0.5);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: var(--border-width) solid var(--border-default);
+  box-shadow: var(--shadow-soft);
 }
 
 .aquatic-card-hover {
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color var(--duration-base) var(--ease-default),
+              box-shadow var(--duration-base) var(--ease-default);
 }
-.aquatic-card-hover:hover {
-  background: rgba(7, 30, 62, 0.85);
-  border-color: rgba(0, 240, 255, 0.45);
-  transform: translateY(-4px);
-  box-shadow: 0 12px 35px -6px rgba(0, 240, 255, 0.25), 0 0 18px rgba(0, 240, 255, 0.15);
+.aquatic-card-hover:hover,
+.aquatic-card-hover:focus-within,
+.aquatic-card-hover:active {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-ember);
 }
 
 .aquatic-glow-text {
-  text-shadow: 0 0 20px rgba(0, 240, 255, 0.7), 0 0 40px rgba(0, 240, 255, 0.3);
-}
+  color: var(--color-light);
+} */
 
-/* Pill Button Designs matching reference image */
+/* Button Designs using REACH tokens */
 .btn-pill-glow {
-  background: linear-gradient(135deg, rgba(0, 240, 255, 0.2) 0%, rgba(0, 119, 190, 0.3) 100%);
-  border: 1px solid rgba(0, 240, 255, 0.6);
-  color: #ffffff;
-  box-shadow: 0 0 20px rgba(0, 240, 255, 0.35), inset 0 0 15px rgba(0, 240, 255, 0.2);
-  transition: all 0.3s ease;
+  background-color: var(--color-primary);
+  border: var(--border-width) solid var(--color-primary);
+  color: var(--color-light);
+  box-shadow: var(--shadow-soft);
+  transition: border-color var(--duration-base) var(--ease-default),
+              box-shadow var(--duration-base) var(--ease-default),
+              opacity var(--duration-fast) var(--ease-default);
 }
-.btn-pill-glow:hover {
-  background: linear-gradient(135deg, rgba(0, 240, 255, 0.35) 0%, rgba(0, 180, 216, 0.5) 100%);
-  border-color: #00f0ff;
-  box-shadow: 0 0 35px rgba(0, 240, 255, 0.65), inset 0 0 20px rgba(0, 240, 255, 0.4);
-  transform: translateY(-2px);
+.btn-pill-glow:hover,
+.btn-pill-glow:focus-visible {
+  box-shadow: var(--shadow-ember);
+  opacity: 0.95;
 }
 
 .btn-pill-outline {
-  background: rgba(3, 14, 31, 0.5);
-  border: 1px solid rgba(0, 240, 255, 0.35);
-  color: #38bdf8;
-  backdrop-filter: blur(8px);
-  transition: all 0.3s ease;
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--border-default);
+  color: var(--color-light);
+  transition: border-color var(--duration-base) var(--ease-default),
+              color var(--duration-base) var(--ease-default);
 }
-.btn-pill-outline:hover {
-  background: rgba(0, 240, 255, 0.15);
-  border-color: #00f0ff;
-  color: #ffffff;
-}
-
-/* Sonar & Waveform Keyframe Animations */
-@keyframes pulse-glow {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.05); }
+.btn-pill-outline:hover,
+.btn-pill-outline:focus-visible {
+  border-color: var(--border-hover);
+  color: var(--color-accent);
 }
 
-.animate-pulse-glow {
-  animation: pulse-glow 4s ease-in-out infinite;
+/* REACH event scroll-stack card surface & ignition interaction */
+.reach-stack-card {
+  background-color: var(--bg-surface);
+  opacity: 1;
+  color: var(--text-primary);
+  border: var(--border-width) solid var(--border-default);
+  box-shadow: var(--shadow-soft);
+  border-radius: 0;
+  transition: border-color var(--duration-base) var(--ease-default),
+              box-shadow var(--duration-base) var(--ease-default);
 }
 
-@keyframes wave-flow {
-  0% { background-position-x: 0; }
-  100% { background-position-x: 1000px; }
+.reach-stack-card:focus-within,
+.reach-stack-card:active {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-ember);
 }
 
-.animate-wave-flow {
-  animation: wave-flow 20s linear infinite;
+@media (hover: hover) and (pointer: fine) {
+  .reach-stack-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-ember);
+  }
 }

@@ -71,13 +71,3 @@ c653 2 711 3 723 19 14 19 17 349 4 371 -7 9 -199 13 -911 15 -496 1 -911 -1
     </div>
   );
 };
-
-export const SyncLogo = ({ className = 'h-10' }) => {
-  return (
-    <div className={`flex items-center ${className}`}>
-      <span className="font-outfit font-extrabold text-3xl sm:text-5xl tracking-[0.14em] bg-gradient-to-b from-[#00f0ff] to-[#38bdf8] bg-clip-text text-transparent filter drop-shadow-[0_0_15px_rgba(0,240,255,0.7)] flex items-center">
-        SYNC
-      </span>
-    </div>
-  );
-};

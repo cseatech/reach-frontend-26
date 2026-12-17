@@ -9,7 +9,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import PasswordInput from "../../userSide/components/PasswordInput";
+import PasswordInput from "../../userSide/components/general/PasswordInput";
 
 const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -26,8 +26,8 @@ const AdminLoginPage: React.FC = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-      await auth.loginAdmin(email, password);
-    
+    await auth.loginAdmin(email, password);
+
     if (!auth.error) {
       setEmail("");
       setPassword("");
@@ -52,16 +52,13 @@ const AdminLoginPage: React.FC = () => {
         {/* Top accent glow line */}
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
 
-        
-
         {/* Header Badge & Title */}
         <div className="text-center mb-8">
-
           <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-1">
             SYNC&apos;26
           </p>
           <h1 className="font-outfit text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
-             ADMIN LOGIN
+            ADMIN LOGIN
           </h1>
           <p className="text-slate-400 text-xs sm:text-sm font-light mt-2">
             Enter your administrative credentials to continue.
@@ -87,7 +84,8 @@ const AdminLoginPage: React.FC = () => {
         {auth.isAuthenticated && auth.user && (
           <div className="mb-6 bg-cyan-950/60 border border-cyan-500/40 text-cyan-200 text-xs px-4 py-3 rounded-xl flex items-center justify-between gap-2 shadow-[0_0_15px_rgba(0,240,255,0.2)]">
             <span>
-              Logged in as: <strong className="text-white">{auth.user.email}</strong>
+              Logged in as:{" "}
+              <strong className="text-white">{auth.user.email}</strong>
             </span>
             <button
               className="text-cyan-400 hover:text-cyan-200 underline font-semibold transition-colors cursor-pointer"
@@ -133,7 +131,6 @@ const AdminLoginPage: React.FC = () => {
               required
               placeholder="Enter your password"
             />
-            
           </div>
 
           <button

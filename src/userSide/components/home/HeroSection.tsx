@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
-import { CseaCloudLogo } from './Logos';
+import { CseaCloudLogo } from '../general/Logos';
 
 interface HeroSectionProps {
   onOpenRegister?: () => void;
