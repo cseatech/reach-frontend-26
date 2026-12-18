@@ -1,22 +1,27 @@
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  useNavigate,
-  useLocation,
-  type RouteProps,
-} from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation,type RouteProps } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import LoginPage from './userSide/pages/LoginPage';
+import RegisterPage from './userSide/pages/RegisterPage';
+import ForgotPasswordPage from './userSide/pages/ForgotPasswordPage';
+import ProfilePage from './userSide/pages/ProfilePage';
+import AdminLoginPage from './adminSide/pages/AdminLoginPage';
+import CertAdminPage from './adminSide/pages/CertAdminPage';
+import EventList from './adminSide/pages/EventListPage';
+import { AdminEventPage } from './adminSide/pages/AdminEventPage';
+import SuperEventListPage from './adminSide/pages/SuperEventListPage';
+import { SuperAdminEventPage } from './adminSide/pages/SuperAdminEventPage';
+import { SuperAdminHome } from './adminSide/pages/SuperAdminHome';
+import type { Variants } from 'framer-motion';
+import { SuperAdminStatsPAge } from './adminSide/pages/SuperAdminStatsPage';
 import { Navbar, type AppView } from "./userSide/components/navbar/Navbar";
-import { AuthProvider, useAuth } from "./context/AuthContext";
 import { allRoutes } from "./routes/index";
-import type { Variants } from "framer-motion";
 import { IgnisCanvas } from "./userSide/components/home/IgnisCanvas";
 
-if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
-  window.history.scrollRestoration = "manual";
+// Ensure browser does not interfere with custom smooth scrolls
+if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+  window.history.scrollRestoration = 'manual';
 }
-
 const pageVariants: Variants = {
   initial: { opacity: 0, y: 10 },
   animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
@@ -92,8 +97,40 @@ function MainLayout() {
       }
     : null;
 
+  const hasUserId = auth.user?.id != null || auth.user?.user_id != null;
+  const hasAdminId = auth.user?.admin_id != null || auth.user?.adminId != null;
+  const isAdmin = !hasUserId && hasAdminId;
+  const isSuperAdmin = isAdmin && auth.user?.privileged === true;
+  const isAdminEventsRoute =
+    location.pathname === '/admin/events' || location.pathname.startsWith('/admin/events/');
+  const isSuperAdminRoute =
+    location.pathname === '/superadmin/home' ||
+    location.pathname === '/superadmin/stats' ||
+    location.pathname === '/superadmin/events' ||
+    location.pathname.startsWith('/superadmin/events/');
+  const isRoleRoute = isSuperAdmin ? isSuperAdminRoute : isAdminEventsRoute;
+
+  if (
+    auth.isInitialized &&
+    isRoleRoute &&
+    (!auth.isAuthenticated || !isSuperAdmin)
+  ) {
+    return <Navigate to="/admin/login" replace />;
+  }
+
+  if (
+    auth.isInitialized &&
+    auth.isAuthenticated &&
+    isAdmin &&
+    location.pathname !== '/admin/login' &&
+    !isRoleRoute
+  ) {
+    return <Navigate to={isSuperAdmin ? '/superadmin/home' : '/admin/events'} replace />;
+  }
+
+
   return (
-    <div className="relative min-h-screenflex flex-col justify-between">
+    <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black flex flex-col justify-between">
       <IgnisCanvas />
 
       <Navbar
@@ -104,7 +141,6 @@ function MainLayout() {
         currentView={currentView}
         onNavigate={handleNavigate}
       />
-
       <AnimatePresence mode="wait">
         <motion.div
           key={location.pathname}
@@ -121,6 +157,27 @@ function MainLayout() {
                 return <Route key={routeProps.path ?? index} {...routeProps} />;
               },
             )}
+            {/*
+            <Route path="/admin/certificates" element={<CertAdminPage />} />
+              <Route path="/admin/certificate" element={<CertAdminPage />} />
+            <Route path="/admin/events" element={<EventList />} />
+            <Route path="/admin/events/:eventName" element={<AdminEventPage />} />
+            <Route path="/superadmin/events" element={<SuperEventListPage />} />
+            <Route path="/superadmin/events/:eventName" element={<SuperAdminEventPage />} />
+            <Route
+              path="/superadmin/home"
+              element={<SuperAdminHome />} 
+            />
+            <Route path="/superadmin/stats" element={<SuperAdminStatsPAge />} />
+            <Route
+              path="/admin/login"
+              element={
+                <PageWrapper>
+                  <AdminLoginPage />
+                </PageWrapper>
+              }
+            />
+            */}
           </Routes>
         </motion.div>
       </AnimatePresence>

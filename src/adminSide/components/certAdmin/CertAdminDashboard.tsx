@@ -52,7 +52,7 @@ export default function CertAdminDashboard({
   const [position, setPosition] = useState<string>("1");
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  // Notifications (matching AdminEventView alert format)
+  // Notifications (matching AdminEventPage alert format)
   const [actionMessage, setActionMessage] = useState<{
     type: "success" | "error";
     text: string;
@@ -349,7 +349,7 @@ export default function CertAdminDashboard({
 
   return (
     <div className="space-y-6 sm:space-y-8 font-inter">
-      {/* Top Header matching AdminEventView */}
+      {/* Top Header matching AdminEventPage */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-cyan-500/30">
         <div>
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 text-xs font-mono font-semibold shadow-[0_0_15px_rgba(0,240,255,0.2)] mb-2">
@@ -385,7 +385,7 @@ export default function CertAdminDashboard({
         </div>
       </div>
 
-      {/* Action Notification Alert matching AdminEventView */}
+      {/* Action Notification Alert matching AdminEventPage */}
       {actionMessage && (
         <div
           className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] transition-all ${
