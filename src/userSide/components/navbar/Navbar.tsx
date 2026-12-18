@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BrandBurnMorph } from './BrandBurnMorph';
+import ScrollFloat from './ScrollFloat';
 import './Navbar.css';
 
 export type AppView = 'home' | 'about' | 'events' | 'workshops';
@@ -46,10 +47,25 @@ export const ForgedSlotNavLink: React.FC<SlotLinkProps> = ({
       <span className="slot-window">
         <span className="slot-text slot-text--idle">{label}</span>
         <span className="slot-text slot-text--active" aria-hidden="true">
-          {label}
-          <span className="slot-text__shine" aria-hidden="true">
+          <ScrollFloat
+            tag="span"
+            trigger="active"
+            active={isActive}
+            effect="float"
+            splitBy="chars"
+            direction="up"
+            order="start"
+            fromColor="var(--color-primary)"
+            animationDuration={0.48}
+            ease="back.out(1.35)"
+            stagger={0.025}
+            distance={110}
+            stretch={1.95}
+            containerClassName="reach-nav-scroll"
+            textClassName="reach-nav-scroll-text"
+          >
             {label}
-          </span>
+          </ScrollFloat>
         </span>
       </span>
       <span className="slot-sparks" aria-hidden="true">
@@ -841,13 +857,14 @@ export const Navbar: React.FC<NavbarProps> = ({
         className={headerClassName}
         data-scroll-toggle={scrollToggle}
       >
+        <div className="reach-nav__backdrop" aria-hidden="true" />
         <div className="reach-header__inner">
-          {/* Brand: CSEA Lava Logo at Home Hero -> burning-paper morph to REACH 2027 on scroll */}
+          {/* Brand: CSEA Lava Logo at Home Hero -> burning-paper morph to REACH'27 on scroll */}
           <button
             type="button"
             onClick={handleBrandClick}
             className="reach-brand"
-            aria-label={brandMode === 'csea' ? 'CSEA Home' : 'REACH 2027 Home'}
+            aria-label={brandMode === 'csea' ? 'CSEA Home' : "REACH '27 Home"}
           >
             <BrandBurnMorph
               mode={brandMode}

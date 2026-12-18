@@ -1,0 +1,268 @@
+/* Abacus'27 About section styles — mobile-first, finalized Ignis / Pyra palette */
+
+.abacus-page {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  background: transparent;
+  color: var(--color-light, #F7EFE6);
+}
+
+.abacus-page__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #2B1B14;
+}
+
+.abacus-page__bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: blur(8px);
+  transform: scale(1.05);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.abacus-page__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(31, 19, 14, 0.68);
+}
+
+.abacus-section {
+  --abacus-card-surface: rgba(29, 17, 13, 0.65);
+  --abacus-primary: #D8402C;
+  --abacus-secondary: #F2A93C;
+  --abacus-accent: #F5C84C;
+  --abacus-support: #8C4A2F;
+  --abacus-light: #F7EFE6;
+
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  background: transparent;
+  padding: calc(3.5rem + var(--space-xl)) var(--space-md) var(--space-3xl);
+  animation: abacus-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.abacus-section__inner {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.abacus-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.abacus-section__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.125rem;
+  margin-bottom: clamp(2.5rem, 5vw, 3.75rem);
+}
+
+.abacus-section__accent-bar {
+  display: block;
+  width: 52px;
+  height: 3px;
+  border-radius: var(--radius-pill, 999px);
+  background: linear-gradient(
+    90deg,
+    var(--abacus-primary) 0%,
+    var(--abacus-secondary) 75%,
+    var(--abacus-accent) 100%
+  );
+}
+
+.abacus-section__subtitle {
+  margin: 0;
+  max-width: 54ch;
+  font-family: var(--font-body);
+  font-size: clamp(1.0625rem, 1.35vw, 1.2rem);
+  font-weight: var(--fw-regular);
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  color: rgba(247, 239, 230, 0.86);
+  text-align: center;
+}
+
+.about-type-slot {
+  display: grid;
+  width: 100%;
+}
+
+.about-type-slot--subtitle {
+  justify-items: center;
+}
+
+.about-type-slot > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.about-type-slot .text-type {
+  display: block;
+  width: 100%;
+}
+
+.about-type-ghost {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  white-space: pre-wrap;
+}
+
+.about-text-type .text-type__prefix {
+  font-weight: 600;
+}
+
+.about-type-cursor .text-type__shape {
+  background: linear-gradient(180deg, #F5C84C 0%, #F2A93C 100%);
+}
+
+.abacus-section__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 3.5rem);
+  align-items: center;
+}
+
+.abacus-logo-card {
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 1 / 1;
+  margin: 0;
+  justify-self: center;
+  box-sizing: border-box;
+  padding: 2rem;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background-color: var(--abacus-card-surface);
+  border: 1px solid rgba(140, 74, 47, 0.75);
+  box-shadow: inset 0 1px 0 rgba(242, 169, 60, 0.16);
+  transition:
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.abacus-logo-card:focus-within,
+.abacus-logo-card:active {
+  border-color: var(--abacus-secondary);
+  transform: translate3d(0, -2px, 0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .abacus-logo-card:hover {
+    border-color: var(--abacus-secondary);
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+.abacus-logo-card__img {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.abacus-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 62ch;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.abacus-copy__paragraph {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1.03rem;
+  font-weight: var(--fw-regular);
+  line-height: 1.7;
+  color: rgba(247, 239, 230, 0.92);
+}
+
+.abacus-copy__brand {
+  color: var(--abacus-secondary);
+  font-weight: 600;
+}
+
+@media (min-width: 640px) {
+  .abacus-copy__paragraph {
+    font-size: clamp(1.08rem, 1.28vw, 1.22rem);
+    line-height: 1.75;
+  }
+}
+
+@keyframes abacus-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (min-width: 768px) {
+  .abacus-section {
+    padding: calc(4.25rem + var(--space-2xl)) var(--space-lg) var(--space-3xl);
+  }
+
+  .abacus-section__grid {
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+    gap: clamp(2rem, 4vw, 3.75rem);
+  }
+
+  .abacus-copy {
+    margin: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .abacus-section {
+    padding: calc(4.25rem + 4.5rem) var(--space-xl) 6.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abacus-section {
+    animation: none;
+  }
+
+  .abacus-logo-card {
+    transition: border-color 220ms ease;
+    transform: none;
+  }
+
+  .abacus-logo-card:focus-within,
+  .abacus-logo-card:active,
+  .abacus-logo-card:hover {
+    transform: none;
+  }
+}

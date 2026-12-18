@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import MaskedHeading from './MaskedHeading';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Reach27Logo } from './Reach27Logo';
 
 /** Exact vector paths of the CSEA logo artwork (from Logos.tsx, viewBox="76 74 1086 650"). */
 const CSEA_CLOUD_PATH =
@@ -8,20 +8,65 @@ const CSEA_CLOUD_PATH =
 const CSEA_TRIANGLE_PATH =
   'M7063 6428 c-38 -46 -84 -103 -103 -128 -19 -25 -68 -85 -110 -135 -42 -49 -83 -100 -91 -112 -8 -12 -38 -48 -68 -81 -29 -33 -71 -85 -94 -115 -67 -87 -270 -338 -316 -391 -27 -31 -41 -56 -39 -70 l3 -21 870 -2 c479 -2 876 1 884 6 21 14 6 44 -82 155 -45 57 -101 130 -124 163 -23 32 -55 72 -71 89 -15 17 -57 69 -92 115 -90 119 -129 169 -223 289 -45 58 -93 121 -107 140 -13 19 -42 56 -64 81 -23 26 -51 58 -63 73 -12 14 -26 26 -31 26 -5 0 -41 -37 -79 -82z';
 
-/** Clear theme-colored CSEA cloud logo. */
+/** Clear theme-colored CSEA cloud logo with restored contour glow and masked specular sweep. */
 function CseaGlowingLogo() {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const cseaClipId = `csea-clip-${uid}`;
+  const shineGradId = `csea-shine-${uid}`;
+
   return (
-    <svg
-      viewBox="76 74 1086 650"
-      className="reach-csea-svg"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <g transform="translate(0,944) scale(0.1,-0.1)">
-        <path d={CSEA_CLOUD_PATH} fill="var(--color-light)" fillRule="evenodd" />
-        <path d={CSEA_TRIANGLE_PATH} fill="var(--color-primary)" fillRule="evenodd" />
-      </g>
-    </svg>
+    <>
+      <svg
+        viewBox="76 74 1086 650"
+        className="reach-csea-glow"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <g transform="translate(0,944) scale(0.1,-0.1)">
+          <path d={CSEA_CLOUD_PATH} fill="#D8402C" fillRule="evenodd" />
+          <path d={CSEA_TRIANGLE_PATH} fill="#F2A93C" fillRule="evenodd" />
+        </g>
+      </svg>
+
+      <svg
+        viewBox="76 74 1086 650"
+        className="reach-csea-svg"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <defs>
+          <clipPath id={cseaClipId}>
+            <g transform="translate(0,944) scale(0.1,-0.1)">
+              <path d={CSEA_CLOUD_PATH} fillRule="evenodd" />
+              <path d={CSEA_TRIANGLE_PATH} fillRule="evenodd" />
+            </g>
+          </clipPath>
+          <linearGradient id={shineGradId} x1="0%" y1="0%" x2="100%" y2="25%">
+            <stop offset="20%" stopColor="#F5C84C" stopOpacity="0" />
+            <stop offset="42%" stopColor="#F5C84C" stopOpacity="0.14" />
+            <stop offset="50%" stopColor="#F7EFE6" stopOpacity="0.24" />
+            <stop offset="58%" stopColor="#F5C84C" stopOpacity="0.14" />
+            <stop offset="80%" stopColor="#F5C84C" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        <g transform="translate(0,944) scale(0.1,-0.1)">
+          <path d={CSEA_CLOUD_PATH} fill="#F7EFE6" fillRule="evenodd" />
+          <path d={CSEA_TRIANGLE_PATH} fill="#D8402C" fillRule="evenodd" />
+        </g>
+
+        <g clipPath={`url(#${cseaClipId})`} pointerEvents="none">
+          <rect
+            x="0"
+            y="-120"
+            width="240"
+            height="1040"
+            fill={`url(#${shineGradId})`}
+            className="reach-csea-shine-rect"
+          />
+        </g>
+      </svg>
+    </>
   );
 }
 
@@ -314,6 +359,10 @@ export function BrandBurnMorph({
     };
 
     const shutdownCanvas = () => {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       canvas.style.opacity = '0';
@@ -1023,56 +1072,13 @@ export function BrandBurnMorph({
         </span>
       </span>
 
-      {/* Layer 2: REACH 2027 Stacked Lava Wordmark */}
+      {/* Layer 2: Single-Line REACH'27 Lava Stencil Wordmark */}
       <span ref={reachLayerRef} className="reach-brand-layer reach-brand-layer--reach">
-        <span
-          className="reach-wordmark"
-          style={tightBrandWidth ? { width: tightBrandWidth } : undefined}
-        >
-          <MaskedHeading
-            text="REACH"
-            tag="span"
-            mediaType="lava"
-            compact
+        <span className="reach-wordmark">
+          <Reach27Logo
             paused={mode === 'csea' || mode !== settledMode}
-            reveal={reduceMotion ? 'none' : 'scale'}
-            trigger="mount"
-            duration={0.9}
-            stagger={0.07}
-            fillScale={1.15}
-            parallax={0}
-            drift={0}
-            hoverZoom={0}
-            brightness={1.18}
-            saturation={1.25}
-            outline
-            outlineColor="var(--color-secondary)"
-            outlineWidth={1.1}
-            align="left"
-            weight={800}
-            tracking={-0.015}
-            lineHeight={0.94}
-            textScale={0.145}
             onBoundsChange={onBoundsChange}
-            className="reach-wordmark__masked"
           />
-          <span
-            className="reach-wordmark__year"
-            aria-label="2027"
-            style={
-              wordmarkBounds
-                ? {
-                    marginLeft: `${wordmarkBounds.left.toFixed(1)}px`,
-                    width: `${wordmarkBounds.width.toFixed(1)}px`,
-                  }
-                : undefined
-            }
-          >
-            <span>2</span>
-            <span>0</span>
-            <span>2</span>
-            <span>7</span>
-          </span>
         </span>
       </span>
 
