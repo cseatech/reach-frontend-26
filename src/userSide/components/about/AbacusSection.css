@@ -144,47 +144,78 @@
   align-items: center;
 }
 
-.abacus-logo-card {
-  width: 100%;
-  max-width: 380px;
-  aspect-ratio: 1 / 1;
-  margin: 0;
-  justify-self: center;
-  box-sizing: border-box;
-  padding: 2rem;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  background-color: var(--abacus-card-surface);
-  border: 1px solid rgba(140, 74, 47, 0.75);
-  box-shadow: inset 0 1px 0 rgba(242, 169, 60, 0.16);
-  transition:
-    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.abacus-logo-card:focus-within,
-.abacus-logo-card:active {
-  border-color: var(--abacus-secondary);
-  transform: translate3d(0, -2px, 0);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .abacus-logo-card:hover {
-    border-color: var(--abacus-secondary);
-    transform: translate3d(0, -2px, 0);
+@keyframes about-logo-air-float {
+  0%,
+  100% {
+    transform: translate3d(0, 4px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) rotate(0.6deg);
   }
 }
 
-.abacus-logo-card__img {
-  display: block;
+@keyframes about-shadow-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(0, 0, 0) scale(0.84);
+    opacity: 0.45;
+  }
+}
+
+.about-paper-wrap {
+  position: relative;
   width: 100%;
-  max-width: 280px;
-  height: auto;
-  max-height: 100%;
-  object-fit: contain;
+  max-width: 440px;
+  min-height: 366px;
+  margin: 0 auto;
+  overflow: visible;
+  pointer-events: none;
   user-select: none;
-  -webkit-user-drag: none;
+}
+
+.about-paper-shadow {
+  width: 240px;
+  height: 34px;
+  margin: -18px auto 0;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.85;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(14, 7, 4, 0.52) 0%,
+    rgba(14, 7, 4, 0.22) 45%,
+    transparent 72%
+  );
+}
+
+.about-paper-shadow--floating {
+  will-change: transform, opacity;
+  animation: about-shadow-float 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.about-paper-shadow--paused {
+  animation-play-state: paused;
+}
+
+.about-paper-stage {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.about-paper-stage--floating {
+  will-change: transform;
+  animation: about-logo-air-float 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.about-paper-stage--paused {
+  animation-play-state: paused;
 }
 
 .abacus-copy {
@@ -212,6 +243,10 @@
 }
 
 @media (min-width: 640px) {
+  .about-paper-wrap {
+    min-height: 436px;
+  }
+
   .abacus-copy__paragraph {
     font-size: clamp(1.08rem, 1.28vw, 1.22rem);
     line-height: 1.75;
@@ -255,14 +290,8 @@
     animation: none;
   }
 
-  .abacus-logo-card {
-    transition: border-color 220ms ease;
-    transform: none;
-  }
-
-  .abacus-logo-card:focus-within,
-  .abacus-logo-card:active,
-  .abacus-logo-card:hover {
-    transform: none;
+  .about-paper-stage--floating,
+  .about-paper-shadow--floating {
+    animation: none;
   }
 }

@@ -1,6 +1,5 @@
-import type { ComponentPropsWithoutRef, ElementType, Ref } from 'react';
+import type { ComponentPropsWithoutRef, CSSProperties, ElementType, ReactNode, Ref } from 'react';
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -25,6 +24,7 @@ export interface TextTypeOwnProps<T extends ElementType = 'div'> {
   text: string | string[];
   as?: T;
   typingSpeed?: number;
+  charsPerTick?: number;
   initialDelay?: number;
   pauseDuration?: number;
   deletingSpeed?: number;
@@ -99,29 +99,7 @@ const NEIGHBORS: Record<string, string> = {
   9: '80o',
 };
 
-const EFFECTS: Record<
-  Exclude<TextTypeEffect, 'none'>,
-  { keyframes: Keyframe[]; options: KeyframeAnimationOptions }
-> = {
-  fade: {
-    keyframes: [{ opacity: 0 }, { opacity: 1 }],
-    options: { duration: 360, easing: 'cubic-bezier(0.25, 1, 0.5, 1)' },
-  },
-  blur: {
-    keyframes: [
-      { opacity: 0, filter: 'blur(0.3em)' },
-      { opacity: 1, filter: 'blur(0em)' },
-    ],
-    options: { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-  },
-  rise: {
-    keyframes: [
-      { opacity: 0, top: '0.6em' },
-      { opacity: 1, top: '0em' },
-    ],
-    options: { duration: 480, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)' },
-  },
-};
+const TRAILING_FADE_CHAR_COUNT = 3;
 
 const graphemes = (value: string): string[] => {
   if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
@@ -142,6 +120,7 @@ const TextType = <T extends ElementType = 'div'>({
   text,
   as,
   typingSpeed = 50,
+  charsPerTick = 1,
   initialDelay = 0,
   pauseDuration = 2000,
   deletingSpeed = 30,
@@ -199,6 +178,7 @@ const TextType = <T extends ElementType = 'div'>({
   const chars = useMemo(() => graphemes(textArray[index]), [textArray, index]);
   const total = chars.length;
   const shown = reduceMotion ? total : Math.min(count, total);
+  const tickStep = Math.max(1, Math.floor(charsPerTick));
   const minSpeed = variableSpeed?.min ?? typingSpeed;
   const maxSpeed = variableSpeed?.max ?? typingSpeed;
   const pace = (minSpeed + maxSpeed) / 2;
@@ -235,9 +215,10 @@ const TextType = <T extends ElementType = 'div'>({
     return () => observer.disconnect();
   }, [startOnVisible]);
 
+  // Only drive GSAP blink & offsetLeft/offsetTop positioning when gliding cursor is enabled
   useEffect(() => {
     const blink = blinkRef.current;
-    if (!showCursor || !blink) return undefined;
+    if (!cursorGlide || !showCursor || !blink) return undefined;
     gsap.set(blink, { opacity: 1 });
     if (reduceMotion || cursorBlinkDuration <= 0) return undefined;
     const hold = cursorBlinkDuration * 0.7;
@@ -257,13 +238,14 @@ const TextType = <T extends ElementType = 'div'>({
       gsap.killTweensOf(blink);
       blinkTimeline.current = null;
     };
-  }, [showCursor, cursorBlinkDuration, reduceMotion]);
+  }, [cursorGlide, showCursor, cursorBlinkDuration, reduceMotion]);
 
   useIsomorphicLayoutEffect(() => {
     caretPosition.current = null;
-  }, [showCursor]);
+  }, [showCursor, cursorGlide]);
 
   useIsomorphicLayoutEffect(() => {
+    if (!cursorGlide) return;
     placeCursor.current = (instant: boolean) => {
       const caret = caretRef.current;
       const cursor = cursorRef.current;
@@ -273,7 +255,7 @@ const TextType = <T extends ElementType = 'div'>({
       const last = caretPosition.current;
       if (last && Math.abs(last.x - x) < 0.5 && Math.abs(last.y - y) < 0.5) return;
       caretPosition.current = { x, y };
-      if (instant || !last || !cursorGlide || reduceMotion || Math.abs(last.y - y) > 1) {
+      if (instant || !last || reduceMotion || Math.abs(last.y - y) > 1) {
         gsap.killTweensOf(cursor);
         gsap.set(cursor, { x, y });
       } else {
@@ -292,11 +274,11 @@ const TextType = <T extends ElementType = 'div'>({
 
   useEffect(() => {
     const node = containerRef.current;
-    if (!node || typeof ResizeObserver === 'undefined') return undefined;
+    if (!cursorGlide || !node || typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(() => placeCursor.current(true));
     observer.observe(node);
     return () => observer.disconnect();
-  }, [Component]);
+  }, [Component, cursorGlide]);
 
   useEffect(() => {
     if (!isVisible) return undefined;
@@ -333,7 +315,7 @@ const TextType = <T extends ElementType = 'div'>({
           if (follow && follow.trim() && Math.random() < 0.4) plan.push(follow);
           wait(lead + speed(), () => setTypo({ plan, tail: [wrong], fixing: false }));
         } else {
-          wait(lead + speed(), () => setCount(shown + 1));
+          wait(lead + speed(), () => setCount(Math.min(total, shown + tickStep)));
         }
       } else if (loop || index < textArray.length - 1) {
         wait(pauseDuration, () => setIsDeleting(true));
@@ -354,7 +336,7 @@ const TextType = <T extends ElementType = 'div'>({
           });
         }
       } else {
-        wait(deletingSpeed, () => setCount(shown - 1));
+        wait(deletingSpeed, () => setCount(Math.max(0, shown - tickStep)));
       }
     } else {
       wait(0, () => {
@@ -375,6 +357,7 @@ const TextType = <T extends ElementType = 'div'>({
     shown,
     total,
     chars,
+    tickStep,
     selected,
     typo,
     index,
@@ -391,45 +374,81 @@ const TextType = <T extends ElementType = 'div'>({
     reduceMotion,
   ]);
 
-  const animateChar = useCallback(
-    (node: HTMLSpanElement | null) => {
-      if (typeEffect === 'none') return;
-      const effect = EFFECTS[typeEffect];
-      if (!node || !effect || reduceMotion || typeof node.animate !== 'function') return;
-      node.animate(effect.keyframes, effect.options);
-    },
-    [typeEffect, reduceMotion],
-  );
-
   const start = reverseMode ? total - shown : 0;
+  const visibleChars = chars.slice(start, start + shown);
   const marked = Math.min(selected, shown);
-  const correct = chars.slice(start, start + shown).map((char, i) => {
-    const isMarked = reverseMode ? i < marked : i >= shown - marked;
-    return (
-      <span
-        key={start + i}
-        ref={animateChar}
-        className={isMarked ? 'text-type__char text-type__char--selected' : 'text-type__char'}
-      >
-        {char}
-      </span>
+
+  let renderedCorrect: ReactNode;
+  if (marked > 0) {
+    renderedCorrect = visibleChars.map((char, i) => {
+      const isMarked = reverseMode ? i < marked : i >= shown - marked;
+      return (
+        <span
+          key={start + i}
+          className={isMarked ? 'text-type__char text-type__char--selected' : 'text-type__char'}
+        >
+          {char}
+        </span>
+      );
+    });
+  } else {
+    const animateTrail = typeEffect !== 'none' && !reduceMotion && !isDeleting;
+    const settledEnd = animateTrail
+      ? Math.max(0, visibleChars.length - TRAILING_FADE_CHAR_COUNT)
+      : visibleChars.length;
+    const settledText = visibleChars.slice(0, settledEnd).join('');
+    const trailingChars = visibleChars.slice(settledEnd);
+    renderedCorrect = (
+      <>
+        {settledText ? <span>{settledText}</span> : null}
+        {trailingChars.map((char, i) => (
+          <span key={start + settledEnd + i} className="text-type__char text-type__char--enter">
+            {char}
+          </span>
+        ))}
+      </>
     );
-  });
+  }
+
   const mistyped = (typo?.tail ?? []).map((char, i) => (
-    <span key={`typo-${i}`} ref={animateChar} className="text-type__char">
+    <span key={`typo-${i}`} className="text-type__char text-type__char--enter">
       {char}
     </span>
   ));
   if (reverseMode) mistyped.reverse();
 
-  const caret = (
-    <span ref={caretRef} className="text-type__caret">
-      {'\u200B'}
-    </span>
-  );
   const color = textColors.length ? textColors[index % textColors.length] : 'inherit';
   const typing = shown < total || isDeleting || typo !== null;
   const hideCursor = hideCursorWhileTyping && typing;
+  const inlineCursorStyle: CSSProperties | undefined =
+    cursorColor && cursorColor !== 'currentColor'
+      ? ({
+          color: cursorColor,
+          '--tt-blink-duration': `${Math.max(0.2, cursorBlinkDuration * 1.9).toFixed(2)}s`,
+        } as CSSProperties)
+      : ({
+          '--tt-blink-duration': `${Math.max(0.2, cursorBlinkDuration * 1.9).toFixed(2)}s`,
+        } as CSSProperties);
+
+  const inlineCursorNode =
+    showCursor && !cursorGlide && !reduceMotion ? (
+      <span
+        aria-hidden="true"
+        className={`text-type__cursor text-type__cursor--inline text-type__cursor--${cursorStyle} ${hideCursor ? 'text-type__cursor--hidden' : ''} ${cursorClassName}`.trim()}
+        style={inlineCursorStyle}
+      >
+        <span className="text-type__blink">
+          {cursorStyle === 'character' ? cursorCharacter : <span className="text-type__shape" />}
+        </span>
+      </span>
+    ) : null;
+
+  const glideCaret = cursorGlide ? (
+    <span ref={caretRef} className="text-type__caret">
+      {'\u200B'}
+    </span>
+  ) : null;
+
   const customCursorColor =
     cursorColor && cursorColor !== 'currentColor' ? { color: cursorColor } : undefined;
 
@@ -446,11 +465,15 @@ const TextType = <T extends ElementType = 'div'>({
             {prefix}
           </span>
         ) : null}
-        {reverseMode && caret}
-        <span style={{ color }}>{reverseMode ? [...mistyped, ...correct] : [...correct, ...mistyped]}</span>
-        {!reverseMode && caret}
+        {reverseMode && (inlineCursorNode ?? glideCaret)}
+        <span style={{ color }}>
+          {reverseMode ? mistyped : null}
+          {renderedCorrect}
+          {!reverseMode ? mistyped : null}
+        </span>
+        {!reverseMode && (inlineCursorNode ?? glideCaret)}
       </span>
-      {showCursor && !reduceMotion && (
+      {showCursor && cursorGlide && !reduceMotion && (
         <span
           ref={cursorRef}
           aria-hidden="true"

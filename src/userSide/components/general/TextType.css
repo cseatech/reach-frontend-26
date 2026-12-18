@@ -20,6 +20,10 @@
   position: relative;
 }
 
+.text-type__char--enter {
+  animation: text-type-char-in 220ms ease-out both;
+}
+
 .text-type__char--selected {
   background-color: color-mix(in srgb, currentColor 25%, transparent);
 }
@@ -39,8 +43,19 @@
   will-change: transform;
 }
 
+.text-type__cursor--inline {
+  position: static;
+  display: inline-block;
+  will-change: auto;
+  animation: text-type-blink var(--tt-blink-duration, 0.9s) ease-in-out infinite;
+}
+
 .text-type__cursor--hidden {
   opacity: 0;
+}
+
+.text-type__cursor--inline.text-type__cursor--hidden {
+  animation: none;
 }
 
 .text-type__blink {
@@ -64,6 +79,10 @@
   border-radius: 1px;
 }
 
+.text-type__cursor--inline.text-type__cursor--bar .text-type__shape {
+  vertical-align: -0.18em;
+}
+
 .text-type__cursor--block .text-type__shape {
   width: 0.56em;
   height: 1.1em;
@@ -76,4 +95,35 @@
   height: max(2px, 0.075em);
   vertical-align: -0.12em;
   border-radius: 1px;
+}
+
+@keyframes text-type-char-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes text-type-blink {
+  0%,
+  45%,
+  100% {
+    opacity: 1;
+  }
+  55%,
+  90% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-type__char--enter {
+    animation: none;
+  }
+
+  .text-type__cursor--inline {
+    animation: none;
+  }
 }

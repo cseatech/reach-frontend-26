@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BrandBurnMorph } from './BrandBurnMorph';
@@ -26,14 +26,88 @@ interface SlotLinkProps {
   label: string;
   isActive: boolean;
   ariaCurrent?: 'page' | 'location';
+  labelRef?: React.Ref<HTMLSpanElement>;
   onClick: () => void;
 }
 
-/** Style 3: Forged Slot-Roll mechanical dual-text nav link with active float, shine & sparks. */
+interface IndicatorRect {
+  left: number;
+  top: number;
+  width: number;
+}
+
+const INDICATOR_BASELINE_GAP_PX = 5;
+
+function findFirstNonEmptyTextNode(
+  root: HTMLElement,
+): { node: Text; start: number; end: number } | null {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let current = walker.nextNode();
+  while (current) {
+    if (current.nodeType === Node.TEXT_NODE) {
+      const textNode = current as Text;
+      const raw = textNode.nodeValue ?? '';
+      const start = raw.search(/\S/);
+      if (start !== -1) {
+        const end = raw.trimEnd().length;
+        if (end > start) {
+          return { node: textNode, start, end };
+        }
+      }
+    }
+    current = walker.nextNode();
+  }
+  return null;
+}
+
+function measureActiveText(
+  labelEl: HTMLElement,
+  indicatorEl: HTMLElement,
+): IndicatorRect | null {
+  const match = findFirstNonEmptyTextNode(labelEl);
+  if (!match) return null;
+
+  const parentEl =
+    (indicatorEl.offsetParent as HTMLElement | null) || indicatorEl.parentElement;
+  if (!parentEl) return null;
+
+  const range = document.createRange();
+  range.setStart(match.node, match.start);
+  range.setEnd(match.node, match.end);
+
+  const textRect = range.getBoundingClientRect();
+  const parentRect = parentEl.getBoundingClientRect();
+  if (parentRect.width === 0 || textRect.width === 0) return null;
+
+  const ls = Number.parseFloat(getComputedStyle(labelEl).letterSpacing);
+  const letterSpacing = Number.isFinite(ls) && ls > 0 ? ls : 0;
+
+  return {
+    left: textRect.left - parentRect.left - parentEl.clientLeft,
+    top: textRect.bottom - parentRect.top - parentEl.clientTop + INDICATOR_BASELINE_GAP_PX,
+    width: Math.max(0, textRect.width - letterSpacing),
+  };
+}
+
+function getIndicatorBaseWidth(indicatorEl: HTMLElement): number {
+  return indicatorEl.offsetWidth || 100;
+}
+
+function toIndicatorTransform(
+  left: number,
+  top: number,
+  width: number,
+  baseWidth: number,
+): string {
+  return `translate3d(${left.toFixed(2)}px, ${top.toFixed(2)}px, 0) scaleX(${(width / baseWidth).toFixed(5)})`;
+}
+
+/** Style 3: Forged Slot-Roll mechanical dual-text nav link with active float & sparks. */
 export const ForgedSlotNavLink: React.FC<SlotLinkProps> = ({
   label,
   isActive,
   ariaCurrent,
+  labelRef,
   onClick,
 }) => (
   <button
@@ -44,6 +118,9 @@ export const ForgedSlotNavLink: React.FC<SlotLinkProps> = ({
   >
     <span className="reach-nav-label">
       <span className="slot-glow" aria-hidden="true" />
+      <span ref={labelRef} className="reach-nav__label" aria-hidden="true">
+        {label}
+      </span>
       <span className="slot-window">
         <span className="slot-text slot-text--idle">{label}</span>
         <span className="slot-text slot-text--active" aria-hidden="true">
@@ -76,9 +153,6 @@ export const ForgedSlotNavLink: React.FC<SlotLinkProps> = ({
         <span className="slot-spark slot-spark--5" />
         <span className="slot-spark slot-spark--6" />
         <span className="slot-spark slot-spark--7" />
-      </span>
-      <span className="slot-underline" aria-hidden="true">
-        <span className="slot-underline__shine" />
       </span>
     </span>
   </button>
@@ -805,6 +879,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     onLogout?.();
   };
 
+  const navRef = useRef<HTMLElement>(null);
+  const labelRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const prevRectRef = useRef<IndicatorRect | null>(null);
+  const activeAnimRef = useRef<Animation | null>(null);
+
   const isLinkActive = (link: NavItem) => {
     const isAboutRoute =
       currentView === 'about' ||
@@ -828,6 +908,191 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
     return false;
   };
+
+  const activeNavIndex = NAV_LINKS.findIndex((link) => isLinkActive(link));
+  const activeIndexRef = useRef(activeNavIndex);
+
+  useLayoutEffect(() => {
+    activeIndexRef.current = activeNavIndex;
+  }, [activeNavIndex]);
+
+  const snapIndicatorTo = useCallback((index: number) => {
+    const indicator = indicatorRef.current;
+    const label = index >= 0 ? labelRefs.current[index] : null;
+    if (!indicator || !label) return;
+
+    const nextRect = measureActiveText(label, indicator);
+    if (!nextRect) return;
+
+    activeAnimRef.current?.cancel();
+    activeAnimRef.current = null;
+
+    const baseWidth = getIndicatorBaseWidth(indicator);
+    indicator.style.transform = toIndicatorTransform(
+      nextRect.left,
+      nextRect.top,
+      nextRect.width,
+      baseWidth,
+    );
+    indicator.style.opacity = '1';
+    prevRectRef.current = nextRect;
+  }, []);
+
+  // Two-phase GPU-composited "Trace & Travel" indicator across active nav link transitions
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const indicator = indicatorRef.current;
+    if (!nav || !indicator) return;
+
+    if (activeNavIndex < 0) {
+      activeAnimRef.current?.cancel();
+      activeAnimRef.current = null;
+      indicator.style.opacity = '0';
+      prevRectRef.current = null;
+      return;
+    }
+
+    const label = labelRefs.current[activeNavIndex];
+    if (!label) return;
+
+    const nextRect = measureActiveText(label, indicator);
+    if (!nextRect) return;
+
+    let startRect = prevRectRef.current;
+    const previousAnim = activeAnimRef.current;
+    if (previousAnim) {
+      if (previousAnim.playState === 'running') {
+        const parentEl =
+          (indicator.offsetParent as HTMLElement | null) || indicator.parentElement || nav;
+        const parentRect = parentEl.getBoundingClientRect();
+        const indRect = indicator.getBoundingClientRect();
+        if (indRect.width > 0.5) {
+          startRect = {
+            left: indRect.left - parentRect.left - parentEl.clientLeft,
+            top: indRect.top - parentRect.top - parentEl.clientTop,
+            width: indRect.width,
+          };
+        }
+      }
+      // Always cancel prior WAAPI animation so `fill: 'forwards'` never overrides inline styles
+      previousAnim.cancel();
+      activeAnimRef.current = null;
+    }
+
+    const baseWidth = getIndicatorBaseWidth(indicator);
+    const finalTransform = toIndicatorTransform(
+      nextRect.left,
+      nextRect.top,
+      nextRect.width,
+      baseWidth,
+    );
+
+    if (!startRect || reduceMotion || typeof indicator.animate !== 'function') {
+      indicator.style.transform = finalTransform;
+      indicator.style.opacity = '1';
+      prevRectRef.current = nextRect;
+      return;
+    }
+
+    if (
+      Math.abs(startRect.left - nextRect.left) < 0.5 &&
+      Math.abs(startRect.top - nextRect.top) < 0.5 &&
+      Math.abs(startRect.width - nextRect.width) < 0.5
+    ) {
+      indicator.style.transform = finalTransform;
+      indicator.style.opacity = '1';
+      prevRectRef.current = nextRect;
+      return;
+    }
+
+    const bridgeLeft = Math.min(startRect.left, nextRect.left);
+    const bridgeRight = Math.max(startRect.left + startRect.width, nextRect.left + nextRect.width);
+    const bridgeWidth = Math.max(0, bridgeRight - bridgeLeft);
+
+    indicator.style.opacity = '1';
+    const anim = indicator.animate(
+      [
+        {
+          transform: toIndicatorTransform(
+            startRect.left,
+            nextRect.top,
+            startRect.width,
+            baseWidth,
+          ),
+          offset: 0,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        },
+        {
+          transform: toIndicatorTransform(bridgeLeft, nextRect.top, bridgeWidth, baseWidth),
+          offset: 0.42,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        },
+        {
+          transform: finalTransform,
+          offset: 1,
+        },
+      ],
+      {
+        duration: 360,
+        fill: 'forwards',
+      },
+    );
+
+    indicator.style.transform = finalTransform;
+    activeAnimRef.current = anim;
+    prevRectRef.current = nextRect;
+
+    anim.onfinish = () => {
+      if (activeAnimRef.current === anim) {
+        indicator.style.transform = finalTransform;
+        activeAnimRef.current = null;
+        anim.cancel();
+      }
+    };
+  }, [activeNavIndex, reduceMotion]);
+
+  // Keep indicator snapped on viewport resize or Syne font load without a travel animation
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return undefined;
+
+    let resizeRaf = 0;
+    const realign = () => {
+      if (activeIndexRef.current >= 0) {
+        snapIndicatorTo(activeIndexRef.current);
+      }
+    };
+    const scheduleRealign = () => {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        realign();
+      });
+    };
+
+    const ro = new ResizeObserver(scheduleRealign);
+    ro.observe(nav);
+    for (const label of labelRefs.current) {
+      if (label) ro.observe(label);
+    }
+
+    window.addEventListener('resize', scheduleRealign, { passive: true });
+    let cancelled = false;
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) realign();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      ro.disconnect();
+      window.removeEventListener('resize', scheduleRealign);
+      activeAnimRef.current?.cancel();
+      activeAnimRef.current = null;
+    };
+  }, [snapIndicatorTo]);
 
   const getAriaCurrent = (link: NavItem): 'page' | 'location' | undefined => {
     if (!isLinkActive(link)) return undefined;
@@ -875,16 +1140,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* Desktop primary navigation */}
-          <nav className="reach-nav" aria-label="Primary">
-            {NAV_LINKS.map((link) => (
+          <nav ref={navRef} className="reach-nav" aria-label="Primary">
+            {NAV_LINKS.map((link, index) => (
               <ForgedSlotNavLink
                 key={link.label}
                 label={link.label}
                 isActive={isLinkActive(link)}
                 ariaCurrent={getAriaCurrent(link)}
+                labelRef={(el) => {
+                  labelRefs.current[index] = el;
+                }}
                 onClick={() => handleLinkClick(link)}
               />
             ))}
+            <span ref={indicatorRef} className="reach-nav__indicator" aria-hidden="true" />
           </nav>
 
           {/* Desktop auth CTAs (separated Login & Register, or Profile & Logout) */}
