@@ -1,10 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation,type RouteProps } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import LoginPage from './userSide/pages/LoginPage';
-import RegisterPage from './userSide/pages/RegisterPage';
-import ForgotPasswordPage from './userSide/pages/ForgotPasswordPage';
-import ProfilePage from './userSide/pages/ProfilePage';
 import AdminLoginPage from './adminSide/pages/AdminLoginPage';
 import CertAdminPage from './adminSide/pages/CertAdminPage';
 import EventList from './adminSide/pages/EventListPage';
@@ -113,7 +109,7 @@ function MainLayout() {
   if (
     auth.isInitialized &&
     isRoleRoute &&
-    (!auth.isAuthenticated || !isSuperAdmin)
+    (!auth.isAuthenticated || !isAdmin)
   ) {
     return <Navigate to="/admin/login" replace />;
   }
@@ -133,14 +129,7 @@ function MainLayout() {
     <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black flex flex-col justify-between">
       <IgnisCanvas />
 
-      <Navbar
-        onOpenRegister={() => navigate("/register")}
-        onOpenLogin={() => navigate("/login")}
-        currentUser={currentUser}
-        onLogout={auth.logout}
-        currentView={currentView}
-        onNavigate={handleNavigate}
-      />
+      
       <AnimatePresence mode="wait">
         <motion.div
           key={location.pathname}
@@ -151,13 +140,23 @@ function MainLayout() {
           className="flex-1 flex flex-col"
         >
           <Routes location={location}>
+            <Route element={<Navbar
+        onOpenRegister={() => navigate("/register")}
+        onOpenLogin={() => navigate("/login")}
+        currentUser={currentUser}
+        onLogout={auth.logout}
+        currentView={currentView}
+        onNavigate={handleNavigate}
+      />}>
+
             {(allRoutes as unknown as Record<string, unknown>[]).map(
               (route, index) => {
                 const routeProps = toJsxRouteProps(route);
                 return <Route key={routeProps.path ?? index} {...routeProps} />;
               },
             )}
-            {/*
+            </Route>
+            
             <Route path="/admin/certificates" element={<CertAdminPage />} />
               <Route path="/admin/certificate" element={<CertAdminPage />} />
             <Route path="/admin/events" element={<EventList />} />
@@ -172,12 +171,10 @@ function MainLayout() {
             <Route
               path="/admin/login"
               element={
-                <PageWrapper>
                   <AdminLoginPage />
-                </PageWrapper>
               }
             />
-            */}
+          
           </Routes>
         </motion.div>
       </AnimatePresence>
