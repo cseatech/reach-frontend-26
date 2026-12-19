@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildFlatFlagEvalGlsl,
   createPyrographyCanvasSet,
@@ -49,7 +49,12 @@ const RYE_FONT_PRELOAD: Promise<void> =
 
 export interface BurntScrollProps {
   children?: ReactNode;
-  paragraphs?: ParchmentParagraphSpec[];
+  variant?: 'card' | 'banner';
+  heading?: string;
+  headingId?: string;
+  subheading?: string;
+  paragraphs?: Array<ParchmentParagraphSpec | string>;
+  headingScale?: number;
   canInit?: boolean;
   revealed?: boolean;
   active?: boolean;
@@ -73,11 +78,14 @@ export interface BurntInkParagraphProps {
   className?: string;
 }
 
-const GRID_X = 22;
+const CARD_GRID_X = 22;
+const BANNER_GRID_X = 28;
 const GRID_Y = 14;
-const CANVAS_BLEED_PX = 32;
+const CARD_BLEED_PX = 32;
+const BANNER_BLEED_PX = 44;
 const COOL_DURATION_SEC = 0.16;
-const SPARK_COUNT = 26;
+const CARD_SPARK_COUNT = 26;
+const BANNER_SPARK_COUNT = 22;
 const TYPING_DELAY_AFTER_REVEAL_SEC = 0;
 const ZOOM_SETTLE_MS = 500;
 const BRAND_TYPE_SEC = 0.25;
@@ -144,24 +152,20 @@ void main() {
   if (gl_FrontFacing) {
     vec4 inkSample = texture2D(uTextTex, vUv);
     float grain = dot(parch.rgb, vec3(0.3, 0.59, 0.11));
-    float inkGrain = mix(0.84, 1.24, smoothstep(0.45, 0.9, grain));
+    float inkGrain = mix(0.975, 1.025, smoothstep(0.45, 0.9, grain));
     surface = mix(parch.rgb, inkSample.rgb * inkGrain, inkSample.a);
 
-    if (uAbacusReveal > 0.01 && inkSample.a > 0.08) {
-      float abacusCenter = texture2D(uAbacusGlowTex, vUv).a;
-      if (abacusCenter > 0.02) {
-        vec2 stepUv = vec2(0.0014, 0.0018);
-        float n1 = texture2D(uAbacusGlowTex, vUv + vec2(stepUv.x, 0.0)).a;
-        float n2 = texture2D(uAbacusGlowTex, vUv - vec2(stepUv.x, 0.0)).a;
-        float n3 = texture2D(uAbacusGlowTex, vUv + vec2(0.0, stepUv.y)).a;
-        float n4 = texture2D(uAbacusGlowTex, vUv - vec2(0.0, stepUv.y)).a;
-        float minNbr = min(min(n1, n2), min(n3, n4));
-        float outline = clamp(abacusCenter - minNbr * 0.9, 0.0, 1.0);
-        float pulse = smoothstep(0.25, 0.92, 0.5 + 0.5 * sin(uEmberTime * 2.8 - vUv.x * 13.0));
-        vec3 glint = mix(emberRed, mix(marigold, turmeric, pulse), pulse);
-        surface = min(
-          surface + glint * (outline * 0.55 + abacusCenter * 0.08 * pulse) * uAbacusReveal,
-          turmeric
+    if (uAbacusReveal > 0.01 && inkSample.a > 0.14) {
+      float titleMask = texture2D(uAbacusGlowTex, vUv).a;
+      if (titleMask > 0.24) {
+        float pulse = smoothstep(0.25, 0.92, 0.5 + 0.5 * sin(uEmberTime * 2.5 - vUv.x * 11.0));
+        vec3 emberSheen = mix(emberRed * 0.72, marigold * 0.68, pulse * 0.65);
+        // Inner ember shimmer confined strictly inside solid soot strokes (zero yellow outer border)
+        float sheenMask = smoothstep(0.38, 0.95, titleMask) * smoothstep(0.38, 0.92, inkSample.a);
+        surface = mix(
+          surface,
+          min(surface + emberSheen * (0.24 + 0.14 * pulse), turmeric),
+          sheenMask * 0.32 * uAbacusReveal
         );
       }
     }
@@ -269,10 +273,15 @@ export const BurntInkParagraph: FC<BurntInkParagraphProps> = ({ text, brandPrefi
   <p className="burnt-scroll-sr">{`${brandPrefix}${text}`}</p>
 );
 
-/** Right-side burnt parchment sheet with synced zoom-in entrance & locked-60fps burn typing. */
+/** Burnt parchment sheet (card or horizontal banner) with synced zoom-in entrance & locked-60fps burn typing. */
 export const BurntScroll: FC<BurntScrollProps> = ({
   children,
+  variant = 'card',
+  heading,
+  headingId,
+  subheading,
   paragraphs: paragraphsProp,
+  headingScale,
   canInit = true,
   revealed,
   active = true,
@@ -283,6 +292,13 @@ export const BurntScroll: FC<BurntScrollProps> = ({
   onTypingComplete,
   className = '',
 }) => {
+  const isBanner = variant === 'banner';
+  const gridX = isBanner ? BANNER_GRID_X : CARD_GRID_X;
+  const gridY = GRID_Y;
+  const canvasBleedPx = isBanner ? BANNER_BLEED_PX : CARD_BLEED_PX;
+  const sparkCount = isBanner ? BANNER_SPARK_COUNT : CARD_SPARK_COUNT;
+  const sparkSeedBase = isBanner ? 202768 : 202756;
+
   const wrapRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -329,14 +345,48 @@ export const BurntScroll: FC<BurntScrollProps> = ({
 
   const [extractedParagraphs, setExtractedParagraphs] =
     useState<ParchmentParagraphSpec[]>(DEFAULT_PARAGRAPHS);
-  const [sheetWidth, setSheetWidth] = useState(600);
+  const [sheetWidth, setSheetWidth] = useState(isBanner ? 960 : 600);
   const [inView, setInView] = useState(true);
   const [fallbackActive, setFallbackActive] = useState(false);
 
-  const paragraphs = paragraphsProp && paragraphsProp.length > 0 ? paragraphsProp : extractedParagraphs;
-  const paragraphsKey = paragraphs
-    .map((para) => `${para.brandPrefix ?? ''}\u0000${para.text}`)
-    .join('\u0001');
+  const bodySpecs = useMemo<ParchmentParagraphSpec[]>(
+    () =>
+      paragraphsProp && paragraphsProp.length > 0
+        ? paragraphsProp.map((item) =>
+            typeof item === 'string'
+              ? { text: item, align: isBanner ? 'center' : 'left', role: 'body' }
+              : { align: isBanner ? 'center' : 'left', role: 'body', ...item },
+          )
+        : isBanner
+          ? []
+          : extractedParagraphs,
+    [paragraphsProp, isBanner, extractedParagraphs],
+  );
+
+  const paragraphs = useMemo<ParchmentParagraphSpec[]>(() => {
+    const specs: ParchmentParagraphSpec[] = [];
+    if (heading) {
+      specs.push({
+        brandPrefix: heading,
+        text: '',
+        align: isBanner ? 'center' : 'left',
+        role: 'heading',
+      });
+    }
+    if (subheading) {
+      specs.push({
+        text: subheading,
+        align: isBanner ? 'center' : 'left',
+        role: 'subheading',
+      });
+    }
+    specs.push(...bodySpecs);
+    return specs;
+  }, [heading, subheading, isBanner, bodySpecs]);
+
+  const layoutKey = `${variant}:${headingScale ?? ''}:${paragraphs
+    .map((para) => `${para.role ?? ''}:${para.align ?? ''}:${para.brandPrefix ?? ''}\u0000${para.text}`)
+    .join('\u0001')}`;
   const paragraphsRef = useRef(paragraphs);
   useEffect(() => {
     paragraphsRef.current = paragraphs;
@@ -350,7 +400,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
 
   // Extract verbatim copy if passed via children ghosts
   useEffect(() => {
-    if (paragraphsProp && paragraphsProp.length > 0) return;
+    if ((paragraphsProp && paragraphsProp.length > 0) || isBanner) return;
     const contentEl = contentRef.current;
     if (!contentEl) return;
     const ghosts = contentEl.querySelectorAll('.about-type-ghost');
@@ -373,7 +423,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
         setExtractedParagraphs(extracted);
       });
     }
-  }, [children, paragraphsProp]);
+  }, [children, paragraphsProp, isBanner]);
 
   useEffect(() => {
     const wrapEl = wrapRef.current;
@@ -393,7 +443,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
   }, []);
 
   const [fallbackUrl, setFallbackUrl] = useState('');
-  const [measuredCssHeight, setMeasuredCssHeight] = useState<number>(440);
+  const [measuredCssHeight, setMeasuredCssHeight] = useState<number>(isBanner ? 320 : 440);
 
   // Build static fallback only after staggered initialization turns on & font preload settles
   useEffect(() => {
@@ -405,7 +455,10 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       if (cancelled) return;
       const liveW = wrapRef.current?.offsetWidth;
       const targetW = liveW && liveW > 120 ? liveW : sheetWidth;
-      const layout = measureParchmentLayout(targetW, paragraphsRef.current, BRANDED_FONT_FAMILY);
+      const layout = measureParchmentLayout(targetW, paragraphsRef.current, BRANDED_FONT_FAMILY, {
+        variant,
+        headingScale,
+      });
       const set = createPyrographyCanvasSet(layout, true);
       setMeasuredCssHeight(layout.cssHeight);
       if (set.fallbackUrl) setFallbackUrl(set.fallbackUrl);
@@ -414,7 +467,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [canInit, effectiveFallback, sheetWidth, paragraphsKey]);
+  }, [canInit, effectiveFallback, sheetWidth, layoutKey, variant, headingScale]);
 
   const initialCssHeight = measuredCssHeight;
 
@@ -487,8 +540,8 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     let uSparkCamZLoc: WebGLUniformLocation | null = null;
     let uSparkDprLoc: WebGLUniformLocation | null = null;
 
-    const { indices } = buildMeshGrid(GRID_X, GRID_Y);
-    const sparkPool = createSparkPool(SPARK_COUNT, 202756);
+    const { indices } = buildMeshGrid(gridX, gridY);
+    const sparkPool = createSparkPool(sparkCount, sparkSeedBase);
 
     const initTextureParams = (tex: WebGLTexture, srcCanvas: HTMLCanvasElement) => {
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -827,15 +880,17 @@ export const BurntScroll: FC<BurntScrollProps> = ({
         gl.uniform1f(uSparkCamZLoc, camZ);
         gl.uniform1f(uSparkDprLoc, currentDpr);
 
-        gl.drawArrays(gl.POINTS, 0, sparkPool.getDrawCount(SPARK_COUNT));
+        gl.drawArrays(gl.POINTS, 0, sparkPool.getDrawCount(sparkCount));
         gl.disableVertexAttribArray(aSparkDataLoc);
         gl.depthMask(true);
       }
     };
 
+    const shouldAnimate = () => activeRef.current || (startTypingRef.current && !typingComplete);
+
     const tick = (now: number) => {
       rafId = 0;
-      if (disposed || !glInitialized || !activeRef.current || document.hidden || contextLost) {
+      if (disposed || !glInitialized || !shouldAnimate() || document.hidden || contextLost) {
         return;
       }
 
@@ -843,12 +898,15 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       lastTime = now;
       emberTime += dt;
 
-      breezeClock += dt;
-      flagTime += dt;
-      const cycle = breezeClock % 5.6;
-      const swell = cycle < 3.2 ? Math.pow(Math.sin((cycle / 3.2) * Math.PI), 1.45) : 0;
-      const flutter = 0.03 * Math.sin(breezeClock * 1.35);
-      flagStrength = Math.max(0.18, Math.min(1, 0.22 + 0.78 * swell + flutter));
+      if (activeRef.current) {
+        breezeClock += dt;
+        flagTime += dt;
+        const cycle = breezeClock % 5.6;
+        const swell = cycle < 3.2 ? Math.pow(Math.sin((cycle / 3.2) * Math.PI), 1.45) : 0;
+        const flutter = 0.03 * Math.sin(breezeClock * 1.35);
+        const flagTarget = Math.max(0.18, Math.min(1, 0.22 + 0.78 * swell + flutter));
+        flagStrength += (flagTarget - flagStrength) * Math.min(1, dt * 6);
+      }
 
       if (!typingArmed && startTypingRef.current && ryeFontReady) {
         typingDelayRemaining -= dt;
@@ -863,8 +921,8 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       }
 
       if (visible) {
-        if (sparkBuffer) {
-          sparkPool.update(dt, emberTime, flagStrength, 1.0, SPARK_COUNT, (u, v) =>
+        if (activeRef.current && sparkBuffer) {
+          sparkPool.update(dt, emberTime, flagStrength, 1.0, sparkCount, (u, v) =>
             projectFlatSheetPoint(u, v, sheetAspect, rotRad, flagTime, flagStrength, camZ),
           );
           gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
@@ -875,7 +933,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
         drawFrame();
       }
 
-      if (!typingComplete || visible) {
+      if ((startTypingRef.current && !typingComplete) || (activeRef.current && visible)) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
@@ -885,7 +943,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
         !rafId &&
         !disposed &&
         glInitialized &&
-        activeRef.current &&
+        shouldAnimate() &&
         !document.hidden &&
         !contextLost &&
         (!typingComplete || visible)
@@ -910,9 +968,9 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       lastResizedW = sheetW;
       lastResizedH = sheetH;
 
-      const cw = sheetW + CANVAS_BLEED_PX * 2;
-      const ch = sheetH + CANVAS_BLEED_PX * 2;
-      currentDpr = Math.min(window.devicePixelRatio || 1, 1.2);
+      const cw = sheetW + canvasBleedPx * 2;
+      const ch = sheetH + canvasBleedPx * 2;
+      currentDpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       canvas.width = Math.round(cw * currentDpr);
       canvas.height = Math.round(ch * currentDpr);
@@ -930,7 +988,8 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     const checkInitialView = () => {
       const rect = wrapEl.getBoundingClientRect();
       const vh = window.innerHeight || document.documentElement.clientHeight;
-      visible = rect.width > 0 && rect.height > 0 && rect.bottom > -150 && rect.top < vh + 150;
+      visible = rect.width > 0 && rect.height > 0 && rect.bottom > -140 && rect.top < vh + 140;
+      setInView(visible);
     };
     checkInitialView();
 
@@ -945,12 +1004,12 @@ export const BurntScroll: FC<BurntScrollProps> = ({
             cancelAnimationFrame(rafId);
             rafId = 0;
           }
-        } else if (glInitialized && activeRef.current) {
+        } else if (glInitialized && shouldAnimate()) {
           drawFrame();
           wake();
         }
       },
-      { threshold: 0, rootMargin: '150px 0px' },
+      { threshold: 0, rootMargin: '140px 0px' },
     );
     io.observe(wrapEl);
 
@@ -961,7 +1020,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
           cancelAnimationFrame(rafId);
           rafId = 0;
         }
-      } else if (glInitialized && activeRef.current && (!typingComplete || visible)) {
+      } else if (glInitialized && shouldAnimate() && (!typingComplete || visible)) {
         wake();
       }
     };
@@ -989,7 +1048,10 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       ryeFontReady = true;
 
       const liveW = wrapEl.offsetWidth > 120 ? wrapEl.offsetWidth : sheetWidth;
-      const layout = measureParchmentLayout(liveW, paragraphsRef.current, BRANDED_FONT_FAMILY);
+      const layout = measureParchmentLayout(liveW, paragraphsRef.current, BRANDED_FONT_FAMILY, {
+        variant,
+        headingScale,
+      });
       const pyroSet = createPyrographyCanvasSet(layout, false);
       sheetEl.style.height = `${layout.cssHeight}px`;
       setMeasuredCssHeight(layout.cssHeight);
@@ -1021,7 +1083,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
         return;
       }
 
-      const gridData = buildMeshGrid(GRID_X, GRID_Y);
+      const gridData = buildMeshGrid(gridX, gridY);
       gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, gridData.uvs, gl.STATIC_DRAW);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuffer);
@@ -1080,10 +1142,26 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       if (scrollProgram) gl.deleteProgram(scrollProgram);
       if (sparkProgram) gl.deleteProgram(sparkProgram);
     };
-  }, [canInit, reduceMotion, rotation, sheetWidth, paragraphsKey]);
+  }, [
+    canInit,
+    reduceMotion,
+    rotation,
+    sheetWidth,
+    layoutKey,
+    variant,
+    headingScale,
+    gridX,
+    gridY,
+    canvasBleedPx,
+    sparkCount,
+    sparkSeedBase,
+  ]);
 
   return (
-    <div ref={wrapRef} className={`burnt-scroll-wrap ${className}`.trim()}>
+    <div
+      ref={wrapRef}
+      className={`burnt-scroll-wrap ${isBanner ? 'burnt-scroll-wrap--banner' : ''} ${className}`.trim()}
+    >
       <div
         className={[
           'burnt-scroll-stage',
@@ -1123,7 +1201,9 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       </div>
 
       <div className="burnt-scroll-sr">
-        {paragraphs.map((para, idx) => (
+        {heading ? <h2 id={headingId}>{heading}</h2> : null}
+        {subheading ? <p>{subheading}</p> : null}
+        {bodySpecs.map((para, idx) => (
           <p key={idx}>
             {para.brandPrefix ?? ''}
             {para.text}
