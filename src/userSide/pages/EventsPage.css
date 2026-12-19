@@ -1,0 +1,23 @@
+.events-page {
+  --navbar-height: 3.5rem;
+}
+
+@media (min-width: 768px) {
+  .events-page {
+    --navbar-height: 4.25rem;
+  }
+}
+
+/* Fixed strictly below Navbar height so tall scrollable Events pages never allocate an oversized canvas */
+.events-burn-transition.about-burn-transition {
+  position: fixed;
+  top: var(--navbar-height, 3.5rem);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  contain: layout style paint;
+}

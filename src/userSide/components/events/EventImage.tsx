@@ -11,12 +11,12 @@ export const EventImage: React.FC<EventImageProps> = ({
   fallbackSrc = '/events_images/placeholder.jpg',
   alt,
   className,
+  decoding = 'async',
+  loading = 'lazy',
   ...props
 }) => {
   const imgSrc = getEventImage(eventName);
-  
-
-const [currentSrc, setCurrentSrc] = useState(imgSrc);
+  const [currentSrc, setCurrentSrc] = useState(imgSrc);
 
   const handleError = () => {
     setCurrentSrc(fallbackSrc);
@@ -25,6 +25,8 @@ const [currentSrc, setCurrentSrc] = useState(imgSrc);
     <img
       src={currentSrc}
       alt={alt || eventName}
+      decoding={decoding}
+      loading={loading}
       onError={handleError}
       className={className}
       {...props}

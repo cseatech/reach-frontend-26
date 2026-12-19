@@ -1,6 +1,6 @@
 'use client';
 
-import { Children, Fragment, isValidElement, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
 export interface ScrollStackItemProps {
   children?: ReactNode;
@@ -24,6 +24,7 @@ export interface ScrollStackProps {
   smoothScroll?: boolean;
   snap?: boolean;
   useWindowScroll?: boolean;
+  paused?: boolean;
   onStackComplete?: () => void;
 }
 
@@ -72,7 +73,7 @@ const CARD_SHADOW = [
 
 export const ScrollStackItem = ({ children, itemClassName = '', style }: ScrollStackItemProps) => (
   <div
-    className={`relative box-border h-80 w-full origin-top rounded-[28px] p-10 [background:light-dark(#ffffff,#18181b)] [color:light-dark(#18181b,#fafafa)] will-change-transform ${itemClassName}`.trim()}
+    className={`relative box-border h-80 w-full origin-top rounded-[28px] p-10 [background:light-dark(#ffffff,#18181b)] [color:light-dark(#18181b,#fafafa)] ${itemClassName}`.trim()}
     style={{ boxShadow: CARD_SHADOW, ...style }}
   >
     {children}
@@ -99,6 +100,7 @@ const ScrollStack = ({
   smoothScroll = true,
   snap = false,
   useWindowScroll = false,
+  paused = false,
   onStackComplete
 }: ScrollStackProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -106,7 +108,15 @@ const ScrollStack = ({
   const endRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<StackSettings | null>(null);
   const scheduleRef = useRef<(() => void) | null>(null);
+  const pausedRef = useRef(paused);
   const items = Children.toArray(children);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+    if (!paused) {
+      scheduleRef.current?.();
+    }
+  }, [paused]);
 
   useLayoutEffect(() => {
     settingsRef.current = {
@@ -124,7 +134,9 @@ const ScrollStack = ({
       snap,
       onStackComplete
     };
-    scheduleRef.current?.();
+    if (!paused) {
+      scheduleRef.current?.();
+    }
   });
 
   useLayoutEffect(() => {
@@ -247,7 +259,7 @@ const ScrollStack = ({
     };
 
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (!pausedRef.current && !frame) frame = requestAnimationFrame(update);
     };
 
     const step = (now: number) => {
@@ -300,13 +312,14 @@ const ScrollStack = ({
     };
 
     const onScroll = () => {
+      if (pausedRef.current) return;
       schedule();
       if (!gliding) settleSoon();
     };
 
     const onWheel = (input: Event) => {
       const event = input as WheelEvent;
-      if (!settingsRef.current?.smoothScroll || motion.matches || event.defaultPrevented || event.ctrlKey) return;
+      if (pausedRef.current || !settingsRef.current?.smoothScroll || motion.matches || event.defaultPrevented || event.ctrlKey) return;
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       const page = windowed ? window.innerHeight : root.clientHeight;
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? page : 1);
@@ -339,7 +352,9 @@ const ScrollStack = ({
     window.addEventListener('pointercancel', onRelease, { passive: true });
     window.addEventListener('resize', schedule);
     scheduleRef.current = schedule;
-    update();
+    if (!pausedRef.current) {
+      update();
+    }
 
     return () => {
       cancelAnimationFrame(frame);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -14,11 +14,14 @@ import { EventImage } from "./EventImage";
 import ScrollStack, { ScrollStackItem } from "./ScrollStack";
 
 function useIsMobile(breakpoint = 768): boolean {
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia(`(max-width: ${breakpoint - 1}px)`).matches
+      : false,
+  );
   useEffect(() => {
     const mql = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
     const onChange = () => setIsMobile(mql.matches);
-    setIsMobile(mql.matches);
     mql.addEventListener?.("change", onChange);
     return () => mql.removeEventListener?.("change", onChange);
   }, [breakpoint]);
@@ -200,14 +203,15 @@ interface EventStackCardProps {
   index: number;
 }
 
-const EventStackCard: React.FC<EventStackCardProps> = ({ ev }) => {
+const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const shouldReduceMotion = useReducedMotion();
   const isMobile = useIsMobile();
 
-  const contactEntries: [string, string][] = ev.contact
-    ? Object.entries(ev.contact as Record<string, string>)
-    : [];
+  const contactEntries: [string, string][] = useMemo(
+    () => (ev.contact ? Object.entries(ev.contact as Record<string, string>) : []),
+    [ev.contact],
+  );
   const teamSize = ev.max_team_size ?? 1;
   const panelId = `event-details-${ev.event_id}`;
 
@@ -239,6 +243,8 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev }) => {
               <EventImage
                 key={ev.event_name}
                 eventName={ev.event_name}
+                decoding="async"
+                loading={index === 0 ? "eager" : "lazy"}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -457,10 +463,12 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev }) => {
 
 interface PublicEventViewProps {
   isLoggedIn?: boolean;
+  isMotionActive?: boolean;
 }
 
 export const PublicEventView: React.FC<PublicEventViewProps> = ({
   isLoggedIn = false,
+  isMotionActive = true,
 }) => {
   const navigate = useNavigate();
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -487,6 +495,14 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
   }, []);
 
   const stackEvents = events;
+  const eventStats = useMemo(
+    () => [
+      { label: "Featured Events", value: `${stackEvents.length}` },
+      { label: "Event Tracks", value: "2" },
+      { label: "Prize Pool", value: "₹25K+" },
+    ],
+    [stackEvents.length],
+  );
 
   return (
     <div
@@ -502,6 +518,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
         dimAmount={0.12}
         useWindowScroll={true}
         holdDistance={80}
+        paused={!isMotionActive}
         className="[&>div]:px-0"
       >
         {/* Hero Header Card */}
@@ -535,11 +552,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
 
           {/* Stats Bar */}
           <div className="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
-            {[
-              { label: "Featured Events", value: `${stackEvents.length}` },
-              { label: "Event Tracks", value: "2" },
-              { label: "Prize Pool", value: "₹25K+" },
-            ].map(({ label, value }) => (
+            {eventStats.map(({ label, value }) => (
               <div
                 key={label}
                 className="text-center rounded-none py-3 px-2 sm:py-4 sm:px-3"
@@ -582,6 +595,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
           rotationAmount={1.5}
           useWindowScroll={true}
           holdDistance={120}
+          paused={!isMotionActive}
           className="[&>div]:px-0"
         >
           {loading ? (
