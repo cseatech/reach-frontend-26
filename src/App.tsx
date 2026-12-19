@@ -1,8 +1,7 @@
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation,type RouteProps } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, type RouteProps } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AdminLoginPage from './adminSide/pages/AdminLoginPage';
-import CertAdminPage from './adminSide/pages/CertAdminPage';
 import EventList from './adminSide/pages/EventListPage';
 import { AdminEventPage } from './adminSide/pages/AdminEventPage';
 import SuperEventListPage from './adminSide/pages/SuperEventListPage';
@@ -12,6 +11,8 @@ import type { Variants } from 'framer-motion';
 import { SuperAdminStatsPAge } from './adminSide/pages/SuperAdminStatsPage';
 import { Navbar, type AppView } from "./userSide/components/navbar/Navbar";
 import { allRoutes } from "./routes/index";
+import { adminRoutes } from "./routes/adminRoutes";
+import { AdminWrapper } from "./adminSide/components/AdminWrapper";
 import { IgnisCanvas } from "./userSide/components/home/IgnisCanvas";
 
 // Ensure browser does not interfere with custom smooth scrolls
@@ -106,6 +107,12 @@ function MainLayout() {
     location.pathname.startsWith('/superadmin/events/');
   const isRoleRoute = isSuperAdmin ? isSuperAdminRoute : isAdminEventsRoute;
 
+  const isAdminLayoutRoute =
+    location.pathname === '/admin' ||
+    location.pathname.startsWith('/admin/') ||
+    location.pathname === '/superadmin' ||
+    location.pathname.startsWith('/superadmin/');
+
   if (
     auth.isInitialized &&
     isRoleRoute &&
@@ -124,12 +131,21 @@ function MainLayout() {
     return <Navigate to={isSuperAdmin ? '/superadmin/home' : '/admin/events'} replace />;
   }
 
-
   return (
-    <div className="relative min-h-screen bg-[#020814] text-slate-100 selection:bg-cyan-500 selection:text-black flex flex-col justify-between">
+    <div className="relative min-h-screen flex flex-col justify-between">
       <IgnisCanvas />
 
-      
+      {!isAdminLayoutRoute && (
+        <Navbar
+          onOpenRegister={() => navigate("/register")}
+          onOpenLogin={() => navigate("/login")}
+          currentUser={currentUser}
+          onLogout={auth.logout}
+          currentView={currentView}
+          onNavigate={handleNavigate}
+        />
+      )}
+
       <AnimatePresence mode="wait">
         <motion.div
           key={location.pathname}
@@ -140,41 +156,28 @@ function MainLayout() {
           className="flex-1 flex flex-col"
         >
           <Routes location={location}>
-            <Route element={<Navbar
-        onOpenRegister={() => navigate("/register")}
-        onOpenLogin={() => navigate("/login")}
-        currentUser={currentUser}
-        onLogout={auth.logout}
-        currentView={currentView}
-        onNavigate={handleNavigate}
-      />}>
-
             {(allRoutes as unknown as Record<string, unknown>[]).map(
               (route, index) => {
                 const routeProps = toJsxRouteProps(route);
                 return <Route key={routeProps.path ?? index} {...routeProps} />;
               },
             )}
+
+            <Route element={<AdminWrapper />}>
+              {(adminRoutes as unknown as Record<string, unknown>[]).map(
+                (route, index) => {
+                  const routeProps = toJsxRouteProps(route);
+                  return <Route key={routeProps.path ?? index} {...routeProps} />;
+                },
+              )}
+              <Route path="/admin/events" element={<EventList />} />
+              <Route path="/admin/events/:eventName" element={<AdminEventPage />} />
+              <Route path="/superadmin/events" element={<SuperEventListPage />} />
+              <Route path="/superadmin/events/:eventName" element={<SuperAdminEventPage />} />
+              <Route path="/superadmin/home" element={<SuperAdminHome />} />
+              <Route path="/superadmin/stats" element={<SuperAdminStatsPAge />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
             </Route>
-            
-            <Route path="/admin/certificates" element={<CertAdminPage />} />
-              <Route path="/admin/certificate" element={<CertAdminPage />} />
-            <Route path="/admin/events" element={<EventList />} />
-            <Route path="/admin/events/:eventName" element={<AdminEventPage />} />
-            <Route path="/superadmin/events" element={<SuperEventListPage />} />
-            <Route path="/superadmin/events/:eventName" element={<SuperAdminEventPage />} />
-            <Route
-              path="/superadmin/home"
-              element={<SuperAdminHome />} 
-            />
-            <Route path="/superadmin/stats" element={<SuperAdminStatsPAge />} />
-            <Route
-              path="/admin/login"
-              element={
-                  <AdminLoginPage />
-              }
-            />
-          
           </Routes>
         </motion.div>
       </AnimatePresence>
