@@ -6,13 +6,13 @@
   user-select: none;
 }
 
-/* Compact 52px transparent bleed frames corner flames and sparks cleanly with minimal overdraw */
+/* Compact 32px transparent bleed frames subtle sparks cleanly with minimal overdraw */
 .paper-crumple-canvas {
   display: block;
   position: absolute;
-  inset: -52px;
-  width: calc(100% + 104px);
-  height: calc(100% + 104px);
+  inset: -32px;
+  width: calc(100% + 64px);
+  height: calc(100% + 64px);
   pointer-events: none;
 }
 

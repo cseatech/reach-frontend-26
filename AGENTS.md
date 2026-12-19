@@ -77,3 +77,10 @@ glassmorphism, no bento grids, no particle starfields).
     mobile breakpoints (buttons, nav items, card click areas).
 17. **Input font-size must be ≥16px on the login/register page** to prevent
     iOS Safari's auto-zoom-on-focus behavior.
+
+## Animation Convention
+
+- **Tailwind CSS utilities for 2-state transitions:** Use Tailwind utilities strictly on GPU-composited properties (`transform`, `opacity` — never `transition-all`) for simple entrance/exit, hover, and focus transitions.
+- **Dedicated CSS `@keyframes` for continuous or multi-step loops:** Keep infinite ambient float, marquee/wave, and phase-locked shadow loops in scoped component CSS with off-screen `animation-play-state: paused` and `contain: layout style paint` where appropriate.
+- **Native WebGL for 3D geometry and fire shaders:** Use zero-dependency WebGL (`requestAnimationFrame` + GLSL + module-cached heightfield/grain assets) for 3D paper wave meshes and organic burn-through shaders, keeping loops paused until revealed.
+- **Reduced motion & compositor discipline:** Respect `prefers-reduced-motion` across JS (`useReducedMotion`), CSS (`@media (prefers-reduced-motion: reduce)`), and Tailwind (`motion-reduce:`), and apply `will-change` only on actively animating elements.

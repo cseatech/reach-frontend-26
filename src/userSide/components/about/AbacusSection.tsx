@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import abacus27Logo from '../../../assets/abacus-27-logo.png';
 import PaperCrumple from '../general/PaperCrumple';
@@ -16,15 +16,18 @@ const PARAGRAPH_1_TEXT =
 const PARAGRAPH_2_TEXT =
   'Join us for competitions, workshops, and panel discussions that bridge academia and industry. Expect hands-on sessions, live demonstrations, and networking opportunities designed to expand horizons and spark new collaborations.';
 
-/** Editorial Abacus'27 overview section with burnt-paper logo & 3D organic parchment scroll. */
-export const AbacusSection: FC = () => {
+export interface AbacusSectionProps {
+  /** True once the ~1.0s burn transition finishes/unmounts (or immediately under reduced motion). */
+  isMotionActive?: boolean;
+}
+
+/** Editorial Abacus'27 overview section with 380ms CSS reveal & 1000ms WebGL motion/typing wake. */
+export const AbacusSection: FC<AbacusSectionProps> = ({ isMotionActive = true }) => {
   const prefersReducedMotion = useReducedMotion();
   const [stage, setStage] = useState(0);
-  const [logoReady, setLogoReady] = useState(false);
-  const [scrollReady, setScrollReady] = useState(false);
-  const [isSectionInView, setIsSectionInView] = useState(false);
-  const [safetyElapsed, setSafetyElapsed] = useState(false);
-  const [isFloating, setIsFloating] = useState(() => Boolean(prefersReducedMotion));
+  const [logoCanInit, setLogoCanInit] = useState(() => Boolean(prefersReducedMotion));
+  const [scrollCanInit, setScrollCanInit] = useState(() => Boolean(prefersReducedMotion));
+  const [isRevealedState, setIsRevealedState] = useState(() => Boolean(prefersReducedMotion));
   const [isStageInView, setIsStageInView] = useState(true);
   const [isCompactViewport, setIsCompactViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false,
@@ -33,46 +36,29 @@ export const AbacusSection: FC = () => {
   const paperStageRef = useRef<HTMLDivElement>(null);
   const effectiveStage = prefersReducedMotion ? 1 : stage;
 
-  // Reveal both sheets together with synced zoom-in + fade-in once WebGL ready (180ms safety net)
-  const isRevealed =
-    Boolean(prefersReducedMotion) ||
-    (isSectionInView && ((logoReady && scrollReady) || safetyElapsed));
+  // Reveal visually within 0.5s (380ms) on CSS compositor while WebGL rAF loops wait until t = 1.0s
+  const isRevealed = Boolean(prefersReducedMotion) || isRevealedState || isMotionActive;
+  const activeMotion = Boolean(prefersReducedMotion) || isMotionActive;
+  const isFloating = activeMotion;
 
   useEffect(() => {
     if (prefersReducedMotion) return undefined;
-    const sectionEl = sectionRef.current;
-    if (!sectionEl) return undefined;
 
-    let disposed = false;
-
-    const markVisible = () => {
-      if (!disposed) setIsSectionInView(true);
-    };
-
-    const rect = sectionEl.getBoundingClientRect();
-    const vh = window.innerHeight || document.documentElement.clientHeight;
-    if (rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < vh) {
-      queueMicrotask(markVisible);
-    }
-
-    const safetyTimer = window.setTimeout(() => {
-      if (!disposed) setSafetyElapsed(true);
-    }, 180);
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          markVisible();
-        }
-      },
-      { threshold: 0.05 },
-    );
-    io.observe(sectionEl);
+    // t=80ms & t=190ms: staggered single-frame static draws; t=380ms: compositor zoom+fade reveal
+    const logoTimer = window.setTimeout(() => {
+      setLogoCanInit(true);
+    }, 80);
+    const scrollTimer = window.setTimeout(() => {
+      setScrollCanInit(true);
+    }, 190);
+    const revealTimer = window.setTimeout(() => {
+      setIsRevealedState(true);
+    }, 380);
 
     return () => {
-      disposed = true;
-      window.clearTimeout(safetyTimer);
-      io.disconnect();
+      window.clearTimeout(logoTimer);
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(revealTimer);
     };
   }, [prefersReducedMotion]);
 
@@ -97,22 +83,6 @@ export const AbacusSection: FC = () => {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (prefersReducedMotion || !isRevealed) return undefined;
-    const floatTimer = window.setTimeout(() => {
-      setIsFloating(true);
-    }, 580);
-    return () => window.clearTimeout(floatTimer);
-  }, [prefersReducedMotion, isRevealed]);
-
-  const handleLogoReady = useCallback(() => {
-    setLogoReady(true);
-  }, []);
-
-  const handleScrollReady = useCallback(() => {
-    setScrollReady(true);
-  }, []);
-
   return (
     <section ref={sectionRef} className="abacus-section" aria-labelledby="abacus-27-heading">
       <div className="abacus-section__inner">
@@ -120,36 +90,46 @@ export const AbacusSection: FC = () => {
           About Abacus&apos;27
         </h1>
 
-        <header className="abacus-section__intro">
+        <header
+          className={`abacus-section__intro transition-opacity duration-500 ease-out motion-reduce:duration-150 ${
+            isRevealed ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
           <span className="abacus-section__accent-bar" aria-hidden="true" />
           <div className="about-type-slot about-type-slot--subtitle">
             <p className="about-type-ghost abacus-section__subtitle" aria-hidden="true">
               {SUBTITLE_TEXT}
             </p>
-            <TextType
-              as="p"
-              text={SUBTITLE_TEXT}
-              typingSpeed={28}
-              loop={false}
-              typeEffect="fade"
-              cursorStyle="bar"
-              cursorColor="#F2A93C"
-              cursorClassName="about-type-cursor"
-              cursorGlide={false}
-              cursorBlinkDuration={0.45}
-              mistakes={0}
-              startOnVisible
-              showCursor={effectiveStage === 0}
-              onFinish={() => setStage((prev) => Math.max(prev, 1))}
-              className="abacus-section__subtitle about-text-type"
-            />
+            {isRevealed && (
+              <TextType
+                as="p"
+                text={SUBTITLE_TEXT}
+                typingSpeed={28}
+                loop={false}
+                typeEffect="fade"
+                cursorStyle="bar"
+                cursorColor="#F2A93C"
+                cursorClassName="about-type-cursor"
+                cursorGlide={false}
+                cursorBlinkDuration={0.45}
+                mistakes={0}
+                startOnVisible
+                showCursor={effectiveStage === 0}
+                onFinish={() => setStage((prev) => Math.max(prev, 1))}
+                className="abacus-section__subtitle about-text-type"
+              />
+            )}
           </div>
         </header>
 
         <div className="abacus-section__grid">
           <div className="about-paper-wrap">
             <div
-              className={`about-sheet-reveal ${isRevealed ? 'about-sheet-reveal--visible' : ''}`}
+              className={`w-full overflow-visible transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] motion-reduce:transform-none motion-reduce:duration-200 ${
+                isRevealed
+                  ? 'opacity-100 translate-y-0 scale-100'
+                  : 'opacity-0 translate-y-2.5 scale-[0.92]'
+              }`}
             >
               <div
                 ref={paperStageRef}
@@ -171,14 +151,16 @@ export const AbacusSection: FC = () => {
                   flagWave
                   flagGustDuration={2.6}
                   flagPauseDuration={2.4}
-                  onReady={handleLogoReady}
+                  canInit={logoCanInit}
+                  active={activeMotion}
                 />
               </div>
             </div>
             <div
               className={[
                 'about-paper-shadow',
-                !isRevealed ? 'about-paper-shadow--hidden' : '',
+                'transition-opacity duration-500 ease-out motion-reduce:duration-150',
+                isRevealed ? 'opacity-[0.85]' : 'opacity-0',
                 isFloating ? 'about-paper-shadow--floating' : '',
                 !isStageInView ? 'about-paper-shadow--paused' : '',
               ]
@@ -190,13 +172,19 @@ export const AbacusSection: FC = () => {
 
           <div className="abacus-copy">
             <div
-              className={`about-sheet-reveal ${isRevealed ? 'about-sheet-reveal--visible' : ''}`}
+              className={`w-full overflow-visible transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] motion-reduce:transform-none motion-reduce:duration-200 ${
+                isRevealed
+                  ? 'opacity-100 translate-y-0 scale-100'
+                  : 'opacity-0 translate-y-2.5 scale-[0.92]'
+              }`}
             >
               <BurntScroll
-                startTyping={isRevealed}
+                canInit={scrollCanInit}
+                revealed={isRevealed}
+                active={activeMotion}
+                startTyping={activeMotion}
                 rotation={0.6}
                 reduceMotion={Boolean(prefersReducedMotion)}
-                onReady={handleScrollReady}
                 paragraphs={[
                   { brandPrefix: PARAGRAPH_1_PREFIX, text: PARAGRAPH_1_TEXT },
                   { text: PARAGRAPH_2_TEXT },

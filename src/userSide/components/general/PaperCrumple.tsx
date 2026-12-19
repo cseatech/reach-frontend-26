@@ -2,15 +2,13 @@ import type { CSSProperties } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import {
   buildFlatFlagEvalGlsl,
-  createCornerFlamePass,
   createLeftLogoPaperSet,
   createSparkPool,
-  GLSL_FAST_IGNITION_LIP_FN,
-  GLSL_NOISE_FNS,
   GLSL_SCROLL_SPARK_FRAG,
   GLSL_SCROLL_SPARK_VERT,
   PARCHMENT_BACK_RGB,
   projectFlatSheetPoint,
+  yieldFrame,
 } from './burntPaperUtils';
 import type { LeftLogoPaperSet } from './burntPaperUtils';
 import './PaperCrumple.css';
@@ -26,16 +24,17 @@ export interface PaperCrumpleProps {
   flagGustDuration?: number;
   flagPauseDuration?: number;
   paperColor?: [number, number, number];
+  canInit?: boolean;
+  active?: boolean;
   onReady?: () => void;
   className?: string;
   style?: CSSProperties;
 }
 
-const GRID_X = 20;
-const GRID_Y = 16;
-const SPARK_COUNT = 32;
-const BLEED_PX = 52;
-const FLAME_HEIGHT = 0.112;
+const GRID_X = 18;
+const GRID_Y = 14;
+const SPARK_COUNT = 20;
+const BLEED_PX = 32;
 
 const VERT_SRC = `
 precision highp float;
@@ -68,17 +67,10 @@ precision highp float;
 uniform sampler2D uParchmentTex;
 uniform sampler2D uLogoInkTex;
 uniform vec3 uPaperColor;
-uniform vec4 uSafeBounds;
-uniform float uSafeClearUv;
-uniform float uAspect;
 uniform float uFlagStrength;
-uniform float uEmberTime;
 
 varying vec2 vUv;
 varying vec3 vNormal;
-
-${GLSL_NOISE_FNS}
-${GLSL_FAST_IGNITION_LIP_FN}
 
 void main() {
   vec4 parch = texture2D(uParchmentTex, vUv);
@@ -104,17 +96,6 @@ void main() {
   vec3 lit = surface * (0.58 + 0.50 * diff) + warmBone * spec;
   float lightingMix = mix(0.48, 1.0, smoothstep(0.0, 0.4, uFlagStrength * 0.9));
   vec3 color = mix(surface, lit, lightingMix);
-
-  color = applyFastIgnitionLip(
-    color,
-    vUv,
-    uAspect,
-    parch.a,
-    uSafeBounds,
-    uSafeClearUv,
-    uEmberTime,
-    uFlagStrength
-  );
 
   gl_FragColor = vec4(color * parch.a, parch.a);
 }
@@ -213,6 +194,8 @@ const PaperCrumple = ({
   flagGustDuration = 2.6,
   flagPauseDuration = 2.4,
   paperColor = PARCHMENT_BACK_RGB,
+  canInit = true,
+  active = true,
   onReady,
   className = '',
   style,
@@ -220,6 +203,8 @@ const PaperCrumple = ({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onReadyRef = useRef(onReady);
+  const activeRef = useRef(Boolean(active));
+  const wakeLoopRef = useRef<() => void>(() => {});
 
   const [fallbackState, setFallbackState] = useState<{
     src: string;
@@ -237,6 +222,14 @@ const PaperCrumple = ({
   }, [onReady]);
 
   useEffect(() => {
+    activeRef.current = Boolean(active);
+    if (active) {
+      wakeLoopRef.current();
+    }
+  }, [active]);
+
+  useEffect(() => {
+    if (!canInit) return undefined;
     const root = rootRef.current;
     const canvas = canvasRef.current;
     if (!root || !canvas || !src) return undefined;
@@ -301,77 +294,33 @@ const PaperCrumple = ({
       };
     }
 
-    const paperProgram = createProgram(gl, VERT_SRC, FRAG_SRC);
-    const sparkProgram = createProgram(gl, GLSL_SCROLL_SPARK_VERT, GLSL_SCROLL_SPARK_FRAG);
-    const cornerFlamePass = createCornerFlamePass(gl, 'uAspect');
-    if (!paperProgram || !sparkProgram || !cornerFlamePass) {
-      if (paperProgram) gl.deleteProgram(paperProgram);
-      if (sparkProgram) gl.deleteProgram(sparkProgram);
-      cornerFlamePass?.dispose();
-      triggerFallback(src);
-      return () => {
-        disposed = true;
-      };
-    }
+    let paperProgram: WebGLProgram | null = null;
+    let sparkProgram: WebGLProgram | null = null;
+    let uvBuffer: WebGLBuffer | null = null;
+    let idxBuffer: WebGLBuffer | null = null;
+    let sparkBuffer: WebGLBuffer | null = null;
+    let parchmentTex: WebGLTexture | null = null;
+    let logoInkTex: WebGLTexture | null = null;
 
-    const { uvs, indices } = buildGrid(GRID_X, GRID_Y);
-    const uvBuffer = gl.createBuffer();
-    const idxBuffer = gl.createBuffer();
-    const sparkBuffer = gl.createBuffer();
-    const parchmentTex = gl.createTexture();
-    const logoInkTex = gl.createTexture();
+    let aUvLoc = -1;
+    let uProjLoc: WebGLUniformLocation | null = null;
+    let uCamZLoc: WebGLUniformLocation | null = null;
+    let uAspectLoc: WebGLUniformLocation | null = null;
+    let uScrambleLoc: WebGLUniformLocation | null = null;
+    let uRotationLoc: WebGLUniformLocation | null = null;
+    let uFlagTimeLoc: WebGLUniformLocation | null = null;
+    let uFlagStrengthLoc: WebGLUniformLocation | null = null;
+    let uParchmentTexLoc: WebGLUniformLocation | null = null;
+    let uLogoInkTexLoc: WebGLUniformLocation | null = null;
+    let uPaperColorLoc: WebGLUniformLocation | null = null;
 
-    if (
-      !uvBuffer ||
-      !idxBuffer ||
-      !sparkBuffer ||
-      !parchmentTex ||
-      !logoInkTex
-    ) {
-      if (uvBuffer) gl.deleteBuffer(uvBuffer);
-      if (idxBuffer) gl.deleteBuffer(idxBuffer);
-      if (sparkBuffer) gl.deleteBuffer(sparkBuffer);
-      if (parchmentTex) gl.deleteTexture(parchmentTex);
-      if (logoInkTex) gl.deleteTexture(logoInkTex);
-      gl.deleteProgram(paperProgram);
-      gl.deleteProgram(sparkProgram);
-      cornerFlamePass.dispose();
-      triggerFallback(src);
-      return () => {
-        disposed = true;
-      };
-    }
+    let aSparkDataLoc = -1;
+    let uSparkProjLoc: WebGLUniformLocation | null = null;
+    let uSparkCamZLoc: WebGLUniformLocation | null = null;
+    let uSparkDprLoc: WebGLUniformLocation | null = null;
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuffer);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-
+    const { indices } = buildGrid(GRID_X, GRID_Y);
     const sparkPool = createSparkPool(SPARK_COUNT, 202744);
-    gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, sparkPool.vertexData.byteLength, gl.DYNAMIC_DRAW);
-
-    // Paper uniform & attribute locations
-    const aUvLoc = gl.getAttribLocation(paperProgram, 'aUv');
-    const uProjLoc = gl.getUniformLocation(paperProgram, 'uProj');
-    const uCamZLoc = gl.getUniformLocation(paperProgram, 'uCamZ');
-    const uAspectLoc = gl.getUniformLocation(paperProgram, 'uAspect');
-    const uScrambleLoc = gl.getUniformLocation(paperProgram, 'uScramble');
-    const uRotationLoc = gl.getUniformLocation(paperProgram, 'uRotation');
-    const uFlagTimeLoc = gl.getUniformLocation(paperProgram, 'uFlagTime');
-    const uFlagStrengthLoc = gl.getUniformLocation(paperProgram, 'uFlagStrength');
-    const uEmberTimeLoc = gl.getUniformLocation(paperProgram, 'uEmberTime');
-    const uParchmentTexLoc = gl.getUniformLocation(paperProgram, 'uParchmentTex');
-    const uLogoInkTexLoc = gl.getUniformLocation(paperProgram, 'uLogoInkTex');
-    const uPaperColorLoc = gl.getUniformLocation(paperProgram, 'uPaperColor');
-    const uSafeBoundsLoc = gl.getUniformLocation(paperProgram, 'uSafeBounds');
-    const uSafeClearUvLoc = gl.getUniformLocation(paperProgram, 'uSafeClearUv');
-
-    // Spark pass uniform & attribute locations
-    const aSparkDataLoc = gl.getAttribLocation(sparkProgram, 'aSparkData');
-    const uSparkProjLoc = gl.getUniformLocation(sparkProgram, 'uProj');
-    const uSparkCamZLoc = gl.getUniformLocation(sparkProgram, 'uCamZ');
-    const uSparkDprLoc = gl.getUniformLocation(sparkProgram, 'uDpr');
 
     const sheetAspect = height / Math.max(1, width);
     const rotRad = (rotation * Math.PI) / 180;
@@ -385,7 +334,7 @@ const PaperCrumple = ({
 
     let breezeClock = 0;
     let flagTime = 0;
-    let flagStrength = 0.22;
+    let flagStrength = activeRef.current ? 0.22 : 0;
     let emberTime = 0;
     let lastFrameTime = 0;
     let currentDpr = 1;
@@ -396,7 +345,21 @@ const PaperCrumple = ({
     const cycleSec = Math.max(0.4, flagGustDuration) + Math.max(0.2, flagPauseDuration);
 
     const drawFrame = () => {
-      if (disposed || !textureReady || !builtSet || contextLost) return;
+      if (
+        disposed ||
+        !textureReady ||
+        !builtSet ||
+        contextLost ||
+        !paperProgram ||
+        !sparkProgram ||
+        !uvBuffer ||
+        !idxBuffer ||
+        !sparkBuffer ||
+        !parchmentTex ||
+        !logoInkTex
+      ) {
+        return;
+      }
 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -429,51 +392,45 @@ const PaperCrumple = ({
       gl.uniform1f(uRotationLoc, rotRad);
       gl.uniform1f(uFlagTimeLoc, flagTime);
       gl.uniform1f(uFlagStrengthLoc, flagStrength);
-      gl.uniform1f(uEmberTimeLoc, emberTime);
       gl.uniform3f(uPaperColorLoc, paperColor[0], paperColor[1], paperColor[2]);
-      gl.uniform4fv(uSafeBoundsLoc, builtSet.safeBoundsUv);
-      gl.uniform1f(uSafeClearUvLoc, builtSet.safeClearUv);
 
       gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
       gl.disableVertexAttribArray(aUvLoc);
 
-      // Pass 2: Crisp 48-triangle 3D corner flame tongues
-      cornerFlamePass.draw({
-        projMatrix,
-        camZ,
-        sheetAspect,
-        scramble: 0.008,
-        rotationRad: rotRad,
-        flagTime,
-        flagStrength,
-        emberTime,
-        flameHeight: FLAME_HEIGHT,
-        flameIntensity: 1.0 + 0.22 * flagStrength,
-      });
+      if (activeRef.current) {
+        // Pass 2: Subtle additive rising sparks near charred corners (zero corner flames)
+        gl.disable(gl.DEPTH_TEST);
+        gl.depthMask(false);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE);
 
-      // Pass 3: Additive rising sparks detaching from corner flame tips
-      gl.disable(gl.DEPTH_TEST);
-      gl.depthMask(false);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
+        gl.useProgram(sparkProgram);
+        gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
+        gl.enableVertexAttribArray(aSparkDataLoc);
+        gl.vertexAttribPointer(aSparkDataLoc, 4, gl.FLOAT, false, 0, 0);
 
-      gl.useProgram(sparkProgram);
-      gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
-      gl.enableVertexAttribArray(aSparkDataLoc);
-      gl.vertexAttribPointer(aSparkDataLoc, 4, gl.FLOAT, false, 0, 0);
+        gl.uniformMatrix4fv(uSparkProjLoc, false, projMatrix);
+        gl.uniform1f(uSparkCamZLoc, camZ);
+        gl.uniform1f(uSparkDprLoc, currentDpr);
 
-      gl.uniformMatrix4fv(uSparkProjLoc, false, projMatrix);
-      gl.uniform1f(uSparkCamZLoc, camZ);
-      gl.uniform1f(uSparkDprLoc, currentDpr);
-
-      gl.drawArrays(gl.POINTS, 0, sparkPool.getDrawCount(SPARK_COUNT));
-      gl.disableVertexAttribArray(aSparkDataLoc);
-      gl.depthMask(true);
+        gl.drawArrays(gl.POINTS, 0, sparkPool.getDrawCount(SPARK_COUNT));
+        gl.disableVertexAttribArray(aSparkDataLoc);
+        gl.depthMask(true);
+      }
     };
 
     const tick = (now: number) => {
       rafId = 0;
-      if (disposed || !textureReady || contextLost || !inView || document.hidden) return;
+      if (
+        disposed ||
+        !textureReady ||
+        contextLost ||
+        !inView ||
+        document.hidden ||
+        !activeRef.current
+      ) {
+        return;
+      }
 
       const dt = lastFrameTime ? Math.min(0.033, (now - lastFrameTime) / 1000) : 1 / 60;
       lastFrameTime = now;
@@ -490,21 +447,33 @@ const PaperCrumple = ({
         flagStrength = 0;
       }
 
-      sparkPool.update(dt, emberTime, flagStrength, 1.0, SPARK_COUNT, (u, v) =>
-        projectFlatSheetPoint(u, v, sheetAspect, rotRad, flagTime, flagStrength, camZ),
-      );
-      gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, sparkPool.vertexData);
+      if (sparkBuffer && sparkPool) {
+        sparkPool.update(dt, emberTime, flagStrength, 1.0, SPARK_COUNT, (u, v) =>
+          projectFlatSheetPoint(u, v, sheetAspect, rotRad, flagTime, flagStrength, camZ),
+        );
+        gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, sparkPool.vertexData);
+      }
 
       drawFrame();
       rafId = window.requestAnimationFrame(tick);
     };
 
     const wake = () => {
-      if (!rafId && !disposed && textureReady && inView && !document.hidden && !contextLost) {
+      if (
+        !rafId &&
+        !disposed &&
+        textureReady &&
+        inView &&
+        !document.hidden &&
+        !contextLost &&
+        activeRef.current
+      ) {
+        lastFrameTime = 0;
         rafId = window.requestAnimationFrame(tick);
       }
     };
+    wakeLoopRef.current = wake;
 
     const resize = () => {
       const rect = root.getBoundingClientRect();
@@ -549,12 +518,12 @@ const PaperCrumple = ({
             window.cancelAnimationFrame(rafId);
             rafId = 0;
           }
-        } else {
+        } else if (activeRef.current) {
           drawFrame();
           wake();
         }
       },
-      { threshold: 0.08 },
+      { threshold: 0, rootMargin: '150px 0px' },
     );
     io.observe(root);
 
@@ -565,7 +534,7 @@ const PaperCrumple = ({
           window.cancelAnimationFrame(rafId);
           rafId = 0;
         }
-      } else if (inView) {
+      } else if (inView && activeRef.current) {
         wake();
       }
     };
@@ -610,17 +579,77 @@ const PaperCrumple = ({
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      if (disposed || contextLost) return;
-      builtSet = createLeftLogoPaperSet(img, width, height);
-      uploadCanvasTex(parchmentTex, builtSet.parchmentCanvas);
-      uploadCanvasTex(logoInkTex, builtSet.logoInkCanvas);
+      void (async () => {
+        // Frame 1: Yield past initial mount paint before synthesizing parchment & logo ink
+        await yieldFrame();
+        if (disposed || contextLost) return;
+        builtSet = createLeftLogoPaperSet(img, width, height);
 
-      textureReady = true;
-      resize();
-      checkInitialView();
-      drawFrame();
-      reportReady();
-      wake();
+        // Frame 2: Yield before GLSL shader compilation, texture uploads & hidden pre-warm draw
+        await yieldFrame();
+        if (disposed || contextLost) return;
+
+        paperProgram = createProgram(gl, VERT_SRC, FRAG_SRC);
+        sparkProgram = createProgram(gl, GLSL_SCROLL_SPARK_VERT, GLSL_SCROLL_SPARK_FRAG);
+        uvBuffer = gl.createBuffer();
+        idxBuffer = gl.createBuffer();
+        sparkBuffer = gl.createBuffer();
+        parchmentTex = gl.createTexture();
+        logoInkTex = gl.createTexture();
+
+        if (
+          !paperProgram ||
+          !sparkProgram ||
+          !uvBuffer ||
+          !idxBuffer ||
+          !sparkBuffer ||
+          !parchmentTex ||
+          !logoInkTex
+        ) {
+          triggerFallback(builtSet.fallbackUrl);
+          return;
+        }
+
+        const gridData = buildGrid(GRID_X, GRID_Y);
+        gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, gridData.uvs, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuffer);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, gridData.indices, gl.STATIC_DRAW);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, sparkPool.vertexData.byteLength, gl.DYNAMIC_DRAW);
+
+        aUvLoc = gl.getAttribLocation(paperProgram, 'aUv');
+        uProjLoc = gl.getUniformLocation(paperProgram, 'uProj');
+        uCamZLoc = gl.getUniformLocation(paperProgram, 'uCamZ');
+        uAspectLoc = gl.getUniformLocation(paperProgram, 'uAspect');
+        uScrambleLoc = gl.getUniformLocation(paperProgram, 'uScramble');
+        uRotationLoc = gl.getUniformLocation(paperProgram, 'uRotation');
+        uFlagTimeLoc = gl.getUniformLocation(paperProgram, 'uFlagTime');
+        uFlagStrengthLoc = gl.getUniformLocation(paperProgram, 'uFlagStrength');
+        uParchmentTexLoc = gl.getUniformLocation(paperProgram, 'uParchmentTex');
+        uLogoInkTexLoc = gl.getUniformLocation(paperProgram, 'uLogoInkTex');
+        uPaperColorLoc = gl.getUniformLocation(paperProgram, 'uPaperColor');
+
+        aSparkDataLoc = gl.getAttribLocation(sparkProgram, 'aSparkData');
+        uSparkProjLoc = gl.getUniformLocation(sparkProgram, 'uProj');
+        uSparkCamZLoc = gl.getUniformLocation(sparkProgram, 'uCamZ');
+        uSparkDprLoc = gl.getUniformLocation(sparkProgram, 'uDpr');
+
+        uploadCanvasTex(parchmentTex, builtSet.parchmentCanvas);
+        uploadCanvasTex(logoInkTex, builtSet.logoInkCanvas);
+
+        textureReady = true;
+        resize();
+        checkInitialView();
+        drawFrame();
+
+        // Yield once after left pre-warm before signaling ready for right sheet setup
+        await yieldFrame();
+        if (disposed || contextLost) return;
+        reportReady();
+        wake();
+      })();
     };
     img.onerror = () => {
       if (!disposed) triggerFallback(src);
@@ -629,22 +658,23 @@ const PaperCrumple = ({
 
     return () => {
       disposed = true;
+      wakeLoopRef.current = () => {};
       if (rafId) window.cancelAnimationFrame(rafId);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', handleVisibility);
       media.removeEventListener('change', handleMotionChange);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
-      gl.deleteBuffer(uvBuffer);
-      gl.deleteBuffer(idxBuffer);
-      gl.deleteBuffer(sparkBuffer);
-      gl.deleteTexture(parchmentTex);
-      gl.deleteTexture(logoInkTex);
-      gl.deleteProgram(paperProgram);
-      gl.deleteProgram(sparkProgram);
-      cornerFlamePass.dispose();
+      if (uvBuffer) gl.deleteBuffer(uvBuffer);
+      if (idxBuffer) gl.deleteBuffer(idxBuffer);
+      if (sparkBuffer) gl.deleteBuffer(sparkBuffer);
+      if (parchmentTex) gl.deleteTexture(parchmentTex);
+      if (logoInkTex) gl.deleteTexture(logoInkTex);
+      if (paperProgram) gl.deleteProgram(paperProgram);
+      if (sparkProgram) gl.deleteProgram(sparkProgram);
     };
   }, [
+    canInit,
     src,
     width,
     height,

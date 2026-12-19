@@ -1,12 +1,9 @@
 import type { FC, ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   buildFlatFlagEvalGlsl,
-  createCornerFlamePass,
   createPyrographyCanvasSet,
   createSparkPool,
-  GLSL_FAST_IGNITION_LIP_FN,
-  GLSL_NOISE_FNS,
   GLSL_SCROLL_SPARK_FRAG,
   GLSL_SCROLL_SPARK_VERT,
   measureParchmentLayout,
@@ -14,6 +11,7 @@ import {
   projectFlatSheetPoint,
   renderTypingStrip,
   stampSingleSettledGlyph,
+  yieldFrame,
 } from '../general/burntPaperUtils';
 import type {
   BurnGlyph,
@@ -31,7 +29,7 @@ let ryePreloaded =
   'fonts' in document &&
   document.fonts.check('400 24px "Rye"');
 
-// Eager module-level font preload capped at 220ms so initial typing never stalls waiting on mount
+// Eager module-level font preload capped at 180ms so initial typing never stalls waiting on mount
 const RYE_FONT_PRELOAD: Promise<void> =
   typeof document !== 'undefined' && 'fonts' in document
     ? Promise.race([
@@ -40,7 +38,7 @@ const RYE_FONT_PRELOAD: Promise<void> =
           document.fonts.load('400 16px "Rye"'),
         ]).then(() => undefined),
         new Promise<void>((resolve) => {
-          window.setTimeout(resolve, 220);
+          window.setTimeout(resolve, 180);
         }),
       ]).then(() => {
         ryePreloaded = true;
@@ -52,6 +50,9 @@ const RYE_FONT_PRELOAD: Promise<void> =
 export interface BurntScrollProps {
   children?: ReactNode;
   paragraphs?: ParchmentParagraphSpec[];
+  canInit?: boolean;
+  revealed?: boolean;
+  active?: boolean;
   startTyping?: boolean;
   rotation?: number;
   reduceMotion?: boolean;
@@ -72,13 +73,15 @@ export interface BurntInkParagraphProps {
   className?: string;
 }
 
-const GRID_X = 24;
-const GRID_Y = 16;
-const CANVAS_BLEED_PX = 52;
-const COOL_DURATION_SEC = 0.22;
-const SPARK_COUNT = 40;
-const TYPING_DELAY_AFTER_REVEAL_SEC = 0.26;
-const ZOOM_SETTLE_MS = 580;
+const GRID_X = 22;
+const GRID_Y = 14;
+const CANVAS_BLEED_PX = 32;
+const COOL_DURATION_SEC = 0.16;
+const SPARK_COUNT = 26;
+const TYPING_DELAY_AFTER_REVEAL_SEC = 0;
+const ZOOM_SETTLE_MS = 500;
+const BRAND_TYPE_SEC = 0.25;
+const BODY_TYPE_SEC = 2.4;
 
 const DEFAULT_PARAGRAPHS: ParchmentParagraphSpec[] = [
   {
@@ -122,9 +125,6 @@ uniform sampler2D uParchmentTex;
 uniform sampler2D uTextTex;
 uniform sampler2D uAbacusGlowTex;
 uniform vec3 uBackColor;
-uniform vec4 uTextBounds;
-uniform float uSafeClearUv;
-uniform float uSheetAspect;
 uniform float uEmberTime;
 uniform float uFlagStrength;
 uniform float uAbacusReveal;
@@ -132,19 +132,15 @@ uniform float uAbacusReveal;
 varying vec2 vUv;
 varying vec3 vNormal;
 
-${GLSL_NOISE_FNS}
-${GLSL_FAST_IGNITION_LIP_FN}
-
 void main() {
   vec4 parch = texture2D(uParchmentTex, vUv);
   if (parch.a <= 0.025) discard;
 
-  vec3 warmBone = vec3(0.969, 0.937, 0.902);
   vec3 emberRed = vec3(0.847, 0.251, 0.173);
   vec3 marigold = vec3(0.949, 0.663, 0.235);
   vec3 turmeric = vec3(0.961, 0.784, 0.298);
 
-  vec3 surface;
+  vec3 surface = uBackColor;
   if (gl_FrontFacing) {
     vec4 inkSample = texture2D(uTextTex, vUv);
     float grain = dot(parch.rgb, vec3(0.3, 0.59, 0.11));
@@ -169,9 +165,6 @@ void main() {
         );
       }
     }
-  } else {
-    float backHide = (vnoise(vec2(vUv.x * 18.0, vUv.y * 18.0 * uSheetAspect)) - 0.5) * 0.08;
-    surface = clamp(uBackColor + vec3(backHide * 1.1, backHide * 0.88, backHide * 0.6), 0.0, 1.0);
   }
 
   vec3 n = normalize(vNormal);
@@ -181,20 +174,10 @@ void main() {
   float diff = max(dot(n, lightDir), 0.0);
   vec3 refl = reflect(-lightDir, n);
   float spec = pow(max(refl.z, 0.0), 14.0) * 0.025 * (0.35 + 0.65 * uFlagStrength);
+  vec3 warmBone = vec3(0.969, 0.937, 0.902);
   vec3 lit = surface * (0.58 + 0.50 * diff) + warmBone * spec;
   float litMix = mix(0.54, 1.0, smoothstep(0.0, 0.4, uFlagStrength * 0.9));
   vec3 color = mix(surface, lit, litMix);
-
-  color = applyFastIgnitionLip(
-    color,
-    vUv,
-    uSheetAspect,
-    parch.a,
-    uTextBounds,
-    uSafeClearUv,
-    uEmberTime,
-    uFlagStrength
-  );
 
   gl_FragColor = vec4(color * parch.a, parch.a);
 }
@@ -281,19 +264,6 @@ function buildPerspective(fovRad: number, aspect: number, near: number, far: num
   ]);
 }
 
-function getNextCharDelaySec(prevGlyph: BurnGlyph | null, nextGlyph: BurnGlyph): number {
-  if (prevGlyph && nextGlyph.paraIndex !== prevGlyph.paraIndex) {
-    return 0.075;
-  }
-  if (nextGlyph.isBrand) {
-    return 0.028;
-  }
-  if (prevGlyph && prevGlyph.char === '.') {
-    return 0.035;
-  }
-  return 0.015;
-}
-
 /** Optional semantic fallback paragraph helper preserved for API compatibility. */
 export const BurntInkParagraph: FC<BurntInkParagraphProps> = ({ text, brandPrefix = '' }) => (
   <p className="burnt-scroll-sr">{`${brandPrefix}${text}`}</p>
@@ -303,6 +273,9 @@ export const BurntInkParagraph: FC<BurntInkParagraphProps> = ({ text, brandPrefi
 export const BurntScroll: FC<BurntScrollProps> = ({
   children,
   paragraphs: paragraphsProp,
+  canInit = true,
+  revealed,
+  active = true,
   startTyping = true,
   rotation = 0.6,
   reduceMotion = false,
@@ -325,17 +298,34 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     onTypingCompleteRef.current = onTypingComplete;
   }, [onTypingComplete]);
 
+  const activeRef = useRef(Boolean(active));
   const startTypingRef = useRef(Boolean(startTyping));
+  const wakeLoopRef = useRef<() => void>(() => {});
   const [isFloating, setIsFloating] = useState(Boolean(reduceMotion));
 
   useEffect(() => {
+    activeRef.current = Boolean(active);
     startTypingRef.current = Boolean(startTyping);
-    if (!startTyping || reduceMotion) return undefined;
+    if (active || startTyping) {
+      wakeLoopRef.current();
+    }
+  }, [active, startTyping]);
+
+  useEffect(() => {
+    if (reduceMotion) return undefined;
+    if (revealed !== undefined) {
+      if (active && revealed) {
+        const t = window.setTimeout(() => setIsFloating(true), 0);
+        return () => window.clearTimeout(t);
+      }
+      return undefined;
+    }
+    if (!startTyping) return undefined;
     const timer = window.setTimeout(() => {
       setIsFloating(true);
     }, ZOOM_SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [startTyping, reduceMotion]);
+  }, [active, revealed, startTyping, reduceMotion]);
 
   const [extractedParagraphs, setExtractedParagraphs] =
     useState<ParchmentParagraphSpec[]>(DEFAULT_PARAGRAPHS);
@@ -344,9 +334,18 @@ export const BurntScroll: FC<BurntScrollProps> = ({
   const [fallbackActive, setFallbackActive] = useState(false);
 
   const paragraphs = paragraphsProp && paragraphsProp.length > 0 ? paragraphsProp : extractedParagraphs;
+  const paragraphsKey = paragraphs
+    .map((para) => `${para.brandPrefix ?? ''}\u0000${para.text}`)
+    .join('\u0001');
+  const paragraphsRef = useRef(paragraphs);
+  useEffect(() => {
+    paragraphsRef.current = paragraphs;
+  }, [paragraphs]);
+
   const effectiveFallback = Boolean(reduceMotion) || fallbackActive;
 
   const typingDoneRef = useRef(Boolean(reduceMotion));
+  const typingElapsedRef = useRef(0);
   const revealedCountRef = useRef(reduceMotion ? Number.MAX_SAFE_INTEGER : 0);
 
   // Extract verbatim copy if passed via children ghosts
@@ -383,7 +382,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     const updateWidth = () => {
       const w = wrapEl.offsetWidth;
       if (w > 120) {
-        setSheetWidth((prev) => (Math.abs(prev - w) >= 2 ? w : prev));
+        setSheetWidth((prev) => (Math.abs(prev - w) > 2 ? w : prev));
       }
     };
 
@@ -393,38 +392,35 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  const [reducedFallbackUrl, setReducedFallbackUrl] = useState('');
+  const [fallbackUrl, setFallbackUrl] = useState('');
+  const [measuredCssHeight, setMeasuredCssHeight] = useState<number>(440);
 
-  // Build initial set synchronously for static height & immediate WebGL bootstrap
-  const initialCanvasSet = useMemo<PyrographyCanvasSet | null>(() => {
-    if (typeof document === 'undefined') return null;
-    const layout = measureParchmentLayout(sheetWidth, paragraphs, BRANDED_FONT_FAMILY);
-    return createPyrographyCanvasSet(layout, Boolean(reduceMotion));
-  }, [sheetWidth, paragraphs, reduceMotion]);
-
-  // Ensure static fallback builds with preloaded Rye and signals readiness
+  // Build static fallback only after staggered initialization turns on & font preload settles
   useEffect(() => {
-    if (!effectiveFallback) {
+    if (!canInit || !effectiveFallback) {
       return undefined;
     }
     let cancelled = false;
     void RYE_FONT_PRELOAD.then(() => {
       if (cancelled) return;
-      const layout = measureParchmentLayout(sheetWidth, paragraphs, BRANDED_FONT_FAMILY);
+      const liveW = wrapRef.current?.offsetWidth;
+      const targetW = liveW && liveW > 120 ? liveW : sheetWidth;
+      const layout = measureParchmentLayout(targetW, paragraphsRef.current, BRANDED_FONT_FAMILY);
       const set = createPyrographyCanvasSet(layout, true);
-      if (set.fallbackUrl) setReducedFallbackUrl(set.fallbackUrl);
+      setMeasuredCssHeight(layout.cssHeight);
+      if (set.fallbackUrl) setFallbackUrl(set.fallbackUrl);
       onReadyRef.current?.();
     });
     return () => {
       cancelled = true;
     };
-  }, [effectiveFallback, sheetWidth, paragraphs]);
+  }, [canInit, effectiveFallback, sheetWidth, paragraphsKey]);
 
-  const initialCssHeight = initialCanvasSet ? initialCanvasSet.layout.cssHeight : 440;
+  const initialCssHeight = measuredCssHeight;
 
-  // Main WebGL context: flat sheet, eager Rye preload -> pre-warm -> reportReady -> 260ms synced typing
+  // Frame-staggered WebGL setup (zero Frame-0 synchronous canvas/shader work) & <=3s time-based typing
   useEffect(() => {
-    if (reduceMotion || !initialCanvasSet) return undefined;
+    if (!canInit || reduceMotion) return undefined;
     const wrapEl = wrapRef.current;
     const sheetEl = sheetRef.current;
     const canvas = glCanvasRef.current;
@@ -432,6 +428,11 @@ export const BurntScroll: FC<BurntScrollProps> = ({
 
     let disposed = false;
     let readyReported = false;
+    let glInitialized = false;
+    let contextLost = false;
+    let visible = true;
+    let rafId = 0;
+
     const reportReady = () => {
       if (!disposed && !readyReported) {
         readyReported = true;
@@ -456,54 +457,38 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       return undefined;
     }
 
-    const scrollProgram = createProgram(gl, SCROLL_VERT_SRC, SCROLL_FRAG_SRC);
-    const sparkProgram = createProgram(gl, GLSL_SCROLL_SPARK_VERT, GLSL_SCROLL_SPARK_FRAG);
-    const cornerFlamePass = createCornerFlamePass(gl, 'uSheetAspect');
-    if (!scrollProgram || !sparkProgram || !cornerFlamePass) {
-      if (scrollProgram) gl.deleteProgram(scrollProgram);
-      if (sparkProgram) gl.deleteProgram(sparkProgram);
-      cornerFlamePass?.dispose();
-      failToFallback();
-      return undefined;
-    }
+    let scrollProgram: WebGLProgram | null = null;
+    let sparkProgram: WebGLProgram | null = null;
+    let uvBuffer: WebGLBuffer | null = null;
+    let idxBuffer: WebGLBuffer | null = null;
+    let sparkBuffer: WebGLBuffer | null = null;
+    let parchmentTex: WebGLTexture | null = null;
+    let textTex: WebGLTexture | null = null;
+    let abacusGlowTex: WebGLTexture | null = null;
+    let activeSet: PyrographyCanvasSet | null = null;
 
-    const { uvs, indices } = buildMeshGrid(GRID_X, GRID_Y);
-    const uvBuffer = gl.createBuffer();
-    const idxBuffer = gl.createBuffer();
-    const sparkBuffer = gl.createBuffer();
-    const parchmentTex = gl.createTexture();
-    const textTex = gl.createTexture();
-    const abacusGlowTex = gl.createTexture();
+    let aUvLoc = -1;
+    let uProjLoc: WebGLUniformLocation | null = null;
+    let uCamZLoc: WebGLUniformLocation | null = null;
+    let uSheetAspectLoc: WebGLUniformLocation | null = null;
+    let uScrambleLoc: WebGLUniformLocation | null = null;
+    let uRotationLoc: WebGLUniformLocation | null = null;
+    let uFlagTimeLoc: WebGLUniformLocation | null = null;
+    let uFlagStrengthLoc: WebGLUniformLocation | null = null;
+    let uParchmentTexLoc: WebGLUniformLocation | null = null;
+    let uTextTexLoc: WebGLUniformLocation | null = null;
+    let uAbacusGlowTexLoc: WebGLUniformLocation | null = null;
+    let uBackColorLoc: WebGLUniformLocation | null = null;
+    let uEmberTimeLoc: WebGLUniformLocation | null = null;
+    let uAbacusRevealLoc: WebGLUniformLocation | null = null;
 
-    if (
-      !uvBuffer ||
-      !idxBuffer ||
-      !sparkBuffer ||
-      !parchmentTex ||
-      !textTex ||
-      !abacusGlowTex
-    ) {
-      if (uvBuffer) gl.deleteBuffer(uvBuffer);
-      if (idxBuffer) gl.deleteBuffer(idxBuffer);
-      if (sparkBuffer) gl.deleteBuffer(sparkBuffer);
-      if (parchmentTex) gl.deleteTexture(parchmentTex);
-      if (textTex) gl.deleteTexture(textTex);
-      if (abacusGlowTex) gl.deleteTexture(abacusGlowTex);
-      gl.deleteProgram(scrollProgram);
-      gl.deleteProgram(sparkProgram);
-      cornerFlamePass.dispose();
-      failToFallback();
-      return undefined;
-    }
+    let aSparkDataLoc = -1;
+    let uSparkProjLoc: WebGLUniformLocation | null = null;
+    let uSparkCamZLoc: WebGLUniformLocation | null = null;
+    let uSparkDprLoc: WebGLUniformLocation | null = null;
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuffer);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-
+    const { indices } = buildMeshGrid(GRID_X, GRID_Y);
     const sparkPool = createSparkPool(SPARK_COUNT, 202756);
-    gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, sparkPool.vertexData.byteLength, gl.DYNAMIC_DRAW);
 
     const initTextureParams = (tex: WebGLTexture, srcCanvas: HTMLCanvasElement) => {
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -516,55 +501,37 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
     };
 
-    let activeSet: PyrographyCanvasSet = initialCanvasSet;
-    initTextureParams(parchmentTex, activeSet.parchmentCanvas);
-    initTextureParams(textTex, activeSet.textCanvas);
-    initTextureParams(abacusGlowTex, activeSet.abacusGlowCanvas);
-
-    // Uniforms & attributes for sheet mesh
-    const aUvLoc = gl.getAttribLocation(scrollProgram, 'aUv');
-    const uProjLoc = gl.getUniformLocation(scrollProgram, 'uProj');
-    const uCamZLoc = gl.getUniformLocation(scrollProgram, 'uCamZ');
-    const uSheetAspectLoc = gl.getUniformLocation(scrollProgram, 'uSheetAspect');
-    const uScrambleLoc = gl.getUniformLocation(scrollProgram, 'uScramble');
-    const uRotationLoc = gl.getUniformLocation(scrollProgram, 'uRotation');
-    const uFlagTimeLoc = gl.getUniformLocation(scrollProgram, 'uFlagTime');
-    const uFlagStrengthLoc = gl.getUniformLocation(scrollProgram, 'uFlagStrength');
-    const uParchmentTexLoc = gl.getUniformLocation(scrollProgram, 'uParchmentTex');
-    const uTextTexLoc = gl.getUniformLocation(scrollProgram, 'uTextTex');
-    const uAbacusGlowTexLoc = gl.getUniformLocation(scrollProgram, 'uAbacusGlowTex');
-    const uBackColorLoc = gl.getUniformLocation(scrollProgram, 'uBackColor');
-    const uTextBoundsLoc = gl.getUniformLocation(scrollProgram, 'uTextBounds');
-    const uSafeClearUvLoc = gl.getUniformLocation(scrollProgram, 'uSafeClearUv');
-    const uEmberTimeLoc = gl.getUniformLocation(scrollProgram, 'uEmberTime');
-    const uAbacusRevealLoc = gl.getUniformLocation(scrollProgram, 'uAbacusReveal');
-
-    // Uniforms & attributes for sparks
-    const aSparkDataLoc = gl.getAttribLocation(sparkProgram, 'aSparkData');
-    const uSparkProjLoc = gl.getUniformLocation(sparkProgram, 'uProj');
-    const uSparkCamZLoc = gl.getUniformLocation(sparkProgram, 'uCamZ');
-    const uSparkDprLoc = gl.getUniformLocation(sparkProgram, 'uDpr');
-
     // Mutable typing state tied to activeSet
-    let glyphState = new Uint8Array(activeSet.layout.allGlyphs.length);
-    let glyphBornSec = new Float64Array(activeSet.layout.allGlyphs.length);
-    let revealedCount = Math.min(activeSet.layout.allGlyphs.length, revealedCountRef.current);
+    let glyphState = new Uint8Array(0);
+    let glyphBornSec = new Float64Array(0);
+    let revealedCount = 0;
     let coolingHead = 0;
     let nonSpaceCounter = 0;
-    let typingClockSec = 0;
-    let typeAccumulator = 0;
-    let nextCharDelay =
-      activeSet.layout.allGlyphs.length > 0
-        ? getNextCharDelaySec(null, activeSet.layout.allGlyphs[0])
-        : 0;
+    let typingClockSec = typingElapsedRef.current;
     let prevBandTop = -1;
-    let typingDelayRemaining = TYPING_DELAY_AFTER_REVEAL_SEC;
+    let typingDelayRemaining = typingClockSec > 0 ? 0 : TYPING_DELAY_AFTER_REVEAL_SEC;
     let typingArmed = false;
     let typingComplete = typingDoneRef.current;
     let brandEndGlyphIndex = 0;
     let abacusReveal = typingComplete ? 1 : 0;
-
     let ryeFontReady = ryePreloaded;
+
+    const rotRad = (rotation * Math.PI) / 180;
+    const fovRad = (34 * Math.PI) / 180;
+    const fovFactor = 1.0 / Math.tan(fovRad / 2);
+
+    let projMatrix = buildPerspective(fovRad, 1, 0.1, 20);
+    let sheetAspect = 0.72;
+    let camZ = 2.0;
+    let currentDpr = 1;
+    let lastResizedW = 0;
+    let lastResizedH = 0;
+
+    let breezeClock = 0;
+    let flagTime = 0;
+    let flagStrength = activeRef.current ? 0.22 : 0;
+    let emberTime = 0;
+    let lastTime = 0;
 
     const bindTypingSet = (nextSet: PyrographyCanvasSet) => {
       activeSet = nextSet;
@@ -581,7 +548,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
         brandEndGlyphIndex += 1;
       }
 
-      if (typingComplete) {
+      if (typingComplete && textTex) {
         glyphState.fill(2);
         revealedCount = total;
         coolingHead = total;
@@ -589,7 +556,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
         gl.bindTexture(gl.TEXTURE_2D, textTex);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, nextSet.settledCanvas);
-      } else if (revealedCount > 0) {
+      } else if (revealedCount > 0 && textTex) {
         for (let i = 0; i < revealedCount; i++) {
           stampSingleSettledGlyph(
             nextSet.settledCanvas,
@@ -608,30 +575,9 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       }
 
       sheetEl.style.height = `${cssHeight}px`;
+      setMeasuredCssHeight(cssHeight);
       sheetAspect = texHeight / Math.max(1, texWidth);
-      nextCharDelay = total > 0 ? getNextCharDelaySec(null, allGlyphs[0]) : 0;
     };
-
-    const rotRad = (rotation * Math.PI) / 180;
-    const fovRad = (34 * Math.PI) / 180;
-    const fovFactor = 1.0 / Math.tan(fovRad / 2);
-
-    let projMatrix = buildPerspective(fovRad, 1, 0.1, 20);
-    let sheetAspect = activeSet.layout.texHeight / Math.max(1, activeSet.layout.texWidth);
-    let camZ = 2.0;
-    let currentDpr = 1;
-    let currentFlameHeight = 0.082;
-    let contextLost = false;
-    let visible = true;
-    let rafId = 0;
-
-    let breezeClock = 0;
-    let flagTime = 0;
-    let flagStrength = 0.22;
-    let emberTime = 0;
-    let lastTime = 0;
-
-    bindTypingSet(activeSet);
 
     const uploadStripBand = (
       bandTop: number,
@@ -639,9 +585,13 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       hotAges: number[],
       nibGlyph: BurnGlyph | null,
     ) => {
-      const { stripCanvas, stripHeight, layout } = activeSet;
-      renderTypingStrip(activeSet, bandTop, hotGlyphs, hotAges, nibGlyph);
-      const glY = layout.texHeight - (bandTop + stripHeight);
+      if (!activeSet || !textTex) return;
+      const { stripCanvas, layout } = activeSet;
+      const texH = layout.texHeight;
+      const activeStripH = Math.max(1, Math.min(texH, activeSet.stripHeight));
+      const clampedTop = Math.max(0, Math.min(texH - activeStripH, bandTop));
+      renderTypingStrip(activeSet, clampedTop, hotGlyphs, hotAges, nibGlyph);
+      const glY = Math.max(0, texH - (clampedTop + activeStripH));
       gl.bindTexture(gl.TEXTURE_2D, textTex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
@@ -649,11 +599,10 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     };
 
     const advanceBurnTyping = (dt: number) => {
-      if (typingComplete || !typingArmed || !ryeFontReady) return;
+      if (typingComplete || !typingArmed || !ryeFontReady || !activeSet || !textTex) return;
 
       const {
         layout,
-        stripHeight,
         settledCanvas,
         lineScratchCanvas,
         lineScratchOffsetY,
@@ -661,29 +610,50 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       const { allGlyphs, texWidth: texW, texHeight: texH, scale } = layout;
       const totalGlyphs = allGlyphs.length;
 
+      if (totalGlyphs === 0) {
+        abacusReveal = 1;
+        typingComplete = true;
+        typingDoneRef.current = true;
+        onTypingCompleteRef.current?.();
+        return;
+      }
+
       typingClockSec += dt;
-      typeAccumulator += dt;
+      typingElapsedRef.current = typingClockSec;
 
-      let spawnedThisFrame = 0;
-      const maxCharsThisFrame = dt > 0.025 ? 2 : 1;
+      // Strictly monotonic linear elapsed timer: <= 2.65s typing + 0.16s final cool = ~2.81s total
+      let targetRevealed = revealedCount;
+      if (brandEndGlyphIndex > 0 && typingClockSec <= BRAND_TYPE_SEC) {
+        targetRevealed = Math.min(
+          brandEndGlyphIndex,
+          Math.max(1, Math.floor((typingClockSec / BRAND_TYPE_SEC) * brandEndGlyphIndex)),
+        );
+      } else {
+        const bodyStartSec = brandEndGlyphIndex > 0 ? BRAND_TYPE_SEC : 0;
+        const bodyBudgetSec =
+          brandEndGlyphIndex > 0 ? BODY_TYPE_SEC : BRAND_TYPE_SEC + BODY_TYPE_SEC;
+        const bodyProgress = Math.min(1, Math.max(0, typingClockSec - bodyStartSec) / bodyBudgetSec);
+        const bodyTotal = Math.max(0, totalGlyphs - brandEndGlyphIndex);
+        targetRevealed =
+          bodyProgress >= 1
+            ? totalGlyphs
+            : brandEndGlyphIndex + Math.floor(bodyProgress * bodyTotal);
+      }
 
-      while (
-        revealedCount < totalGlyphs &&
-        typeAccumulator >= nextCharDelay &&
-        spawnedThisFrame < maxCharsThisFrame
-      ) {
-        typeAccumulator -= nextCharDelay;
+      targetRevealed = Math.min(totalGlyphs, Math.max(revealedCount, targetRevealed));
+      const newlyRevealed = targetRevealed - revealedCount;
+      for (let k = 0; k < newlyRevealed; k++) {
         const idx = revealedCount;
         const g = allGlyphs[idx];
+        const frac = newlyRevealed > 1 ? k / newlyRevealed : 1;
         revealedCount += 1;
         revealedCountRef.current = revealedCount;
         glyphState[idx] = 1;
-        glyphBornSec[idx] = typingClockSec;
-        spawnedThisFrame += 1;
+        glyphBornSec[idx] = Math.max(0, typingClockSec - (1 - frac) * dt);
 
         if (g.char !== ' ') {
           nonSpaceCounter += 1;
-          if (nonSpaceCounter % 4 === 0) {
+          if (nonSpaceCounter % 8 === 0) {
             const su = (g.x + g.width) / Math.max(1, texW);
             const sv = Math.max(
               0.02,
@@ -691,10 +661,6 @@ export const BurntScroll: FC<BurntScrollProps> = ({
             );
             sparkPool.injectStylusSpark(su, sv);
           }
-        }
-
-        if (revealedCount < totalGlyphs) {
-          nextCharDelay = getNextCharDelaySec(g, allGlyphs[revealedCount]);
         }
       }
 
@@ -757,12 +723,23 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       }
 
       if (hotGlyphs.length > 0 || anyJustSettled || nibGlyph) {
-        const rawCenter = (minTop + maxBottom) * 0.5;
-        const padTop = Math.round(rawCenter - stripHeight * 0.5 - 4 * scale);
-        const bandTop = Math.max(0, Math.min(texH - stripHeight, padTop));
+        const clampedMinTop = Math.max(0, Math.floor(minTop - 6 * scale));
+        const clampedMaxBot = Math.min(texH, Math.ceil(maxBottom + 6 * scale));
+        const neededHeight = Math.max(76, Math.min(texH, clampedMaxBot - clampedMinTop));
+
+        if (neededHeight > activeSet.stripHeight) {
+          activeSet.stripCanvas.height = neededHeight;
+          activeSet.stripHeight = neededHeight;
+        }
+
+        const activeStripH = Math.max(1, Math.min(texH, activeSet.stripHeight));
+        const rawCenter = (clampedMinTop + clampedMaxBot) * 0.5;
+        const padTop = Math.round(rawCenter - activeStripH * 0.5);
+        const bandTop = Math.max(0, Math.min(texH - activeStripH, padTop));
 
         if (prevBandTop >= 0 && Math.abs(prevBandTop - bandTop) > 10) {
-          uploadStripBand(prevBandTop, [], [], null);
+          const flushTop = Math.max(0, Math.min(texH - activeStripH, prevBandTop));
+          uploadStripBand(flushTop, [], [], null);
         }
 
         uploadStripBand(bandTop, hotGlyphs, hotAges, nibGlyph);
@@ -771,7 +748,22 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     };
 
     const drawFrame = () => {
-      if (disposed || contextLost) return;
+      if (
+        disposed ||
+        contextLost ||
+        !glInitialized ||
+        !scrollProgram ||
+        !sparkProgram ||
+        !uvBuffer ||
+        !idxBuffer ||
+        !sparkBuffer ||
+        !parchmentTex ||
+        !textTex ||
+        !abacusGlowTex ||
+        !activeSet
+      ) {
+        return;
+      }
 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -813,51 +805,39 @@ export const BurntScroll: FC<BurntScrollProps> = ({
         PARCHMENT_BACK_RGB[1],
         PARCHMENT_BACK_RGB[2],
       );
-      gl.uniform4fv(uTextBoundsLoc, activeSet.layout.textBoundsUv);
-      gl.uniform1f(uSafeClearUvLoc, 14.0 / Math.max(1, activeSet.layout.cssWidth));
       gl.uniform1f(uEmberTimeLoc, emberTime);
       gl.uniform1f(uAbacusRevealLoc, abacusReveal);
 
       gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
       gl.disableVertexAttribArray(aUvLoc);
 
-      // Pass 2: Crisp 48-triangle 3D corner flame tongues
-      cornerFlamePass.draw({
-        projMatrix,
-        camZ,
-        sheetAspect,
-        scramble: 0.018,
-        rotationRad: rotRad,
-        flagTime,
-        flagStrength,
-        emberTime,
-        flameHeight: currentFlameHeight,
-        flameIntensity: 1.0 + 0.22 * flagStrength,
-      });
+      if (activeRef.current) {
+        // Pass 2: Subtle additive sparks near charred corners & active typing nib (zero corner flames)
+        gl.disable(gl.DEPTH_TEST);
+        gl.depthMask(false);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE);
 
-      // Pass 3: Additive sparks detaching from corner flame tips & typing stylus
-      gl.disable(gl.DEPTH_TEST);
-      gl.depthMask(false);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
+        gl.useProgram(sparkProgram);
+        gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
+        gl.enableVertexAttribArray(aSparkDataLoc);
+        gl.vertexAttribPointer(aSparkDataLoc, 4, gl.FLOAT, false, 0, 0);
 
-      gl.useProgram(sparkProgram);
-      gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
-      gl.enableVertexAttribArray(aSparkDataLoc);
-      gl.vertexAttribPointer(aSparkDataLoc, 4, gl.FLOAT, false, 0, 0);
+        gl.uniformMatrix4fv(uSparkProjLoc, false, projMatrix);
+        gl.uniform1f(uSparkCamZLoc, camZ);
+        gl.uniform1f(uSparkDprLoc, currentDpr);
 
-      gl.uniformMatrix4fv(uSparkProjLoc, false, projMatrix);
-      gl.uniform1f(uSparkCamZLoc, camZ);
-      gl.uniform1f(uSparkDprLoc, currentDpr);
-
-      gl.drawArrays(gl.POINTS, 0, sparkPool.getDrawCount(SPARK_COUNT));
-      gl.disableVertexAttribArray(aSparkDataLoc);
-      gl.depthMask(true);
+        gl.drawArrays(gl.POINTS, 0, sparkPool.getDrawCount(SPARK_COUNT));
+        gl.disableVertexAttribArray(aSparkDataLoc);
+        gl.depthMask(true);
+      }
     };
 
     const tick = (now: number) => {
       rafId = 0;
-      if (disposed || !visible || document.hidden || contextLost) return;
+      if (disposed || !glInitialized || !activeRef.current || document.hidden || contextLost) {
+        return;
+      }
 
       const dt = lastTime ? Math.min(0.033, (now - lastTime) / 1000) : 1 / 60;
       lastTime = now;
@@ -877,29 +857,59 @@ export const BurntScroll: FC<BurntScrollProps> = ({
         }
       }
 
+      const wasTypingComplete = typingComplete;
       if (typingArmed && !typingComplete) {
         advanceBurnTyping(dt);
       }
 
-      sparkPool.update(dt, emberTime, flagStrength, 1.0, SPARK_COUNT, (u, v) =>
-        projectFlatSheetPoint(u, v, sheetAspect, rotRad, flagTime, flagStrength, camZ),
-      );
-      gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, sparkPool.vertexData);
+      if (visible) {
+        if (sparkBuffer) {
+          sparkPool.update(dt, emberTime, flagStrength, 1.0, SPARK_COUNT, (u, v) =>
+            projectFlatSheetPoint(u, v, sheetAspect, rotRad, flagTime, flagStrength, camZ),
+          );
+          gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, sparkPool.vertexData);
+        }
+        drawFrame();
+      } else if (!wasTypingComplete && typingComplete) {
+        drawFrame();
+      }
 
-      drawFrame();
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    const wake = () => {
-      if (!rafId && !disposed && visible && !document.hidden && !contextLost) {
+      if (!typingComplete || visible) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
 
+    const wake = () => {
+      if (
+        !rafId &&
+        !disposed &&
+        glInitialized &&
+        activeRef.current &&
+        !document.hidden &&
+        !contextLost &&
+        (!typingComplete || visible)
+      ) {
+        lastTime = 0;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+    wakeLoopRef.current = wake;
+
     const resize = () => {
+      if (!activeSet || !glInitialized) return;
       const sheetW = Math.max(1, sheetEl.offsetWidth || activeSet.layout.cssWidth);
       const sheetH = Math.max(1, sheetEl.offsetHeight || activeSet.layout.cssHeight);
+      if (
+        lastResizedW > 0 &&
+        Math.abs(sheetW - lastResizedW) <= 2 &&
+        Math.abs(sheetH - lastResizedH) <= 2
+      ) {
+        return;
+      }
+      lastResizedW = sheetW;
+      lastResizedH = sheetH;
+
       const cw = sheetW + CANVAS_BLEED_PX * 2;
       const ch = sheetH + CANVAS_BLEED_PX * 2;
       currentDpr = Math.min(window.devicePixelRatio || 1, 1.2);
@@ -909,7 +919,6 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       gl.viewport(0, 0, canvas.width, canvas.height);
 
       sheetAspect = sheetH / sheetW;
-      currentFlameHeight = Math.min(0.11, Math.max(0.078, 42 / Math.max(260, sheetW)));
       camZ = (fovFactor * ch * 0.5) / sheetW;
       projMatrix = buildPerspective(fovRad, cw / ch, 0.1, 20);
       drawFrame();
@@ -921,7 +930,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     const checkInitialView = () => {
       const rect = wrapEl.getBoundingClientRect();
       const vh = window.innerHeight || document.documentElement.clientHeight;
-      visible = rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < vh;
+      visible = rect.width > 0 && rect.height > 0 && rect.bottom > -150 && rect.top < vh + 150;
     };
     checkInitialView();
 
@@ -931,16 +940,17 @@ export const BurntScroll: FC<BurntScrollProps> = ({
         setInView(entry.isIntersecting);
         lastTime = 0;
         if (!visible) {
-          if (rafId) {
+          // Never interrupt typing while off-screen; only pause idle flag/spark loop after typing completes
+          if (typingComplete && rafId) {
             cancelAnimationFrame(rafId);
             rafId = 0;
           }
-        } else {
+        } else if (glInitialized && activeRef.current) {
           drawFrame();
           wake();
         }
       },
-      { threshold: 0.05 },
+      { threshold: 0, rootMargin: '150px 0px' },
     );
     io.observe(wrapEl);
 
@@ -951,7 +961,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
           cancelAnimationFrame(rafId);
           rafId = 0;
         }
-      } else if (visible) {
+      } else if (glInitialized && activeRef.current && (!typingComplete || visible)) {
         wake();
       }
     };
@@ -968,54 +978,109 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     };
     canvas.addEventListener('webglcontextlost', handleContextLost);
 
-    resize();
-    drawFrame();
-
-    // Ensure GlyphSlots + Abacus glow mask use preloaded Rye metrics cleanly before ready signal
-    if (ryeFontReady) {
-      reportReady();
-    } else {
-      void RYE_FONT_PRELOAD.then(() => {
+    void (async () => {
+      // Frame 3: Yield cleanly behind left sheet setup & ensure preloaded Rye (max 180ms)
+      await yieldFrame();
+      if (disposed || contextLost) return;
+      if (!ryePreloaded) {
+        await RYE_FONT_PRELOAD;
         if (disposed || contextLost) return;
-        ryeFontReady = true;
-        const measuredLayout = measureParchmentLayout(sheetWidth, paragraphs, BRANDED_FONT_FAMILY);
-        if (
-          measuredLayout.texHeight !== activeSet.layout.texHeight ||
-          measuredLayout.allGlyphs.length !== activeSet.layout.allGlyphs.length ||
-          !typingArmed
-        ) {
-          const ryeSet = createPyrographyCanvasSet(measuredLayout, false);
-          bindTypingSet(ryeSet);
-          initTextureParams(parchmentTex, ryeSet.parchmentCanvas);
-          initTextureParams(textTex, ryeSet.textCanvas);
-          initTextureParams(abacusGlowTex, ryeSet.abacusGlowCanvas);
-          resize();
-          drawFrame();
-        }
-        reportReady();
-      });
-    }
+      }
+      ryeFontReady = true;
 
-    wake();
+      const liveW = wrapEl.offsetWidth > 120 ? wrapEl.offsetWidth : sheetWidth;
+      const layout = measureParchmentLayout(liveW, paragraphsRef.current, BRANDED_FONT_FAMILY);
+      const pyroSet = createPyrographyCanvasSet(layout, false);
+      sheetEl.style.height = `${layout.cssHeight}px`;
+      setMeasuredCssHeight(layout.cssHeight);
+
+      // Frame 4: Yield before GLSL shader compile, texture uploads & hidden pre-warm draw
+      await yieldFrame();
+      if (disposed || contextLost) return;
+
+      scrollProgram = createProgram(gl, SCROLL_VERT_SRC, SCROLL_FRAG_SRC);
+      sparkProgram = createProgram(gl, GLSL_SCROLL_SPARK_VERT, GLSL_SCROLL_SPARK_FRAG);
+      uvBuffer = gl.createBuffer();
+      idxBuffer = gl.createBuffer();
+      sparkBuffer = gl.createBuffer();
+      parchmentTex = gl.createTexture();
+      textTex = gl.createTexture();
+      abacusGlowTex = gl.createTexture();
+
+      if (
+        !scrollProgram ||
+        !sparkProgram ||
+        !uvBuffer ||
+        !idxBuffer ||
+        !sparkBuffer ||
+        !parchmentTex ||
+        !textTex ||
+        !abacusGlowTex
+      ) {
+        failToFallback();
+        return;
+      }
+
+      const gridData = buildMeshGrid(GRID_X, GRID_Y);
+      gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, gridData.uvs, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuffer);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, gridData.indices, gl.STATIC_DRAW);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, sparkBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, sparkPool.vertexData.byteLength, gl.DYNAMIC_DRAW);
+
+      aUvLoc = gl.getAttribLocation(scrollProgram, 'aUv');
+      uProjLoc = gl.getUniformLocation(scrollProgram, 'uProj');
+      uCamZLoc = gl.getUniformLocation(scrollProgram, 'uCamZ');
+      uSheetAspectLoc = gl.getUniformLocation(scrollProgram, 'uSheetAspect');
+      uScrambleLoc = gl.getUniformLocation(scrollProgram, 'uScramble');
+      uRotationLoc = gl.getUniformLocation(scrollProgram, 'uRotation');
+      uFlagTimeLoc = gl.getUniformLocation(scrollProgram, 'uFlagTime');
+      uFlagStrengthLoc = gl.getUniformLocation(scrollProgram, 'uFlagStrength');
+      uParchmentTexLoc = gl.getUniformLocation(scrollProgram, 'uParchmentTex');
+      uTextTexLoc = gl.getUniformLocation(scrollProgram, 'uTextTex');
+      uAbacusGlowTexLoc = gl.getUniformLocation(scrollProgram, 'uAbacusGlowTex');
+      uBackColorLoc = gl.getUniformLocation(scrollProgram, 'uBackColor');
+      uEmberTimeLoc = gl.getUniformLocation(scrollProgram, 'uEmberTime');
+      uAbacusRevealLoc = gl.getUniformLocation(scrollProgram, 'uAbacusReveal');
+
+      aSparkDataLoc = gl.getAttribLocation(sparkProgram, 'aSparkData');
+      uSparkProjLoc = gl.getUniformLocation(sparkProgram, 'uProj');
+      uSparkCamZLoc = gl.getUniformLocation(sparkProgram, 'uCamZ');
+      uSparkDprLoc = gl.getUniformLocation(sparkProgram, 'uDpr');
+
+      initTextureParams(parchmentTex, pyroSet.parchmentCanvas);
+      initTextureParams(textTex, pyroSet.textCanvas);
+      initTextureParams(abacusGlowTex, pyroSet.abacusGlowCanvas);
+
+      glInitialized = true;
+      bindTypingSet(pyroSet);
+      resize();
+      checkInitialView();
+      drawFrame();
+      reportReady();
+      wake();
+    })();
 
     return () => {
       disposed = true;
+      wakeLoopRef.current = () => {};
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', handleVisibility);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
-      gl.deleteBuffer(uvBuffer);
-      gl.deleteBuffer(idxBuffer);
-      gl.deleteBuffer(sparkBuffer);
-      gl.deleteTexture(parchmentTex);
-      gl.deleteTexture(textTex);
-      gl.deleteTexture(abacusGlowTex);
-      gl.deleteProgram(scrollProgram);
-      gl.deleteProgram(sparkProgram);
-      cornerFlamePass.dispose();
+      if (uvBuffer) gl.deleteBuffer(uvBuffer);
+      if (idxBuffer) gl.deleteBuffer(idxBuffer);
+      if (sparkBuffer) gl.deleteBuffer(sparkBuffer);
+      if (parchmentTex) gl.deleteTexture(parchmentTex);
+      if (textTex) gl.deleteTexture(textTex);
+      if (abacusGlowTex) gl.deleteTexture(abacusGlowTex);
+      if (scrollProgram) gl.deleteProgram(scrollProgram);
+      if (sparkProgram) gl.deleteProgram(sparkProgram);
     };
-  }, [reduceMotion, initialCanvasSet, rotation, sheetWidth, paragraphs]);
+  }, [canInit, reduceMotion, rotation, sheetWidth, paragraphsKey]);
 
   return (
     <div ref={wrapRef} className={`burnt-scroll-wrap ${className}`.trim()}>
@@ -1037,9 +1102,9 @@ export const BurntScroll: FC<BurntScrollProps> = ({
             {!effectiveFallback ? (
               <canvas ref={glCanvasRef} className="burnt-scroll__canvas" />
             ) : (
-              (reducedFallbackUrl || initialCanvasSet?.fallbackUrl) && (
+              fallbackUrl && (
                 <img
-                  src={reducedFallbackUrl || initialCanvasSet?.fallbackUrl}
+                  src={fallbackUrl}
                   alt=""
                   draggable={false}
                   className="burnt-scroll__fallback"
@@ -1069,6 +1134,8 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       <div
         className={[
           'burnt-scroll-shadow',
+          'transition-opacity duration-500 ease-out motion-reduce:duration-150',
+          (revealed ?? (active || startTyping)) || reduceMotion ? 'opacity-80' : 'opacity-0',
           isFloating ? 'burnt-scroll-shadow--floating' : '',
           !inView ? 'burnt-scroll-shadow--paused' : '',
         ]
