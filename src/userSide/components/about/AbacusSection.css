@@ -15,6 +15,7 @@
   overflow: hidden;
   pointer-events: none;
   background-color: #2B1B14;
+  transform: translateZ(0);
 }
 
 .abacus-page__bg-img {
@@ -24,7 +25,7 @@
   object-fit: cover;
   object-position: center;
   filter: blur(8px);
-  transform: scale(1.05);
+  transform: translateZ(0) scale(1.05);
   user-select: none;
   -webkit-user-drag: none;
 }
@@ -33,6 +34,16 @@
   position: absolute;
   inset: 0;
   background: rgba(31, 19, 14, 0.68);
+}
+
+.abacus-page__burn-frame {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  width: 100%;
+  margin-top: 3.5rem;
+  min-height: calc(100dvh - 3.5rem);
+  overflow: hidden;
 }
 
 .abacus-section {
@@ -44,11 +55,10 @@
   --abacus-light: #F7EFE6;
 
   position: relative;
-  z-index: 1;
+  z-index: 10;
   width: 100%;
   background: transparent;
-  padding: calc(3.5rem + var(--space-xl)) var(--space-md) var(--space-3xl);
-  animation: abacus-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  padding: var(--space-xl) var(--space-md) var(--space-3xl);
 }
 
 .abacus-section__inner {
@@ -166,22 +176,6 @@
   }
 }
 
-.about-sheet-reveal {
-  width: 100%;
-  overflow: visible;
-  opacity: 0;
-  transform: translate3d(0, 10px, 0) scale(0.91);
-  transition:
-    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 580ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
-}
-
-.about-sheet-reveal--visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
 .about-paper-wrap {
   position: relative;
   width: 100%;
@@ -199,18 +193,12 @@
   margin: -18px auto 0;
   border-radius: 50%;
   pointer-events: none;
-  opacity: 0.85;
   background: radial-gradient(
     ellipse at center,
     rgba(14, 7, 4, 0.52) 0%,
     rgba(14, 7, 4, 0.22) 45%,
     transparent 72%
   );
-  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.about-paper-shadow--hidden {
-  opacity: 0;
 }
 
 .about-paper-shadow--floating {
@@ -254,20 +242,14 @@
   }
 }
 
-@keyframes abacus-enter {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
 @media (min-width: 768px) {
+  .abacus-page__burn-frame {
+    margin-top: 4.25rem;
+    min-height: calc(100dvh - 4.25rem);
+  }
+
   .abacus-section {
-    padding: calc(4.25rem + var(--space-2xl)) var(--space-lg) var(--space-3xl);
+    padding: var(--space-2xl) var(--space-lg) var(--space-3xl);
   }
 
   .abacus-section__grid {
@@ -283,22 +265,11 @@
 
 @media (min-width: 1024px) {
   .abacus-section {
-    padding: calc(4.25rem + 4.5rem) var(--space-xl) 6.5rem;
+    padding: 4.5rem var(--space-xl) 6.5rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .abacus-section {
-    animation: none;
-  }
-
-  .about-sheet-reveal,
-  .about-sheet-reveal--visible {
-    opacity: 1;
-    transform: none;
-    transition: opacity 200ms ease;
-  }
-
   .about-paper-stage--floating,
   .about-paper-shadow--floating {
     animation: none;

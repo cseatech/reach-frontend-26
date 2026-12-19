@@ -51,10 +51,10 @@
   overflow: visible;
 }
 
-/* Compact 52px transparent bleed avoids fragment overdraw while framing corner flames & sparks */
+/* Compact 32px transparent bleed avoids fragment overdraw while framing subtle rising sparks */
 .burnt-scroll__webgl-wrap {
   position: absolute;
-  inset: -52px;
+  inset: -32px;
   pointer-events: none;
   z-index: 1;
   overflow: visible;
@@ -71,9 +71,9 @@
 
 .burnt-scroll__fallback {
   position: absolute;
-  inset: 52px;
-  width: calc(100% - 104px);
-  height: calc(100% - 104px);
+  inset: 32px;
+  width: calc(100% - 64px);
+  height: calc(100% - 64px);
   object-fit: fill;
 }
 
@@ -86,7 +86,7 @@
   user-select: none;
 }
 
-/* Soft oval ground shadow synced cleanly with entrance reveal & floating cycle */
+/* Soft oval ground shadow synced cleanly with Tailwind entrance reveal & floating cycle */
 .burnt-scroll-shadow {
   width: 68%;
   max-width: 440px;
@@ -94,14 +94,12 @@
   margin: -10px auto 0;
   border-radius: 50%;
   pointer-events: none;
-  opacity: 0.8;
   background: radial-gradient(
     ellipse at center,
     rgba(14, 7, 4, 0.5) 0%,
     rgba(14, 7, 4, 0.2) 48%,
     transparent 72%
   );
-  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .burnt-scroll-shadow--floating {

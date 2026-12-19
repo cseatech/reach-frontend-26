@@ -231,7 +231,12 @@
 .reach-wordmark {
   display: inline-flex;
   align-items: center;
+  box-sizing: content-box;
   width: 10.75rem;
+  padding: 10px 8px;
+  margin: -10px -8px;
+  contain: layout style paint;
+  will-change: transform;
   overflow: visible;
 }
 
@@ -1991,6 +1996,12 @@
   .reach-wordmark__char,
   .reach-wordmark__shine-beam {
     animation: none;
+  }
+
+  .reach-wordmark,
+  .reach-wordmark__char,
+  .reach-wordmark__shine-beam {
+    will-change: auto;
   }
 
   .reach-wordmark__char {

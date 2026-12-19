@@ -77,32 +77,14 @@ export interface SparkProjectorResult {
   zScale: number;
 }
 
-export interface CornerFlameGeometry {
-  anchorUvs: Float32Array;
-  flameUvs: Float32Array;
-  edgeOuts: Float32Array;
-  seeds: Float32Array;
-  indices: Uint16Array;
-  triangleCount: number;
-}
-
-export interface CornerFlameDrawParams {
-  projMatrix: Float32Array;
-  camZ: number;
-  sheetAspect: number;
-  scramble: number;
-  rotationRad: number;
-  flagTime: number;
-  flagStrength: number;
-  emberTime: number;
-  flameHeight: number;
-  flameIntensity: number;
-}
-
-export interface CornerFlamePass {
-  draw: (params: CornerFlameDrawParams) => void;
-  dispose: () => void;
-}
+export const yieldFrame = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => resolve());
+    } else {
+      setTimeout(resolve, 16);
+    }
+  });
 
 export interface SparkPool {
   totalVertices: number;
@@ -127,31 +109,6 @@ interface TextToken {
 }
 
 export const PARCHMENT_BACK_RGB: [number, number, number] = [0.769, 0.561, 0.349];
-
-export const GLSL_NOISE_FNS = `
-float hash21(vec2 p) {
-  p = fract(p * vec2(127.1, 311.7));
-  p += dot(p, p + 34.23);
-  return fract(p.x * p.y);
-}
-
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  float a = hash21(i);
-  float b = hash21(i + vec2(1.0, 0.0));
-  float c = hash21(i + vec2(0.0, 1.0));
-  float d = hash21(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
-float fbm2(vec2 p) {
-  float a = vnoise(p);
-  float b = vnoise(p * 2.07 + vec2(17.1, 31.7));
-  return a * 0.65 + b * 0.35;
-}
-`;
 
 export function buildFlatFlagEvalGlsl(
   aspectUniformName: 'uAspect' | 'uSheetAspect' = 'uAspect',
@@ -215,408 +172,6 @@ vec4 evaluateFlatSheet(vec2 uv, out vec3 outNormal) {
   return vec4(pos, 1.0);
 }
 `;
-}
-
-export const GLSL_FAST_IGNITION_LIP_FN = `
-vec3 applyFastIgnitionLip(
-  vec3 color,
-  vec2 uv,
-  float aspect,
-  float parchAlpha,
-  vec4 safeBounds,
-  float safeClearUv,
-  float emberTime,
-  float windStrength
-) {
-  vec2 safeDelta = max(max(safeBounds.xy - uv, uv - safeBounds.zw), 0.0);
-  safeDelta.y *= aspect;
-  float safeDist = length(safeDelta);
-  if (safeDist <= safeClearUv) return color;
-
-  float edgeDist = min(min(uv.x, 1.0 - uv.x), min(uv.y * aspect, (1.0 - uv.y) * aspect));
-  float cTL = length(vec2(uv.x, (1.0 - uv.y) * aspect));
-  float cTR = length(vec2(1.0 - uv.x, (1.0 - uv.y) * aspect));
-  float cBL = length(vec2(uv.x, uv.y * aspect));
-  float cBR = length(vec2(1.0 - uv.x, uv.y * aspect));
-  float minCorner = min(min(cTL, cTR), min(cBL, cBR));
-
-  vec2 dH1 = vec2(uv.x - 0.036, (uv.y - (1.0 - 0.038)) * aspect);
-  vec2 dH2 = vec2(uv.x - (1.0 - 0.038), (uv.y - 0.036) * aspect);
-  float pinBand = 1.0 - smoothstep(0.011, 0.022, min(length(dH1), length(dH2)));
-
-  float cornerArm = smoothstep(0.28, 0.035, minCorner);
-  float edgeLip = 1.0 - smoothstep(0.002, mix(0.010, 0.024, cornerArm), edgeDist);
-  float lipGate = max(max(edgeLip, pinBand), smoothstep(0.95, 0.30, parchAlpha));
-  if (lipGate <= 0.001) return color;
-
-  vec2 aspectUv = vec2(uv.x, uv.y * aspect);
-  float wave = 0.5 + 0.5 * sin(aspectUv.x * 38.0 - aspectUv.y * 29.0 + emberTime * 3.4);
-  float flicker = vnoise(aspectUv * 32.0 + vec2(-emberTime * 0.85 + wave * 0.35, -emberTime * 1.25));
-  float combust = smoothstep(0.30, 0.90, flicker * 0.72 + wave * 0.28) * max(mix(0.22, 1.0, cornerArm), pinBand);
-
-  float rimEdge = smoothstep(0.96, 0.26, parchAlpha);
-  float razorLip = 1.0 - smoothstep(0.0004, mix(0.0028, 0.0085, cornerArm), edgeDist);
-  float lipStrength = clamp(
-    max(rimEdge, max(razorLip, pinBand * 0.85)) *
-      (0.42 + 0.86 * combust) *
-      (0.92 + 0.34 * windStrength),
-    0.0,
-    1.0
-  );
-
-  vec3 warmBone = vec3(0.969, 0.937, 0.902);
-  vec3 emberRed = vec3(0.847, 0.251, 0.173);
-  vec3 marigold = vec3(0.949, 0.663, 0.235);
-  vec3 turmeric = vec3(0.961, 0.784, 0.298);
-
-  vec3 lipColor = mix(emberRed, marigold, smoothstep(0.25, 0.62, combust));
-  lipColor = mix(lipColor, turmeric, smoothstep(0.62, 0.84, combust));
-  lipColor = mix(lipColor, warmBone, smoothstep(0.84, 0.98, combust));
-
-  return mix(color, lipColor, lipStrength);
-}
-`;
-
-export function createCornerFlameVertSrc(
-  aspectUniformName: 'uAspect' | 'uSheetAspect' = 'uAspect',
-): string {
-  return `
-precision highp float;
-
-attribute vec2 aAnchorUv;
-attribute vec2 aFlameUv;
-attribute vec2 aEdgeOut;
-attribute float aSeed;
-
-uniform mat4 uProj;
-uniform float uCamZ;
-uniform float ${aspectUniformName};
-uniform float uScramble;
-uniform float uRotation;
-uniform float uFlagTime;
-uniform float uFlagStrength;
-uniform float uEmberTime;
-uniform float uFlameHeight;
-
-varying vec2 vFlameUv;
-varying float vSeed;
-
-${buildFlatFlagEvalGlsl(aspectUniformName)}
-
-void main() {
-  vFlameUv = aFlameUv;
-  vSeed = aSeed;
-
-  vec3 unusedN;
-  vec3 pos = evaluateFlatSheet(aAnchorUv, unusedN).xyz;
-  float endFade = smoothstep(0.0, 0.13, aFlameUv.x) * smoothstep(1.0, 0.87, aFlameUv.x);
-  float cornerBoost = 0.55 + 0.45 * sin(3.14159265 * aFlameUv.x);
-  float y = aFlameUv.y;
-
-  float isSide = smoothstep(0.60, 0.80, abs(aEdgeOut.x));
-  float isBotHoriz = step(aAnchorUv.y, 0.08) * (1.0 - isSide);
-
-  float safeBotHeight = min(uFlameHeight, 0.052 * ${aspectUniformName});
-  float targetRise = mix(uFlameHeight, safeBotHeight, isBotHoriz);
-  targetRise *= mix(1.0, 0.72, isSide);
-
-  float rise = targetRise * y * endFade * cornerBoost;
-  float outAmp = mix(0.022, 0.052, isSide);
-  vec2 outDisp = aEdgeOut * (outAmp * y * (1.28 - 0.28 * y) * endFade * cornerBoost);
-
-  float swayWave = sin(uEmberTime * 6.2 + aFlameUv.x * 11.0 + aSeed * 5.0);
-  float windLean = (y * y) * endFade * (0.016 + uFlagStrength * 0.062 + swayWave * 0.007);
-
-  pos.x += outDisp.x + windLean;
-  pos.y += rise + outDisp.y * 0.52;
-  pos.z += 0.008 + 0.010 * y;
-
-  gl_Position = uProj * vec4(pos.x, pos.y, pos.z - uCamZ, 1.0);
-}
-`;
-}
-
-export const GLSL_CORNER_FLAME_FRAG = `
-precision highp float;
-
-uniform float uEmberTime;
-uniform float uFlameIntensity;
-
-varying vec2 vFlameUv;
-varying float vSeed;
-
-${GLSL_NOISE_FNS}
-
-void main() {
-  float t = uEmberTime * 3.8 + vSeed * 11.0;
-  float warpX = (fbm2(vec2(vFlameUv.x * 7.5, vFlameUv.y * 3.4 - t)) - 0.5) * 0.42 * vFlameUv.y;
-  float warpY = fbm2(vec2(vFlameUv.x * 9.5 + warpX, vFlameUv.y * 2.6 - t * 1.25));
-
-  float tongues = sin(vFlameUv.x * 22.0 + warpX * 6.0 + vSeed) * 0.5 + 0.5;
-  float secondary = sin(vFlameUv.x * 37.0 - warpX * 4.5 + vSeed * 1.9) * 0.5 + 0.5;
-  float tongueMix = mix(tongues, tongues * secondary + 0.22 * tongues, 0.35);
-
-  float flame = (1.0 - vFlameUv.y) * 1.15 + (warpY * 0.68 + tongueMix * 0.34 - 0.58) * (0.55 + 0.65 * vFlameUv.y);
-  flame *= smoothstep(0.0, 0.14, vFlameUv.x) * smoothstep(1.0, 0.86, vFlameUv.x);
-  flame *= smoothstep(1.0, 0.72, vFlameUv.y);
-  flame *= uFlameIntensity;
-
-  float alpha = smoothstep(0.20, 0.36, flame);
-  if (alpha <= 0.004) discard;
-
-  vec3 warmBone = vec3(0.969, 0.937, 0.902);
-  vec3 turmeric = vec3(0.961, 0.784, 0.298);
-  vec3 marigold = vec3(0.949, 0.663, 0.235);
-  vec3 emberRed = vec3(0.847, 0.251, 0.173);
-
-  vec3 col = mix(emberRed, marigold, smoothstep(0.20, 0.46, flame));
-  col = mix(col, turmeric, smoothstep(0.44, 0.72, flame));
-  col = mix(col, warmBone, smoothstep(0.70, 0.94, flame));
-
-  float outAlpha = clamp(alpha * 0.94, 0.0, 1.0);
-  gl_FragColor = vec4(col * outAlpha, outAlpha);
-}
-`;
-
-export function buildCornerFlameGeometry(): CornerFlameGeometry {
-  // 8 edge-hugging strips (2 arms x 4 sharp corners), 3 segments each = 48 triangles total
-  const arms: {
-    u0: number;
-    v0: number;
-    u1: number;
-    v1: number;
-    fx0: number;
-    fx1: number;
-    ox0: number;
-    oy0: number;
-    ox1: number;
-    oy1: number;
-    seed: number;
-  }[] = [
-    // Corner 0: Top-Left
-    { u0: 0.01, v0: 0.79, u1: 0.01, v1: 0.99, fx0: 0.0, fx1: 0.5, ox0: -0.96, oy0: 0.28, ox1: -0.55, oy1: 0.84, seed: 1.3 },
-    { u0: 0.01, v0: 0.99, u1: 0.22, v1: 0.99, fx0: 0.5, fx1: 1.0, ox0: -0.55, oy0: 0.84, ox1: 0.0, oy1: 1.0, seed: 1.3 },
-    // Corner 1: Top-Right
-    { u0: 0.78, v0: 0.99, u1: 0.99, v1: 0.99, fx0: 0.0, fx1: 0.5, ox0: 0.0, oy0: 1.0, ox1: 0.55, oy1: 0.84, seed: 4.1 },
-    { u0: 0.99, v0: 0.99, u1: 0.99, v1: 0.79, fx0: 0.5, fx1: 1.0, ox0: 0.55, oy0: 0.84, ox1: 0.96, oy1: 0.28, seed: 4.1 },
-    // Corner 2: Bottom-Left
-    { u0: 0.01, v0: 0.21, u1: 0.01, v1: 0.01, fx0: 0.0, fx1: 0.5, ox0: -0.96, oy0: 0.28, ox1: -0.84, oy1: 0.54, seed: 7.4 },
-    { u0: 0.01, v0: 0.01, u1: 0.21, v1: 0.01, fx0: 0.5, fx1: 1.0, ox0: -0.84, oy0: 0.54, ox1: 0.0, oy1: 1.0, seed: 7.4 },
-    // Corner 3: Bottom-Right
-    { u0: 0.79, v0: 0.01, u1: 0.99, v1: 0.01, fx0: 0.0, fx1: 0.5, ox0: 0.0, oy0: 1.0, ox1: 0.84, oy1: 0.54, seed: 10.7 },
-    { u0: 0.99, v0: 0.01, u1: 0.99, v1: 0.21, fx0: 0.5, fx1: 1.0, ox0: 0.84, oy0: 0.54, ox1: 0.96, oy1: 0.28, seed: 10.7 },
-  ];
-
-  const segsPerArm = 3;
-  const colsPerArm = segsPerArm + 1;
-  const vertsPerArm = colsPerArm * 2;
-  const totalVerts = arms.length * vertsPerArm;
-  const totalTris = arms.length * segsPerArm * 2;
-
-  const anchorUvs = new Float32Array(totalVerts * 2);
-  const flameUvs = new Float32Array(totalVerts * 2);
-  const edgeOuts = new Float32Array(totalVerts * 2);
-  const seeds = new Float32Array(totalVerts);
-  const indices = new Uint16Array(totalTris * 3);
-
-  let vIdx = 0;
-  let iIdx = 0;
-
-  for (let a = 0; a < arms.length; a++) {
-    const arm = arms[a];
-    const baseVertex = a * vertsPerArm;
-
-    for (let c = 0; c <= segsPerArm; c++) {
-      const t = c / segsPerArm;
-      const au = arm.u0 + (arm.u1 - arm.u0) * t;
-      const av = arm.v0 + (arm.v1 - arm.v0) * t;
-      const fx = arm.fx0 + (arm.fx1 - arm.fx0) * t;
-      const oxRaw = arm.ox0 + (arm.ox1 - arm.ox0) * t;
-      const oyRaw = arm.oy0 + (arm.oy1 - arm.oy0) * t;
-      const len = Math.hypot(oxRaw, oyRaw) || 1;
-      const ox = oxRaw / len;
-      const oy = oyRaw / len;
-
-      for (let row = 0; row < 2; row++) {
-        const uvOffset = vIdx * 2;
-        anchorUvs[uvOffset] = au;
-        anchorUvs[uvOffset + 1] = av;
-        flameUvs[uvOffset] = fx;
-        flameUvs[uvOffset + 1] = row;
-        edgeOuts[uvOffset] = ox;
-        edgeOuts[uvOffset + 1] = oy;
-        seeds[vIdx] = arm.seed;
-        vIdx += 1;
-      }
-    }
-
-    for (let c = 0; c < segsPerArm; c++) {
-      const bl = baseVertex + c * 2;
-      const tl = bl + 1;
-      const br = bl + 2;
-      const tr = bl + 3;
-      indices[iIdx++] = bl;
-      indices[iIdx++] = br;
-      indices[iIdx++] = tr;
-      indices[iIdx++] = bl;
-      indices[iIdx++] = tr;
-      indices[iIdx++] = tl;
-    }
-  }
-
-  return {
-    anchorUvs,
-    flameUvs,
-    edgeOuts,
-    seeds,
-    indices,
-    triangleCount: totalTris,
-  };
-}
-
-function compileGlShader(
-  gl: WebGLRenderingContext,
-  type: number,
-  source: string,
-): WebGLShader | null {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
-}
-
-/** Allocates and manages the shared 48-triangle 3D corner flame pass for a flat/waving burnt sheet context. */
-export function createCornerFlamePass(
-  gl: WebGLRenderingContext,
-  aspectUniformName: 'uAspect' | 'uSheetAspect' = 'uAspect',
-): CornerFlamePass | null {
-  const vs = compileGlShader(
-    gl,
-    gl.VERTEX_SHADER,
-    createCornerFlameVertSrc(aspectUniformName),
-  );
-  const fs = compileGlShader(gl, gl.FRAGMENT_SHADER, GLSL_CORNER_FLAME_FRAG);
-  const program = gl.createProgram();
-  if (!vs || !fs || !program) {
-    if (vs) gl.deleteShader(vs);
-    if (fs) gl.deleteShader(fs);
-    if (program) gl.deleteProgram(program);
-    return null;
-  }
-  gl.attachShader(program, vs);
-  gl.attachShader(program, fs);
-  gl.linkProgram(program);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
-
-  const geo = buildCornerFlameGeometry();
-  const anchorBuf = gl.createBuffer();
-  const uvBuf = gl.createBuffer();
-  const outBuf = gl.createBuffer();
-  const seedBuf = gl.createBuffer();
-  const idxBuf = gl.createBuffer();
-  if (!anchorBuf || !uvBuf || !outBuf || !seedBuf || !idxBuf) {
-    if (anchorBuf) gl.deleteBuffer(anchorBuf);
-    if (uvBuf) gl.deleteBuffer(uvBuf);
-    if (outBuf) gl.deleteBuffer(outBuf);
-    if (seedBuf) gl.deleteBuffer(seedBuf);
-    if (idxBuf) gl.deleteBuffer(idxBuf);
-    gl.deleteProgram(program);
-    return null;
-  }
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, anchorBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, geo.anchorUvs, gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, geo.flameUvs, gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER, outBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, geo.edgeOuts, gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER, seedBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, geo.seeds, gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geo.indices, gl.STATIC_DRAW);
-
-  const aAnchorLoc = gl.getAttribLocation(program, 'aAnchorUv');
-  const aUvLoc = gl.getAttribLocation(program, 'aFlameUv');
-  const aOutLoc = gl.getAttribLocation(program, 'aEdgeOut');
-  const aSeedLoc = gl.getAttribLocation(program, 'aSeed');
-  const uProjLoc = gl.getUniformLocation(program, 'uProj');
-  const uCamZLoc = gl.getUniformLocation(program, 'uCamZ');
-  const uAspectLoc = gl.getUniformLocation(program, aspectUniformName);
-  const uScrambleLoc = gl.getUniformLocation(program, 'uScramble');
-  const uRotLoc = gl.getUniformLocation(program, 'uRotation');
-  const uFlagTimeLoc = gl.getUniformLocation(program, 'uFlagTime');
-  const uFlagStrLoc = gl.getUniformLocation(program, 'uFlagStrength');
-  const uEmberTimeLoc = gl.getUniformLocation(program, 'uEmberTime');
-  const uFlameHeightLoc = gl.getUniformLocation(program, 'uFlameHeight');
-  const uFlameIntensityLoc = gl.getUniformLocation(program, 'uFlameIntensity');
-
-  return {
-    draw: (p) => {
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthMask(false);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-      gl.useProgram(program);
-      if (aAnchorLoc >= 0) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, anchorBuf);
-        gl.enableVertexAttribArray(aAnchorLoc);
-        gl.vertexAttribPointer(aAnchorLoc, 2, gl.FLOAT, false, 0, 0);
-      }
-      if (aUvLoc >= 0) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
-        gl.enableVertexAttribArray(aUvLoc);
-        gl.vertexAttribPointer(aUvLoc, 2, gl.FLOAT, false, 0, 0);
-      }
-      if (aOutLoc >= 0) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, outBuf);
-        gl.enableVertexAttribArray(aOutLoc);
-        gl.vertexAttribPointer(aOutLoc, 2, gl.FLOAT, false, 0, 0);
-      }
-      if (aSeedLoc >= 0) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, seedBuf);
-        gl.enableVertexAttribArray(aSeedLoc);
-        gl.vertexAttribPointer(aSeedLoc, 1, gl.FLOAT, false, 0, 0);
-      }
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-
-      gl.uniformMatrix4fv(uProjLoc, false, p.projMatrix);
-      gl.uniform1f(uCamZLoc, p.camZ);
-      gl.uniform1f(uAspectLoc, p.sheetAspect);
-      gl.uniform1f(uScrambleLoc, p.scramble);
-      gl.uniform1f(uRotLoc, p.rotationRad);
-      gl.uniform1f(uFlagTimeLoc, p.flagTime);
-      gl.uniform1f(uFlagStrLoc, p.flagStrength);
-      gl.uniform1f(uEmberTimeLoc, p.emberTime);
-      gl.uniform1f(uFlameHeightLoc, p.flameHeight);
-      gl.uniform1f(uFlameIntensityLoc, p.flameIntensity);
-
-      gl.drawElements(gl.TRIANGLES, geo.indices.length, gl.UNSIGNED_SHORT, 0);
-
-      if (aAnchorLoc >= 0) gl.disableVertexAttribArray(aAnchorLoc);
-      if (aUvLoc >= 0) gl.disableVertexAttribArray(aUvLoc);
-      if (aOutLoc >= 0) gl.disableVertexAttribArray(aOutLoc);
-      if (aSeedLoc >= 0) gl.disableVertexAttribArray(aSeedLoc);
-    },
-    dispose: () => {
-      gl.deleteBuffer(anchorBuf);
-      gl.deleteBuffer(uvBuf);
-      gl.deleteBuffer(outBuf);
-      gl.deleteBuffer(seedBuf);
-      gl.deleteBuffer(idxBuf);
-      gl.deleteProgram(program);
-    },
-  };
 }
 
 /** Shared CPU mirror of evaluateFlatSheet for aligning rising sparks & active typing sparks. */
@@ -809,56 +364,53 @@ const PARCHMENT_CACHE = new Map<string, HTMLCanvasElement>();
 
 function getTileableGrainCanvas(): HTMLCanvasElement {
   if (cachedGrainTile) return cachedGrainTile;
-  const size = 128;
+  const size = 64;
   const tile = document.createElement('canvas');
   tile.width = size;
   tile.height = size;
   const tctx = tile.getContext('2d');
   if (tctx) {
-    const img = tctx.createImageData(size, size);
-    const d = img.data;
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        // Seamless 128x128 organic stipple (zero lines, zero grids)
-        const coarseX = x / 8;
-        const coarseY = y / 8;
-        const ix0 = Math.floor(coarseX) & 15;
-        const iy0 = Math.floor(coarseY) & 15;
-        const ix1 = (ix0 + 1) & 15;
-        const iy1 = (iy0 + 1) & 15;
-        const fx = coarseX - Math.floor(coarseX);
-        const fy = coarseY - Math.floor(coarseY);
-        const ux = fx * fx * (3 - 2 * fx);
-        const uy = fy * fy * (3 - 2 * fy);
-        const a = hash2D(ix0, iy0, 29);
-        const b = hash2D(ix1, iy0, 29);
-        const c = hash2D(ix0, iy1, 29);
-        const e = hash2D(ix1, iy1, 29);
-        const nCoarse = a + (b - a) * ux + (c - a) * uy + (a - b - c + e) * ux * uy;
-        const nFine = hash2D(x, y, 71);
-        const delta = (nCoarse - 0.5) * 0.65 + (nFine - 0.5) * 0.35;
-
-        const idx = (y * size + x) * 4;
-        if (delta >= 0) {
-          d[idx] = 248;
-          d[idx + 1] = 232;
-          d[idx + 2] = 206;
-          d[idx + 3] = Math.round(delta * 18);
-        } else {
-          d[idx] = 72;
-          d[idx + 1] = 34;
-          d[idx + 2] = 14;
-          d[idx + 3] = Math.round(-delta * 16);
-        }
-      }
+    const rng = createRng(7129);
+    // Seamless 64x64 organic stipple (zero getImageData/putImageData, zero grid lines)
+    for (let i = 0; i < 240; i++) {
+      const x = Math.floor(rng() * size);
+      const y = Math.floor(rng() * size);
+      const dotW = rng() < 0.35 ? 2 : 1;
+      const dotH = rng() < 0.35 ? 2 : 1;
+      const alpha = (0.02 + rng() * 0.045).toFixed(3);
+      tctx.fillStyle =
+        rng() < 0.48
+          ? `rgba(248, 232, 206, ${alpha})`
+          : `rgba(72, 34, 14, ${alpha})`;
+      tctx.fillRect(x, y, dotW, dotH);
+      if (x + dotW > size) tctx.fillRect(x - size, y, dotW, dotH);
+      if (y + dotH > size) tctx.fillRect(x, y - size, dotW, dotH);
     }
-    tctx.putImageData(img, 0, 0);
   }
   cachedGrainTile = tile;
   return tile;
 }
 
-/** Synthesizes clean line-free vintage parchment with subtle radial mottling, tileable grain & safe-zone rim charring. */
+function appendSafeCornerPinhole(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radiusPx: number,
+  seed: number,
+) {
+  const steps = 10;
+  for (let i = steps; i >= 0; i--) {
+    const a = (i / steps) * Math.PI * 2;
+    const jitter = 0.78 + 0.36 * hash2D(i, seed, 93);
+    const px = cx + Math.cos(a) * radiusPx * jitter;
+    const py = cy + Math.sin(a) * radiusPx * jitter;
+    if (i === steps) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+/** Synthesizes clean line-free vintage parchment with vector ragged silhouette, tileable grain & dark charred rim (< 2ms). */
 export function createBurntParchmentCanvas(
   width: number,
   height: number,
@@ -883,9 +435,32 @@ export function createBurntParchmentCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
 
+  const pinholes: [number, number, number][] = [];
+  const candidateHoles: [number, number, number][] = [
+    [width * 0.036, height * 0.038, 3.8 * scale],
+    [width * 0.962, height * 0.964, 3.4 * scale],
+  ];
+  for (const [hx, hy, hr] of candidateHoles) {
+    const dxSafe =
+      hx < safeBoundsTex.left ? safeBoundsTex.left - hx : hx > safeBoundsTex.right ? hx - safeBoundsTex.right : 0;
+    const dySafe =
+      hy < safeBoundsTex.top ? safeBoundsTex.top - hy : hy > safeBoundsTex.bottom ? hy - safeBoundsTex.bottom : 0;
+    if (Math.hypot(dxSafe, dySafe) >= safeClearPx + 18 * scale) {
+      pinholes.push([hx, hy, hr]);
+    }
+  }
+
+  const buildClipPath = () => {
+    traceSharpParchmentSilhouette(ctx, width, height, scale);
+    for (let i = 0; i < pinholes.length; i++) {
+      const [hx, hy, hr] = pinholes[i];
+      appendSafeCornerPinhole(ctx, hx, hy, hr, seed + i * 29);
+    }
+  };
+
   ctx.save();
-  traceSharpParchmentSilhouette(ctx, width, height, scale);
-  ctx.clip();
+  buildClipPath();
+  ctx.clip('evenodd');
 
   // Warm cream-to-amber base gradient (#F4DEC0 center -> #E6C396 mid -> #C99056 perimeter)
   const radialGrad = ctx.createRadialGradient(
@@ -912,11 +487,11 @@ export function createBurntParchmentCanvas(
 
   // Soft low-opacity radial mottled tea-stain washes (zero intersecting lines or grid marks)
   const clouds: [number, number, number, string][] = [
-    [0.24 * width, 0.25 * height, 165 * scale, 'rgba(155, 92, 42, 0.06)'],
-    [0.74 * width, 0.28 * height, 175 * scale, 'rgba(155, 92, 42, 0.055)'],
-    [0.26 * width, 0.76 * height, 170 * scale, 'rgba(155, 92, 42, 0.065)'],
-    [0.72 * width, 0.74 * height, 160 * scale, 'rgba(155, 92, 42, 0.055)'],
-    [0.48 * width, 0.48 * height, 215 * scale, 'rgba(248, 232, 206, 0.11)'],
+    [0.24 * width, 0.25 * height, 155 * scale, 'rgba(155, 92, 42, 0.06)'],
+    [0.74 * width, 0.28 * height, 165 * scale, 'rgba(155, 92, 42, 0.055)'],
+    [0.26 * width, 0.76 * height, 160 * scale, 'rgba(155, 92, 42, 0.065)'],
+    [0.72 * width, 0.74 * height, 150 * scale, 'rgba(155, 92, 42, 0.055)'],
+    [0.48 * width, 0.48 * height, 205 * scale, 'rgba(248, 232, 206, 0.11)'],
   ];
   for (const [cx, cy, radius, color] of clouds) {
     const grad = ctx.createRadialGradient(cx, cy, 10 * scale, cx, cy, radius);
@@ -928,7 +503,7 @@ export function createBurntParchmentCanvas(
     ctx.fill();
   }
 
-  // Subtle tileable 128x128 organic stipple grain (< 1ms, zero stroke/line loops)
+  // Subtle tileable 64x64 organic stipple grain (< 0.5ms, zero getImageData/putImageData)
   const grainPattern = ctx.createPattern(getTileableGrainCanvas(), 'repeat');
   if (grainPattern) {
     ctx.fillStyle = grainPattern;
@@ -936,7 +511,7 @@ export function createBurntParchmentCanvas(
   }
 
   // Scattered tiny dark micro-specks strictly inside the outer scorched perimeter (clean interior)
-  for (let i = 0; i < 95; i++) {
+  for (let i = 0; i < 85; i++) {
     const sx = rng() * width;
     const sy = rng() * height;
     const inSafeInterior =
@@ -957,130 +532,96 @@ export function createBurntParchmentCanvas(
     ctx.fill();
   }
 
-  // Bake jagged carbonized corner cutouts, safe micro-pinholes, carbon crust & smoky scorch ONCE
-  const img = ctx.getImageData(0, 0, width, height);
-  const data = img.data;
-  const safeL = Math.max(8, Math.round(safeBoundsTex.left - safeClearPx));
-  const safeR = Math.min(width - 8, Math.round(safeBoundsTex.right + safeClearPx));
-  const safeT = Math.max(8, Math.round(safeBoundsTex.top - safeClearPx));
-  const safeB = Math.min(height - 8, Math.round(safeBoundsTex.bottom + safeClearPx));
-  const safeClearUv = safeClearPx / width;
-  const aspectH = height / width;
+  // Baked Layer C: Slim outer smoky rim & 4 sharp dark corner scorches strictly clear of text/logo
+  const leftScorchW = Math.max(8 * scale, Math.min(26 * scale, safeBoundsTex.left - safeClearPx * 0.45));
+  const rightScorchW = Math.max(8 * scale, Math.min(26 * scale, width - safeBoundsTex.right - safeClearPx * 0.45));
+  const topScorchH = Math.max(8 * scale, Math.min(26 * scale, safeBoundsTex.top - safeClearPx * 0.45));
+  const botScorchH = Math.max(8 * scale, Math.min(26 * scale, height - safeBoundsTex.bottom - safeClearPx * 0.45));
 
-  for (let y = 0; y < height; y++) {
-    const insideY = y >= safeT && y <= safeB;
-    const ny = y / width;
-    const dTop = ny;
-    const dBot = aspectH - ny;
+  const drawSideScorch = (x0: number, y0: number, x1: number, y1: number) => {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, 'rgba(46, 16, 5, 0.72)');
+    g.addColorStop(0.28, 'rgba(110, 46, 15, 0.42)');
+    g.addColorStop(0.68, 'rgba(140, 74, 47, 0.16)');
+    g.addColorStop(1, 'rgba(140, 74, 47, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, width, height);
+  };
+  drawSideScorch(0, 0, leftScorchW, 0);
+  drawSideScorch(width, 0, width - rightScorchW, 0);
+  drawSideScorch(0, 0, 0, topScorchH);
+  drawSideScorch(0, height, 0, height - botScorchH);
 
-    for (let x = 0; x < width; x++) {
-      if (insideY && x >= safeL && x <= safeR) continue;
-      const idx = (y * width + x) * 4;
-      const origAlpha = data[idx + 3];
-      if (origAlpha === 0) continue;
-
-      const u = x / width;
-      const dLeft = u;
-      const dRight = 1 - u;
-      const edgeDist = Math.min(dLeft, dRight, dTop, dBot);
-
-      const cTL = Math.hypot(u, dTop);
-      const cTR = Math.hypot(1 - u, dTop);
-      const cBL = Math.hypot(u, dBot);
-      const cBR = Math.hypot(1 - u, dBot);
-      const minCorner = Math.min(cTL, cTR, cBL, cBR);
-
-      const cornerArm = smoothstep(0.30, 0.035, minCorner);
-      if (edgeDist > 0.030 + 0.075 * cornerArm) continue;
-
-      const dxSafe =
-        x < safeBoundsTex.left
-          ? (safeBoundsTex.left - x) / width
-          : x > safeBoundsTex.right
-            ? (x - safeBoundsTex.right) / width
-            : 0;
-      const dySafe =
-        y < safeBoundsTex.top
-          ? (safeBoundsTex.top - y) / width
-          : y > safeBoundsTex.bottom
-            ? (y - safeBoundsTex.bottom) / width
-            : 0;
-      const safeDist = Math.hypot(dxSafe, dySafe);
-      const safeMask = smoothstep(safeClearUv, safeClearUv + 0.022, safeDist);
-      if (safeMask <= 0.002) continue;
-
-      const nCut =
-        smoothValueNoise2D(u * 24 + 3.7, ny * 24 + 7.1, seed) * 0.65 +
-        smoothValueNoise2D(u * 48 + 11.2, ny * 48 + 19.4, seed + 19) * 0.35;
-      const nCoarse = smoothValueNoise2D(u * 12.5 + 1.3, ny * 12.5 + 5.7, seed + 41);
-
-      const apexKeep = 1 - smoothstep(0.036, 0, minCorner) * 0.55;
-      const eatDepth =
-        Math.min(
-          0.036,
-          (0.002 + 0.026 * cornerArm * apexKeep) * Math.max(0, nCut * 1.12 - 0.22) +
-            0.003 * Math.max(0, nCut - 0.35),
-        ) * safeMask;
-      const dEdge = edgeDist - eatDepth;
-
-      let dHole = 1.0;
-      if (safeDist > Math.max(safeClearUv + 0.028, 0.046)) {
-        const holeSafe = smoothstep(safeClearUv + 0.028, safeClearUv + 0.046, safeDist);
-        const distH1 = Math.hypot(u - 0.036, ny - 0.038 * aspectH) + (nCut - 0.5) * 0.007 - 0.012;
-        const distH2 =
-          Math.hypot(u - 0.962, ny - (aspectH - 0.036 * aspectH)) + (nCut - 0.48) * 0.0065 - 0.0105;
-        const rawHole = Math.min(distH1, distH2);
-        dHole = 1.0 + (rawHole - 1.0) * holeSafe;
-      }
-
-      const d = Math.min(dEdge, dHole);
-      const cutAlpha = smoothstep(-0.0022, 0.0014, d);
-      if (cutAlpha <= 0.01) {
-        data[idx + 3] = 0;
-        continue;
-      }
-      data[idx + 3] = Math.round(origAlpha * cutAlpha);
-
-      let r = data[idx];
-      let g = data[idx + 1];
-      let b = data[idx + 2];
-
-      // Baked Layer C: Smoky brown scorch bleed (#6E2E0F -> #8C4A2F -> 0)
-      const scorchEnd = 0.018 + 0.066 * cornerArm + (nCoarse - 0.48) * 0.022;
-      const scorchT = (1 - smoothstep(0.014, Math.max(0.024, scorchEnd), d)) * safeMask;
-      if (scorchT > 0.002) {
-        const mixS = smoothstep(0.12, 0.86, scorchT);
-        const sr = 140 + (110 - 140) * mixS;
-        const sg = 74 + (46 - 74) * mixS;
-        const sb = 47 + (15 - 47) * mixS;
-        const alphaS = scorchT * 0.72;
-        r += (sr - r) * alphaS;
-        g += (sg - g) * alphaS;
-        b += (sb - b) * alphaS;
-      }
-
-      // Baked Layer B: Dark carbonized soot/ash crust (#130703 -> #2E1005)
-      const charOuter = 0.0085 + 0.0195 * cornerArm + (nCut - 0.48) * 0.009;
-      const charInner = Math.max(0.004, charOuter - 0.0065);
-      const charMask =
-        (1 - smoothstep(charInner, Math.max(charInner + 0.003, charOuter), d)) * safeMask;
-      if (charMask > 0.002) {
-        const grainT = smoothstep(0.22, 0.84, nCut) * 0.72;
-        const cr = 19 + (46 - 19) * grainT;
-        const cg = 7 + (16 - 7) * grainT;
-        const cb = 3 + (5 - 3) * grainT;
-        const alphaC = charMask * 0.94;
-        r += (cr - r) * alphaC;
-        g += (cg - g) * alphaC;
-        b += (cb - b) * alphaC;
-      }
-
-      data[idx] = Math.round(r);
-      data[idx + 1] = Math.round(g);
-      data[idx + 2] = Math.round(b);
-    }
+  const cornerDefs: [number, number, number][] = [
+    [
+      0,
+      0,
+      Math.max(
+        22 * scale,
+        Math.min(78 * scale, Math.hypot(Math.max(0, safeBoundsTex.left - safeClearPx * 0.45), Math.max(0, safeBoundsTex.top - safeClearPx * 0.45)) * 0.94),
+      ),
+    ],
+    [
+      width,
+      0,
+      Math.max(
+        22 * scale,
+        Math.min(78 * scale, Math.hypot(Math.max(0, width - safeBoundsTex.right - safeClearPx * 0.45), Math.max(0, safeBoundsTex.top - safeClearPx * 0.45)) * 0.94),
+      ),
+    ],
+    [
+      0,
+      height,
+      Math.max(
+        22 * scale,
+        Math.min(78 * scale, Math.hypot(Math.max(0, safeBoundsTex.left - safeClearPx * 0.45), Math.max(0, height - safeBoundsTex.bottom - safeClearPx * 0.45)) * 0.94),
+      ),
+    ],
+    [
+      width,
+      height,
+      Math.max(
+        22 * scale,
+        Math.min(78 * scale, Math.hypot(Math.max(0, width - safeBoundsTex.right - safeClearPx * 0.45), Math.max(0, height - safeBoundsTex.bottom - safeClearPx * 0.45)) * 0.94),
+      ),
+    ],
+  ];
+  for (const [cx, cy, rMax] of cornerDefs) {
+    const cg = ctx.createRadialGradient(cx, cy, 2 * scale, cx, cy, rMax);
+    cg.addColorStop(0, 'rgba(19, 7, 3, 0.94)');
+    cg.addColorStop(0.24, 'rgba(46, 16, 5, 0.80)');
+    cg.addColorStop(0.56, 'rgba(110, 46, 15, 0.42)');
+    cg.addColorStop(0.82, 'rgba(140, 74, 47, 0.14)');
+    cg.addColorStop(1, 'rgba(140, 74, 47, 0)');
+    ctx.fillStyle = cg;
+    ctx.fillRect(0, 0, width, height);
   }
-  ctx.putImageData(img, 0, 0);
+
+  // Baked Layer B: Crisp dark carbonized perimeter rim clipped inside the silhouette (zero flames, zero bright flare)
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(46, 16, 5, 0.78)';
+  ctx.lineWidth = 8.4 * scale;
+  traceSharpParchmentSilhouette(ctx, width, height, scale);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(19, 7, 3, 0.94)';
+  ctx.lineWidth = 4.4 * scale;
+  traceSharpParchmentSilhouette(ctx, width, height, scale);
+  ctx.stroke();
+
+  for (let i = 0; i < pinholes.length; i++) {
+    const [hx, hy, hr] = pinholes[i];
+    const hg = ctx.createRadialGradient(hx, hy, hr * 0.75, hx, hy, hr * 2.8);
+    hg.addColorStop(0, 'rgba(19, 7, 3, 0.92)');
+    hg.addColorStop(0.42, 'rgba(110, 46, 15, 0.56)');
+    hg.addColorStop(1, 'rgba(140, 74, 47, 0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.arc(hx, hy, hr * 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
 
   if (PARCHMENT_CACHE.size >= 8) {
     const oldestKey = PARCHMENT_CACHE.keys().next().value;
@@ -1099,7 +640,7 @@ export function createLeftLogoPaperSet(
 ): LeftLogoPaperSet {
   const dpr =
     typeof window !== 'undefined' ? Math.min(1.2, Math.max(1.0, window.devicePixelRatio || 1)) : 1.2;
-  const texW = Math.min(540, Math.round(cssWidth * dpr * 1.25));
+  const texW = Math.min(440, Math.round(cssWidth * dpr * 1.1));
   const scale = texW / Math.max(1, cssWidth);
   const texH = Math.round(cssHeight * scale);
 
@@ -1251,69 +792,65 @@ export function createSparkPool(sparkCount: number, seedBase: number): SparkPool
   const rng = createRng(seedBase);
 
   const spawnSpark = (i: number, initialRandomPhase = false) => {
-    // Spawn directly along the 4 burning corner flame strips (concentrated toward corner flame tips)
+    // Spawn subtly near the 4 charred perimeter corners (stays compact within 32px bleed)
     const corner = Math.floor(rng() * 4);
-    const armRatio = Math.pow(rng(), 1.55); // Biased toward corner apex where flames are tallest
-    const armLen = armRatio * 0.205;
+    const armRatio = Math.pow(rng(), 1.45);
+    const armLen = 0.008 + armRatio * 0.15;
     const isHorizArm = rng() < 0.5;
     const apexFactor = 1.0 - armRatio;
 
-    let u = 0.008;
-    let v = 0.992;
+    let u = 0.01;
+    let v = 0.99;
     let initDx = 0;
     let initDy = 0;
 
     if (corner === 0) {
-      // Top-Left corner flame strips
       if (isHorizArm) {
-        u = 0.007 + armLen;
-        v = 0.993;
-        initDx = (rng() - 0.55) * 0.015;
-        initDy = 0.016 + apexFactor * (0.02 + rng() * 0.048);
+        u = 0.008 + armLen;
+        v = 0.992;
+        initDx = (rng() - 0.55) * 0.012;
+        initDy = 0.012 + apexFactor * (0.014 + rng() * 0.028);
       } else {
-        u = 0.007;
-        v = 0.993 - armLen;
-        initDx = -(0.01 + rng() * 0.036);
-        initDy = 0.014 + apexFactor * (0.018 + rng() * 0.042);
+        u = 0.008;
+        v = 0.992 - armLen;
+        initDx = -(0.008 + rng() * 0.022);
+        initDy = 0.01 + apexFactor * (0.014 + rng() * 0.026);
       }
     } else if (corner === 1) {
-      // Top-Right corner flame strips
       if (isHorizArm) {
-        u = 0.993 - armLen;
-        v = 0.993;
-        initDx = (rng() - 0.35) * 0.016;
-        initDy = 0.016 + apexFactor * (0.02 + rng() * 0.048);
+        u = 0.992 - armLen;
+        v = 0.992;
+        initDx = (rng() - 0.35) * 0.012;
+        initDy = 0.012 + apexFactor * (0.014 + rng() * 0.028);
       } else {
-        u = 0.993;
-        v = 0.993 - armLen;
-        initDx = 0.01 + rng() * 0.036;
-        initDy = 0.014 + apexFactor * (0.018 + rng() * 0.042);
+        u = 0.992;
+        v = 0.992 - armLen;
+        initDx = 0.008 + rng() * 0.022;
+        initDy = 0.01 + apexFactor * (0.014 + rng() * 0.026);
       }
     } else if (corner === 2) {
-      // Bottom-Left corner flame strips
       if (isHorizArm) {
-        u = 0.007 + armLen;
-        v = 0.007;
-        initDx = (rng() - 0.6) * 0.014;
-        initDy = 0.012 + apexFactor * (0.014 + rng() * 0.026);
+        u = 0.008 + armLen;
+        v = 0.008;
+        initDx = (rng() - 0.6) * 0.01;
+        initDy = 0.01 + apexFactor * (0.012 + rng() * 0.02);
       } else {
-        u = 0.007;
-        v = 0.007 + armLen;
-        initDx = -(0.012 + rng() * 0.038);
-        initDy = 0.01 + apexFactor * (0.014 + rng() * 0.034);
+        u = 0.008;
+        v = 0.008 + armLen;
+        initDx = -(0.008 + rng() * 0.022);
+        initDy = 0.008 + apexFactor * (0.012 + rng() * 0.022);
       }
     } else {
-      // Bottom-Right corner flame strips
       if (isHorizArm) {
-        u = 0.993 - armLen;
-        v = 0.007;
-        initDx = (rng() - 0.4) * 0.014;
-        initDy = 0.012 + apexFactor * (0.014 + rng() * 0.026);
+        u = 0.992 - armLen;
+        v = 0.008;
+        initDx = (rng() - 0.4) * 0.01;
+        initDy = 0.01 + apexFactor * (0.012 + rng() * 0.02);
       } else {
-        u = 0.993;
-        v = 0.007 + armLen;
-        initDx = 0.012 + rng() * 0.038;
-        initDy = 0.01 + apexFactor * (0.014 + rng() * 0.034);
+        u = 0.992;
+        v = 0.008 + armLen;
+        initDx = 0.008 + rng() * 0.022;
+        initDy = 0.008 + apexFactor * (0.012 + rng() * 0.022);
       }
     }
 
@@ -1515,7 +1052,7 @@ export function measureParchmentLayout(
 
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1.2;
   const desiredScale = Math.min(1.2, Math.max(1.0, dpr));
-  const texWidth = Math.min(768, Math.max(360, Math.round(safeCssW * desiredScale)));
+  const texWidth = Math.min(640, Math.max(320, Math.round(safeCssW * desiredScale)));
   const scale = texWidth / safeCssW;
 
   const bodyPx = bodyCssSize * scale;
@@ -1779,13 +1316,13 @@ function drawBurnProgressionGlyphs(
     const localY = g.baselineY - offsetY;
     targetCtx.font = `400 ${g.fontSize.toFixed(2)}px ${fontFamily}`;
 
-    // Stage 1 (0.00 -> 0.05s): Ignition Flash (#F7EFE6 / #F5C84C + #F2A93C)
-    // Stage 2 (0.05 -> 0.13s): Molten Sear (#D8402C -> #7A220B)
-    // Stage 3 (0.13 -> 0.22s): Charred Settle (#7A220B -> pitch-soot / espresso)
+    // Stage 1 (0.00 -> 0.038s): Ignition Flash (#F7EFE6 / #F5C84C + #F2A93C)
+    // Stage 2 (0.038 -> 0.095s): Molten Sear (#D8402C -> #7A220B)
+    // Stage 3 (0.095 -> 0.160s): Charred Settle (#7A220B -> pitch-soot / espresso)
     // Zero shadowBlur: 2 crisp fast offset translucent fills eliminate software Gaussian blur stutter
-    if (age < 0.05) {
+    if (age < 0.038) {
       targetCtx.fillStyle = 'rgba(245, 200, 76, 0.28)';
-    } else if (age < 0.13) {
+    } else if (age < 0.095) {
       targetCtx.fillStyle = 'rgba(216, 64, 44, 0.24)';
     } else {
       targetCtx.fillStyle = g.isBrand ? 'rgba(110, 48, 12, 0.26)' : 'rgba(110, 48, 12, 0.20)';
@@ -1793,8 +1330,8 @@ function drawBurnProgressionGlyphs(
     targetCtx.fillText(g.char, g.x - haloOffset, localY - haloOffset);
     targetCtx.fillText(g.char, g.x + haloOffset, localY + haloOffset);
 
-    if (age >= 0.13) {
-      const settleT = Math.min(1, (age - 0.13) / 0.09);
+    if (age >= 0.095) {
+      const settleT = Math.min(1, (age - 0.095) / 0.065);
       const rimOffset = (g.isBrand ? 1.0 : 0.8) * scale;
       targetCtx.fillStyle = g.isBrand
         ? `rgba(249, 234, 208, ${(0.34 * settleT).toFixed(2)})`
@@ -1826,18 +1363,18 @@ function drawBurnProgressionGlyphs(
 
       sctx.globalCompositeOperation = 'source-atop';
       const grad = sctx.createLinearGradient(0, stripBaseY - g.fontSize * 0.95, 0, stripBaseY + g.fontSize * 0.2);
-      if (age < 0.05) {
-        const flashMix = age / 0.05;
+      if (age < 0.038) {
+        const flashMix = age / 0.038;
         grad.addColorStop(0, '#F7EFE6');
         grad.addColorStop(Math.max(0.15, 0.85 - flashMix * 0.45), '#F5C84C');
         grad.addColorStop(1, '#F2A93C');
-      } else if (age < 0.13) {
-        const searT = (age - 0.05) / 0.08;
+      } else if (age < 0.095) {
+        const searT = (age - 0.038) / 0.057;
         grad.addColorStop(0, searT < 0.5 ? '#F2A93C' : '#D8402C');
         grad.addColorStop(0.55, '#D8402C');
         grad.addColorStop(1, '#7A220B');
       } else {
-        const coolT = Math.min(1, (age - 0.13) / 0.09);
+        const coolT = Math.min(1, (age - 0.095) / 0.065);
         if (g.isBrand) {
           grad.addColorStop(0, coolT < 0.55 ? '#541507' : '#0B0301');
           grad.addColorStop(1, coolT < 0.55 ? '#260903' : '#160602');
@@ -1847,7 +1384,7 @@ function drawBurnProgressionGlyphs(
         }
       }
 
-      const bevelShift = age >= 0.13 ? 0.8 * scale : 0.2 * scale;
+      const bevelShift = age >= 0.095 ? 0.8 * scale : 0.2 * scale;
       sctx.fillStyle = grad;
       sctx.fillText(g.char, g.x + bevelShift, stripBaseY + bevelShift);
       if (g.isBrand) {
@@ -2016,7 +1553,7 @@ export function createPyrographyCanvasSet(
   const maxLineFont = lines.reduce((acc, l) => Math.max(acc, l.maxFontSize), 24 * scale);
   const approxLineH =
     lines.length >= 2 ? Math.abs(lines[1].baselineY - lines[0].baselineY) : maxLineFont * 1.82;
-  const stripHeight = Math.min(h, Math.max(64, Math.ceil(approxLineH * 2.1 + 14 * scale)));
+  const stripHeight = Math.min(h, Math.max(76, Math.ceil(approxLineH * 2.5 + 16 * scale)));
   const stripCanvas = document.createElement('canvas');
   stripCanvas.width = w;
   stripCanvas.height = stripHeight;
@@ -2041,28 +1578,19 @@ export function createPyrographyCanvasSet(
     if (tctx) tctx.drawImage(settledCanvas, 0, 0);
   }
 
-  const fallbackCanvas = document.createElement('canvas');
-  fallbackCanvas.width = w;
-  fallbackCanvas.height = h;
-  const fctx = fallbackCanvas.getContext('2d');
-  if (fctx) {
-    fctx.drawImage(parchmentCanvas, 0, 0);
-    if (!renderFullImmediately) {
-      for (const line of lines) {
-        stampSettledLine(settledCanvas, lineScratchCanvas, scratchOffsetY, line, layout);
-      }
-      const tctx = textCanvas.getContext('2d');
-      if (tctx) tctx.drawImage(settledCanvas, 0, 0);
+  let fallbackUrl = '';
+  if (renderFullImmediately) {
+    const fallbackCanvas = document.createElement('canvas');
+    fallbackCanvas.width = w;
+    fallbackCanvas.height = h;
+    const fctx = fallbackCanvas.getContext('2d');
+    if (fctx) {
+      fctx.drawImage(parchmentCanvas, 0, 0);
+      fctx.drawImage(textCanvas, 0, 0);
     }
-    fctx.drawImage(textCanvas, 0, 0);
-    if (!renderFullImmediately) {
-      settledCanvas.getContext('2d')?.clearRect(0, 0, w, h);
-      textCanvas.getContext('2d')?.clearRect(0, 0, w, h);
-    }
+    fallbackUrl =
+      typeof fallbackCanvas.toDataURL === 'function' ? fallbackCanvas.toDataURL('image/png') : '';
   }
-
-  const fallbackUrl =
-    typeof fallbackCanvas.toDataURL === 'function' ? fallbackCanvas.toDataURL('image/png') : '';
 
   return {
     layout,
