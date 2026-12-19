@@ -14,16 +14,6 @@ export function ContactSection() {
       <div className="container">
         <div className="section-header" style={{ gap: '0.75rem' }}>
           <h2 className="section-title">CONTACT US</h2>
-          <p
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: '0.8rem',
-              letterSpacing: '0.16em',
-              color: 'var(--marigold)',
-            }}
-          >
-            REACH OUT
-          </p>
         </div>
 
         <div
