@@ -1215,3 +1215,73 @@
   -webkit-backdrop-filter: none;
   background-color: rgba(24, 14, 10, 0.84);
 }
+
+/* ===== Molten Fluid Ribbon + Torchlight Spotlight & Border Illumination ===== */
+.torch-spotlight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9997;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    circle,
+    rgba(245, 200, 76, 0.16) 0%,
+    rgba(242, 169, 60, 0.09) 35%,
+    rgba(216, 64, 44, 0.04) 60%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+
+.molten-ribbon-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+.about-bg-card,
+.stat-card,
+.hero-btn-explore,
+.countdown--pill,
+.hero-badge {
+  position: relative;
+}
+
+.about-bg-card::before,
+.stat-card::before,
+.hero-btn-explore::before,
+.countdown--pill::before,
+.hero-badge::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: radial-gradient(
+    220px circle at var(--torch-x, -999px) var(--torch-y, -999px),
+    #FFF3D6 0%,
+    #F2A93C 32%,
+    rgba(216, 64, 44, 0.45) 60%,
+    transparent 80%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .torch-spotlight,
+  .molten-ribbon-canvas {
+    display: none;
+  }
+}

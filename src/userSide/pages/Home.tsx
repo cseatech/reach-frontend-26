@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { HeroSection } from '../components/home/HeroSection';
@@ -9,6 +8,7 @@ import { DevelopersSection } from '../components/home/DevelopersSection';
 import { ContactSection } from '../components/home/ContactSection';
 import { GlitterWarp } from '../components/home/GlitterWrap';
 import { ZoomStage } from '../components/home/ZoomStage';
+import { TorchRibbonCursor } from '../components/home/TorchRibbonCursor';
 import '../components/home/ReachHome.css';
 
 const WARP_COLORS: [string, string, string, string] = ['#D8402C', '#F2A93C', '#F5C84C', '#F7EFE6'];
@@ -17,7 +17,6 @@ export function Home() {
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const cursorRef = useRef<HTMLDivElement>(null);
 
   const scrollToScene = (index: number, total: number) => {
     const runway = document.querySelector<HTMLElement>('.zoom-stage-runway');
@@ -26,67 +25,6 @@ export function Home() {
     const targetY = runway.offsetTop + (index / (total - 1)) * totalScrollable;
     window.scrollTo({ top: targetY, behavior: 'smooth' });
   };
-
-  useEffect(() => {
-    const el = cursorRef.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let tx = window.innerWidth / 2;
-    let ty = window.innerHeight / 2;
-    let cx = tx;
-    let cy = ty;
-    let activeCard: HTMLElement | null = null;
-    let raf = 0;
-
-    const tick = () => {
-      raf = 0;
-      const dx = tx - cx;
-      const dy = ty - cy;
-      cx += dx * 0.18;
-      cy += dy * 0.18;
-      el.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -50%)`;
-
-      if (Math.abs(dx) > 0.3 || Math.abs(dy) > 0.3) {
-        raf = requestAnimationFrame(tick);
-      }
-    };
-
-    const onMove = (e: PointerEvent) => {
-      tx = e.clientX;
-      ty = e.clientY;
-      el.style.opacity = '1';
-
-      const card = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('.about-bg-card, .stat-card') ?? null;
-      if (activeCard && activeCard !== card) {
-        activeCard.style.setProperty('--torch-x', '-999px');
-        activeCard.style.setProperty('--torch-y', '-999px');
-      }
-      activeCard = card;
-      if (card) {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty('--torch-x', `${e.clientX - rect.left}px`);
-        card.style.setProperty('--torch-y', `${e.clientY - rect.top}px`);
-      }
-
-      if (!raf) raf = requestAnimationFrame(tick);
-    };
-
-    const onLeave = () => {
-      el.style.opacity = '0';
-      if (activeCard) {
-        activeCard.style.setProperty('--torch-x', '-999px');
-        activeCard.style.setProperty('--torch-y', '-999px');
-        activeCard = null;
-      }
-    };
-
-    window.addEventListener('pointermove', onMove, { passive: true });
-    document.addEventListener('pointerleave', onLeave);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', onMove);
-      document.removeEventListener('pointerleave', onLeave);
-    };
-  }, []);
 
   const scenes = [
     {
@@ -114,24 +52,7 @@ export function Home() {
 
   return (
     <>
-      <div
-        ref={cursorRef}
-        aria-hidden="true"
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '280px',
-          height: '280px',
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(242, 169, 60, 0.16) 0%, rgba(216, 64, 44, 0.07) 42%, transparent 72%)',
-          pointerEvents: 'none',
-          zIndex: 9999,
-          opacity: 0,
-          transition: 'opacity 0.25s ease',
-          willChange: 'transform',
-        }}
-      />
+      <TorchRibbonCursor />
 
       <div className="ignis-backdrop" aria-hidden="true">
         <img src="/ignis-bg.jpg" alt="" className="ignis-bg-img" />

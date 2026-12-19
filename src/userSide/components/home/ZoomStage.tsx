@@ -39,7 +39,6 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
       return scrollToSceneIndex(0, smooth);
     }
 
-    // 1. Exact scene id match or inner element with matching id inside a scene
     const directIndex = scenes.findIndex((scene, idx) => {
       if (scene.id.toLowerCase() === key) return true;
       const layerEl = layerRefs.current[idx];
@@ -49,7 +48,6 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
       return scrollToSceneIndex(directIndex, smooth);
     }
 
-    // 2. Partial match (e.g., "contact us" -> "contact", "sponsors & faq" -> "sponsors")
     const fuzzyIndex = scenes.findIndex((scene) => {
       const id = scene.id.toLowerCase();
       return key.includes(id) || id.includes(key);
@@ -58,7 +56,6 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
       return scrollToSceneIndex(fuzzyIndex, smooth);
     }
 
-    // 3. Fallback for "contact": scroll to #contact outside ZoomStage or to the footer
     if (key.includes('contact')) {
       const contactEl =
         document.getElementById('contact') || document.querySelector<HTMLElement>('footer.footer');
@@ -67,21 +64,18 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
         window.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' });
         return true;
       }
-      // If contact is at the end of the scenes, go to the last scene
       return scrollToSceneIndex(scenes.length - 1, smooth);
     }
 
     return false;
   };
 
-  // Handle React Router hash changes (e.g. /#about, /#sponsors, /#contact)
   useEffect(() => {
     if (activeHash) {
       scrollToTarget(activeHash, true);
     }
   }, [activeHash, scenes.length]);
 
-  // Intercept scrollIntoView() calls for any element inside ZoomStage
   useEffect(() => {
     const runway = runwayRef.current;
     if (!runway) return;
@@ -107,7 +101,6 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
     };
   }, [scenes.length]);
 
-  // Intercept navbar anchor & button clicks for in-page sections
   useEffect(() => {
     const IN_PAGE_SECTIONS = ['home', 'about', 'sponsors', 'developers', 'contact'];
 
@@ -116,7 +109,6 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
       const clickable = target?.closest<HTMLElement>('a, button');
       if (!clickable) return;
 
-      // Case A: Anchor with #hash pointing to the current page
       if (clickable.tagName === 'A') {
         const href = clickable.getAttribute('href') || '';
         const hashIndex = href.indexOf('#');
@@ -134,11 +126,9 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
         }
       }
 
-      // Case B: Navbar button/link without #hash (e.g. onClick scrolling to Home/About/Sponsors/Contact)
       const inNav = Boolean(clickable.closest('nav, header, .navbar'));
       if (!inNav) return;
 
-      // Skip links that navigate to separate routes (e.g. /events, /workshops, /register, /login)
       if (clickable.tagName === 'A') {
         const href = clickable.getAttribute('href') || '';
         if (href && href !== '/' && !href.startsWith('#') && !href.startsWith('/#')) return;
@@ -166,7 +156,7 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
     };
   }, [scenes.length]);
 
-  // Smooth inertia scroll-zoom engine
+  // Sequential Fade-Out -> Fade-In Zoom Engine (no overlap)
   useEffect(() => {
     const runway = runwayRef.current;
     if (!runway) return;
@@ -186,6 +176,10 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
     };
 
     const applyTransforms = (progress: number) => {
+      // Dwell zone: 0..0.10 | Fade out finishes at 0.48 | Next section starts fading in at 0.52 (absDelta = 0.48)
+      const dwell = 0.1;
+      const cutoff = 0.48;
+
       for (let i = 0; i < scenes.length; i++) {
         const el = layerRefs.current[i];
         if (!el) continue;
@@ -193,7 +187,8 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
         const delta = progress - i;
         const absDelta = Math.abs(delta);
 
-        if (absDelta >= 1.05) {
+        // Completely hidden once past the midpoint so two sections never overlap
+        if (absDelta >= cutoff) {
           if (el.style.visibility !== 'hidden') {
             el.style.opacity = '0';
             el.style.visibility = 'hidden';
@@ -206,28 +201,26 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
           el.style.visibility = 'visible';
         }
 
-        const dwell = 0.1;
-        const t = absDelta <= dwell ? 0 : Math.min(1, (absDelta - dwell) / (1 - dwell));
+        const t = absDelta <= dwell ? 0 : Math.min(1, (absDelta - dwell) / (cutoff - dwell));
         const eased = t * t * (3 - 2 * t);
 
         let scale = 1;
-        let opacity = 1;
+        const opacity = Math.max(0, 1 - eased);
 
-        if (reduce) {
-          scale = 1;
-          opacity = Math.max(0, 1 - eased);
-        } else if (delta < 0) {
-          scale = 1 - eased * 0.4;
-          opacity = Math.max(0, 1 - eased);
-        } else if (delta > 0) {
-          scale = 1 + eased * 0.6;
-          opacity = Math.max(0, 1 - eased);
+        if (!reduce) {
+          if (delta < 0) {
+            // Incoming scene: emerges from depth (0.68 -> 1)
+            scale = 1 - eased * 0.32;
+          } else if (delta > 0) {
+            // Leaving scene: zooms past camera (1 -> 1.45)
+            scale = 1 + eased * 0.45;
+          }
         }
 
         el.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`;
         el.style.opacity = opacity.toFixed(3);
-        el.style.zIndex = absDelta < 0.5 ? '10' : delta > 0 ? '15' : '5';
-        el.style.pointerEvents = absDelta < 0.35 ? 'auto' : 'none';
+        el.style.zIndex = '10';
+        el.style.pointerEvents = absDelta < 0.25 ? 'auto' : 'none';
       }
     };
 
