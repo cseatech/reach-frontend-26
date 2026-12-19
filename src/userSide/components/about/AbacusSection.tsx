@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import abacus27Logo from '../../../assets/abacus-27-logo.png';
+import abacus27Logo from '../../../assets/ab.png';
 import PaperCrumple from '../general/PaperCrumple';
 import TextType from '../general/TextType';
 import { BurntScroll } from './BurntScroll';

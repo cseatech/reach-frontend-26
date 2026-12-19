@@ -60,6 +60,11 @@ export interface PyrographyCanvasSet {
   fallbackUrl: string;
 }
 
+export interface TowerSignalMetrics {
+  centerUv: [number, number];
+  logoScale: number;
+}
+
 export interface LeftLogoPaperSet {
   width: number;
   height: number;
@@ -68,6 +73,7 @@ export interface LeftLogoPaperSet {
   logoInkCanvas: HTMLCanvasElement;
   safeBoundsUv: [number, number, number, number];
   safeClearUv: number;
+  towerMetrics: TowerSignalMetrics;
   fallbackUrl: string;
 }
 
@@ -632,21 +638,128 @@ export function createBurntParchmentCanvas(
   return canvas;
 }
 
-/** Converts white-on-transparent Abacus'27 PNG into deep charred pyrography ink on burnt paper. */
+const LEFT_LOGO_CACHE = new Map<string, LeftLogoPaperSet>();
+
+/** Locates exact crimson antenna tower-head UV coordinates on ab.png canvas via a tiny centroid lock. */
+export function computeAbacusTowerMetrics(
+  ctx: CanvasRenderingContext2D,
+  canvasW: number,
+  canvasH: number,
+  drawX: number,
+  drawY: number,
+  drawW: number,
+  drawH: number,
+  flipY: boolean,
+): TowerSignalMetrics {
+  const safeCanvasW = Math.max(1, canvasW);
+  const safeCanvasH = Math.max(1, canvasH);
+  const estX = drawX + drawW * 0.252;
+  const estY = drawY + drawH * 0.102;
+  let cx = estX;
+  let cy = estY;
+
+  const halfW = Math.max(7, Math.round(drawW * 0.033));
+  const halfH = Math.max(7, Math.round(drawH * 0.032));
+  const sx = Math.max(0, Math.floor(estX - halfW));
+  const sy = Math.max(0, Math.floor(estY - halfH));
+  const ex = Math.min(safeCanvasW, Math.ceil(estX + halfW));
+  const ey = Math.min(safeCanvasH, Math.ceil(estY + halfH));
+  const sw = ex - sx;
+  const sh = ey - sy;
+
+  if (sw > 0 && sh > 0) {
+    try {
+      const { data } = ctx.getImageData(sx, sy, sw, sh);
+      const stepX = Math.max(1, Math.ceil(sw / 24));
+      const stepY = Math.max(1, Math.ceil(sh / 24));
+      const rows: Array<{ count: number; sumX: number; sumY: number; weight: number }> = [];
+      let maxRowCount = 0;
+
+      for (let py = 0; py < sh; py += stepY) {
+        let count = 0;
+        let rowSumX = 0;
+        let rowSumY = 0;
+        let rowWeight = 0;
+
+        for (let px = 0; px < sw; px += stepX) {
+          const idx = (py * sw + px) * 4;
+          const r = data[idx];
+          const g = data[idx + 1];
+          const a = data[idx + 3];
+          // Solid crimson tower orb pixels (excludes 24% drop shadow and anti-aliased fringe)
+          if (a >= 190 && r > 95 && r > g * 1.35) {
+            const w = a / 255;
+            count += 1;
+            rowSumX += (sx + px + 0.5) * w;
+            rowSumY += (sy + py + 0.5) * w;
+            rowWeight += w;
+          }
+        }
+
+        if (count > 0) {
+          rows.push({ count, sumX: rowSumX, sumY: rowSumY, weight: rowWeight });
+          if (count > maxRowCount) maxRowCount = count;
+        }
+      }
+
+      if (maxRowCount >= 3) {
+        const rowThreshold = Math.max(2, Math.floor(maxRowCount * 0.45));
+        let sumX = 0;
+        let sumY = 0;
+        let totalW = 0;
+        let matched = 0;
+        for (const row of rows) {
+          if (row.count >= rowThreshold) {
+            sumX += row.sumX;
+            sumY += row.sumY;
+            totalW += row.weight;
+            matched += row.count;
+          }
+        }
+        if (matched >= 6 && totalW > 0) {
+          cx = sumX / totalW;
+          cy = sumY / totalW;
+        }
+      }
+    } catch {
+      // Fall back cleanly to proportional tower anchor if readback is unavailable
+    }
+  }
+
+  const u = Math.max(0, Math.min(1, cx / safeCanvasW));
+  const rawV = Math.max(0, Math.min(1, cy / safeCanvasH));
+  return {
+    centerUv: [u, flipY ? 1 - rawV : rawV],
+    logoScale: drawW / safeCanvasW,
+  };
+}
+
+/** Composites full-color ab.png onto a cached power-of-two texture + warm ember-backed burnt parchment. */
 export function createLeftLogoPaperSet(
   image: HTMLImageElement,
   cssWidth = 320,
   cssHeight = 320,
+  renderFallback = false,
 ): LeftLogoPaperSet {
+  const isCompactScreen = typeof window !== 'undefined' && window.innerWidth < 640;
+  const logoRes = isCompactScreen ? 512 : 1024;
+  const srcKey = image.currentSrc || image.src || 'ab-logo';
+  const cacheKey = `${srcKey}:${logoRes}:${cssWidth}x${cssHeight}`;
+  const cached = LEFT_LOGO_CACHE.get(cacheKey);
+  if (cached && (!renderFallback || cached.fallbackUrl)) {
+    return cached;
+  }
+
   const dpr =
     typeof window !== 'undefined' ? Math.min(1.2, Math.max(1.0, window.devicePixelRatio || 1)) : 1.2;
   const texW = Math.min(440, Math.round(cssWidth * dpr * 1.1));
   const scale = texW / Math.max(1, cssWidth);
   const texH = Math.round(cssHeight * scale);
 
-  // Safe inner logo zone (~14.5% margins -> zero corner/rim charring reaches artwork)
-  const marginX = Math.round(texW * 0.145);
-  const marginY = Math.round(texH * 0.145);
+  // Safe inner logo zone (~13.8% margins -> keeps antenna arcs, USB plug & ABACUS 20/27 clear of char)
+  const safeInsetFrac = 0.138;
+  const marginX = Math.round(texW * safeInsetFrac);
+  const marginY = Math.round(texH * safeInsetFrac);
   const safeBoundsTex: TextBounds = {
     left: marginX,
     top: marginY,
@@ -655,92 +768,141 @@ export function createLeftLogoPaperSet(
   };
   const safeClearPx = 12 * scale;
 
-  const parchmentCanvas = createBurntParchmentCanvas(
-    texW,
-    texH,
-    scale,
-    safeBoundsTex,
-    safeClearPx,
-    'left-logo',
-    202711,
-  );
+  const parchmentCanvas = cached
+    ? cached.parchmentCanvas
+    : (() => {
+        const baseParch = createBurntParchmentCanvas(
+          texW,
+          texH,
+          scale,
+          safeBoundsTex,
+          safeClearPx,
+          'left-logo',
+          202711,
+        );
+        const clone = document.createElement('canvas');
+        clone.width = texW;
+        clone.height = texH;
+        const pctx = clone.getContext('2d');
+        if (pctx) {
+          pctx.drawImage(baseParch, 0, 0);
+          // One-time baked radial warm ember aura matching ab.png crimson-orange-gold palette
+          const cx = texW * 0.5;
+          const cy = texH * 0.5;
+          const auraR = Math.min(texW, texH) * 0.44;
+          const aura = pctx.createRadialGradient(cx, cy, auraR * 0.08, cx, cy, auraR);
+          aura.addColorStop(0, 'rgba(242, 169, 60, 0.14)');
+          aura.addColorStop(0.55, 'rgba(216, 64, 44, 0.09)');
+          aura.addColorStop(1, 'rgba(140, 74, 47, 0)');
+          pctx.fillStyle = aura;
+          pctx.beginPath();
+          pctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+          pctx.fill();
+        }
+        return clone;
+      })();
 
-  const logoInkCanvas = document.createElement('canvas');
-  logoInkCanvas.width = texW;
-  logoInkCanvas.height = texH;
-  const ictx = logoInkCanvas.getContext('2d');
-
-  // Compute centered logo draw box inside safe zone
-  const boxW = safeBoundsTex.right - safeBoundsTex.left;
-  const boxH = safeBoundsTex.bottom - safeBoundsTex.top;
-  const natW = image.naturalWidth || boxW;
-  const natH = image.naturalHeight || boxH;
-  const fit = Math.min(boxW / natW, boxH / natH);
+  let logoInkCanvas = cached?.logoInkCanvas;
+  let towerMetrics = cached?.towerMetrics;
+  const logoMargin = Math.round(logoRes * safeInsetFrac);
+  const boxSize = logoRes - logoMargin * 2;
+  const natW = image.naturalWidth || boxSize;
+  const natH = image.naturalHeight || boxSize;
+  const fit = Math.min(boxSize / natW, boxSize / natH);
   const drawW = natW * fit;
   const drawH = natH * fit;
-  const drawX = (texW - drawW) * 0.5;
-  const drawY = (texH - drawH) * 0.5;
+  const drawX = (logoRes - drawW) * 0.5;
+  const drawY = (logoRes - drawH) * 0.5;
 
-  // Build tinted alpha masks from white/transparent PNG using offscreen helper canvases
-  const makeTintedMask = (fill: string | CanvasGradient) => {
-    const tmp = document.createElement('canvas');
-    tmp.width = texW;
-    tmp.height = texH;
-    const tctx = tmp.getContext('2d');
-    if (!tctx) return tmp;
-    tctx.drawImage(image, drawX, drawY, drawW, drawH);
-    tctx.globalCompositeOperation = 'source-in';
-    tctx.fillStyle = fill;
-    tctx.fillRect(0, 0, texW, texH);
-    return tmp;
-  };
+  if (!logoInkCanvas) {
+    logoInkCanvas = document.createElement('canvas');
+    logoInkCanvas.width = logoRes;
+    logoInkCanvas.height = logoRes;
+    const ictx = logoInkCanvas.getContext('2d');
 
-  if (ictx) {
-    // Pass 1: Fast offset warm heat-scorch halo (zero shadowBlur overhead)
-    const haloMask = makeTintedMask('rgba(110, 48, 12, 0.24)');
-    const haloOff = 1.2 * scale;
-    ictx.drawImage(haloMask, -haloOff, -haloOff);
-    ictx.drawImage(haloMask, haloOff, haloOff);
+    if (ictx) {
+      ictx.imageSmoothingEnabled = true;
+      ictx.imageSmoothingQuality = 'high';
 
-    // Pass 2: Subtle lower-right pressed-in deboss light rim (+1px, +1px)
-    const rimMask = makeTintedMask('rgba(249, 234, 208, 0.38)');
-    ictx.drawImage(rimMask, 1.0 * scale, 1.0 * scale);
+      // Crisp grounded silhouette shadow (+2px, +3px in CSS display space, zero shadowBlur)
+      const shadowCanvas = document.createElement('canvas');
+      shadowCanvas.width = logoRes;
+      shadowCanvas.height = logoRes;
+      const sctx = shadowCanvas.getContext('2d');
+      if (sctx) {
+        sctx.imageSmoothingEnabled = true;
+        sctx.imageSmoothingQuality = 'high';
+        sctx.drawImage(image, drawX, drawY, drawW, drawH);
+        sctx.globalCompositeOperation = 'source-in';
+        sctx.fillStyle = 'rgba(34, 11, 5, 0.24)';
+        sctx.fillRect(0, 0, logoRes, logoRes);
 
-    // Pass 3 & 4: Deep espresso-soot fill + subtle top-left inner bevel inside logo silhouette
-    const coreCanvas = document.createElement('canvas');
-    coreCanvas.width = texW;
-    coreCanvas.height = texH;
-    const cctx = coreCanvas.getContext('2d');
-    if (cctx) {
-      cctx.drawImage(image, drawX, drawY, drawW, drawH);
-      cctx.globalCompositeOperation = 'source-in';
-      cctx.fillStyle = '#0A0200';
-      cctx.fillRect(0, 0, texW, texH);
+        const cssToLogo = logoRes / Math.max(1, cssWidth);
+        ictx.drawImage(shadowCanvas, 2 * cssToLogo, 3 * cssToLogo);
+      }
 
-      cctx.globalCompositeOperation = 'source-atop';
-      const inkGrad = cctx.createLinearGradient(0, drawY, 0, drawY + drawH);
-      inkGrad.addColorStop(0, '#180803');
-      inkGrad.addColorStop(1, '#0D0301');
-      const innerFill = makeTintedMask(inkGrad);
-      cctx.drawImage(innerFill, 0.9 * scale, 0.9 * scale);
-
-      ictx.drawImage(coreCanvas, 0, 0);
+      // Draw full-color ab.png cleanly without any monochrome tinting or white-keying
+      ictx.drawImage(image, drawX, drawY, drawW, drawH);
+      towerMetrics = computeAbacusTowerMetrics(
+        ictx,
+        logoRes,
+        logoRes,
+        drawX,
+        drawY,
+        drawW,
+        drawH,
+        true,
+      );
     }
   }
 
-  // Static fallback composite image (used for reduced motion or WebGL failure)
-  const fallbackCanvas = document.createElement('canvas');
-  fallbackCanvas.width = texW;
-  fallbackCanvas.height = texH;
-  const fctx = fallbackCanvas.getContext('2d');
-  if (fctx) {
-    fctx.drawImage(parchmentCanvas, 0, 0);
-    fctx.drawImage(logoInkCanvas, 0, 0);
+  if (!towerMetrics) {
+    const existingCtx = logoInkCanvas.getContext('2d');
+    towerMetrics = existingCtx
+      ? computeAbacusTowerMetrics(existingCtx, logoRes, logoRes, drawX, drawY, drawW, drawH, true)
+      : {
+          centerUv: [
+            (drawX + drawW * 0.252) / logoRes,
+            1 - (drawY + drawH * 0.102) / logoRes,
+          ],
+          logoScale: drawW / logoRes,
+        };
   }
-  const fallbackUrl =
-    typeof fallbackCanvas.toDataURL === 'function' ? fallbackCanvas.toDataURL('image/png') : '';
 
-  return {
+  let fallbackUrl = cached?.fallbackUrl ?? '';
+  if (renderFallback && !fallbackUrl) {
+    const fallbackCanvas = document.createElement('canvas');
+    fallbackCanvas.width = logoRes;
+    fallbackCanvas.height = logoRes;
+    const fctx = fallbackCanvas.getContext('2d');
+    if (fctx) {
+      fctx.imageSmoothingEnabled = true;
+      fctx.imageSmoothingQuality = 'high';
+      fctx.drawImage(parchmentCanvas, 0, 0, logoRes, logoRes);
+      fctx.drawImage(logoInkCanvas, 0, 0);
+
+      // Subtle static matching crimson -> marigold -> gold sheen for reduced-motion fallback
+      const tintCanvas = document.createElement('canvas');
+      tintCanvas.width = logoRes;
+      tintCanvas.height = logoRes;
+      const tctx = tintCanvas.getContext('2d');
+      if (tctx) {
+        tctx.drawImage(image, drawX, drawY, drawW, drawH);
+        tctx.globalCompositeOperation = 'source-in';
+        const grad = tctx.createLinearGradient(drawX, drawY, drawX + drawW, drawY + drawH);
+        grad.addColorStop(0, 'rgba(216, 64, 44, 0.06)');
+        grad.addColorStop(0.5, 'rgba(242, 169, 60, 0.06)');
+        grad.addColorStop(1, 'rgba(245, 200, 76, 0.06)');
+        tctx.fillStyle = grad;
+        tctx.fillRect(0, 0, logoRes, logoRes);
+        fctx.drawImage(tintCanvas, 0, 0);
+      }
+    }
+    fallbackUrl =
+      typeof fallbackCanvas.toDataURL === 'function' ? fallbackCanvas.toDataURL('image/png') : '';
+  }
+
+  const result: LeftLogoPaperSet = {
     width: cssWidth,
     height: cssHeight,
     aspect: texH / Math.max(1, texW),
@@ -753,8 +915,17 @@ export function createLeftLogoPaperSet(
       1 - safeBoundsTex.top / texH,
     ],
     safeClearUv: safeClearPx / texW,
+    towerMetrics,
     fallbackUrl,
   };
+
+  if (LEFT_LOGO_CACHE.size >= 4) {
+    const oldestKey = LEFT_LOGO_CACHE.keys().next().value;
+    if (oldestKey) LEFT_LOGO_CACHE.delete(oldestKey);
+  }
+  LEFT_LOGO_CACHE.set(cacheKey, result);
+
+  return result;
 }
 
 /** Allocates zero-GC corner-flame-synced spark + active typing stylus particle system shared by both sheets. */
