@@ -36,7 +36,7 @@ export function SponsorsFaqSection({ onOpenRegister: _ }: SponsorsFaqSectionProp
         const sp = SPONSORS[(r + k) % SPONSORS.length];
         const tile = document.createElement('div');
         tile.className = 'grid-motion__tile';
-        tile.innerHTML = `<img src="${sp.src}" alt="${sp.name}" draggable="false" /><span>${sp.name}</span>`;
+        tile.innerHTML = `<img src="${sp.src}" alt="${sp.name}" draggable="false" /><span style="font-family: var(--font-body);" >${sp.name}</span>`;
         row.appendChild(tile);
       }
       gmPlane.appendChild(row);

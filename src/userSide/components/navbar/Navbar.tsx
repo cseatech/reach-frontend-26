@@ -588,6 +588,27 @@ export const Navbar: React.FC<NavbarProps> = ({
         return;
       }
 
+      const runway = document.querySelector<HTMLElement>('.zoom-stage-runway');
+      if (runway) {
+        const layers = runway.querySelectorAll<HTMLElement>('[data-scene-id]');
+        if (layers.length > 0) {
+          const rect = runway.getBoundingClientRect();
+          const totalScrollable = Math.max(1, runway.offsetHeight - window.innerHeight);
+          const scrolled = Math.min(totalScrollable, Math.max(0, -rect.top));
+          const maxIndex = Math.max(1, layers.length - 1);
+          const activeIndex = Math.round((scrolled / totalScrollable) * maxIndex);
+          const sceneId = layers[activeIndex]?.dataset.sceneId ?? 'hero';
+          const mapped =
+            sceneId === 'sponsors'
+              ? 'sponsors'
+              : sceneId === 'contact'
+                ? 'contact'
+                : 'home';
+          setActiveSection((prev) => (prev === mapped ? prev : mapped));
+          return;
+        }
+      }
+
       const navThreshold = y + 180;
       let current = 'home';
       for (let i = 0; i < sectionTops.length; i += 1) {

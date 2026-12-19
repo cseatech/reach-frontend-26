@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import './ReachHome.css';
+import '../navbar/Navbar.css';
+import { BrandBurnMorph } from '../navbar/BrandBurnMorph';
+import Galaxy from './Galaxy';
 
 interface HeroSectionProps {
   onOpenAuth?: (mode: 'signin' | 'register') => void;
@@ -18,6 +21,28 @@ export function HeroSection({ onOpenAuth }: HeroSectionProps) {
     mins: '56',
     secs: '27',
   });
+  const [wordmarkBounds, setWordmarkBounds] = useState<{
+      left: number;
+      width: number;
+      right: number;
+    } | null>(null);
+  
+    const handleBoundsChange = useCallback(
+      (next: { left: number; width: number; right: number }) => {
+        setWordmarkBounds((prev) => {
+          if (
+            prev &&
+            Math.abs(prev.left - next.left) < 0.5 &&
+            Math.abs(prev.width - next.width) < 0.5 &&
+            Math.abs(prev.right - next.right) < 0.5
+          ) {
+            return prev;
+          }
+          return next;
+        });
+      },
+      [],
+    );
 
   // Trigger choreographed entrance on mount
   useEffect(() => {
@@ -114,23 +139,27 @@ export function HeroSection({ onOpenAuth }: HeroSectionProps) {
 
   return (
     <section className="hero" id="hero">
+      <Galaxy />     
       <div
         ref={heroContentRef}
         className={`container hero-content hero-ignite${entered ? ' is-visible' : ''}`}
       >
         <div className="hero-badge hero-stagger" style={{ '--delay': '0.05s' } as React.CSSProperties}>
-          <span className="pulse-dot" />
+          
           <span className="hero-badge-text">{badgeText}</span>
         </div>
 
-        <h1
-          className="hero-title hero-title--molten hero-stagger hero-title-ignite"
-          style={{ '--delay': '0.18s' } as React.CSSProperties}
-        >
-          REACH &apos;26
-        </h1>
-
-        <div
+        <div style={{marginBottom: '2rem'}}>
+          <BrandBurnMorph
+            mode={"reach"}
+            reduceMotion={false}
+            wordmarkBounds={wordmarkBounds}
+            onBoundsChange={handleBoundsChange}
+            className="reach-brand-stage--hero"
+          />
+        </div>
+        
+        {/* <div
           className="hero-tagline hero-stagger"
           style={{ '--delay': '0.34s' } as React.CSSProperties}
           aria-label="Ignis Pyra"
@@ -138,9 +167,9 @@ export function HeroSection({ onOpenAuth }: HeroSectionProps) {
           <span className="hero-tagline__line hero-line-draw" aria-hidden="true" />
           <span className="hero-tagline__text">IGNIS · PYRA</span>
           <span className="hero-tagline__line hero-tagline__line--right hero-line-draw" aria-hidden="true" />
-        </div>
+        </div> */}
 
-        <p className="hero-subtitle hero-stagger" style={{ '--delay': '0.48s' } as React.CSSProperties}>
+        <p className="hero-subtitle hero-stagger" style={{ '--delay': '0.48s', fontFamily: 'var(--font-body)' } as React.CSSProperties}>
           The flagship technical symposium by the Computer Science and Engineering Association (CSEA),
           CEG — uniting budding engineers through competitive coding, workshops, hackathons, and
           inter-departmental collaboration.
@@ -149,19 +178,80 @@ export function HeroSection({ onOpenAuth }: HeroSectionProps) {
         <div className="hero-cta hero-stagger" style={{ '--delay': '0.62s' } as React.CSSProperties}>
           <button
             type="button"
-            className="btn-star-border"
+            className="ignis-btn ignis-btn--register"
             onClick={() => onOpenAuth?.('register')}
           >
-            <span className="btn-star-border__glow" aria-hidden="true" />
-            <span className="btn-star-border__inner">Claim Your Pass</span>
+            <span className="ignis-btn__aura" aria-hidden="true">
+              <span className="ignis-btn__aura-core" />
+            </span>
+            <span className="ignis-btn__shell">
+              <span className="ignis-btn__pulse">
+                <span className="ignis-btn__body">
+                  <span className="ignis-btn__clip" aria-hidden="true">
+                    <span className="ignis-btn__flow" />
+                    <span className="ignis-btn__flow-scrolled" />
+                    <span className="ignis-btn__sheen" />
+                    <span className="ignis-btn__flash" />
+                  </span>
+                  <span className="ignis-btn__edge-scrolled" aria-hidden="true" />
+                  <span className="ignis-btn__edge" aria-hidden="true" />
+                  <span className="ignis-btn__content">
+                    <span className="ignis-btn__label">Claim Your Pass</span>
+                    <span className="ignis-btn__arrow-wrap" aria-hidden="true">
+                      <svg
+                        className="ignis-btn__arrow"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </span>
+                  </span>
+                </span>
+              </span>
+            </span>
           </button>
 
-          <a href="#events" className="btn btn-outline btn-lg hero-btn-explore">
-            Explore Events
+          <a
+            href="#events"
+            className="ignis-btn ignis-btn--login"
+            style={{ textDecoration: 'none' }}
+          >
+            <span className="ignis-btn__aura" aria-hidden="true">
+              <span className="ignis-btn__aura-core" />
+            </span>
+            <span className="ignis-btn__shell">
+              <span className="ignis-btn__pulse">
+                <span className="ignis-btn__body">
+                  <span className="ignis-btn__orbit-wrap" aria-hidden="true">
+                    <span className="ignis-btn__orbit-scrolled" />
+                    <span className="ignis-btn__orbit" />
+                  </span>
+                  <span className="ignis-btn__inner-face" aria-hidden="true">
+                    <span className="ignis-btn__inner-scrolled" />
+                    <span className="ignis-btn__sheen" />
+                    <span className="ignis-btn__flash" />
+                  </span>
+                  <span className="ignis-btn__content">
+                    <span className="ignis-btn__label">Explore Events</span>
+                  </span>
+                </span>
+              </span>
+            </span>
           </a>
         </div>
 
-        <div
+        {/* <div
           className="countdown countdown--pill hero-stagger"
           style={{ '--delay': '0.78s' } as React.CSSProperties}
           aria-label="Symposium Countdown"
@@ -185,7 +275,7 @@ export function HeroSection({ onOpenAuth }: HeroSectionProps) {
             <span className="count-num">{countdown.secs}</span>
             <span className="count-label">Secs</span>
           </div>
-        </div>
+        </div> */}
       </div>
     </section>
   );

@@ -75,6 +75,7 @@ interface BrandBurnMorphProps {
   reduceMotion: boolean;
   wordmarkBounds: { left: number; width: number; right: number } | null;
   onBoundsChange: (bounds: { left: number; width: number; right: number }) => void;
+  className?: string;
 }
 
 /** Upgradeable burn constants (0 per-frame allocations, contained inside navbar bar) */
@@ -173,6 +174,7 @@ export function BrandBurnMorph({
   reduceMotion,
   wordmarkBounds,
   onBoundsChange,
+  className,
 }: BrandBurnMorphProps) {
   const stageRef = useRef<HTMLSpanElement>(null);
   const burnCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -1057,7 +1059,7 @@ export function BrandBurnMorph({
   return (
     <span
       ref={stageRef}
-      className="reach-brand-stage"
+      className={`reach-brand-stage ${className || ""}`}
       style={tightBrandWidth ? { width: tightBrandWidth } : undefined}
       data-target-mode={mode}
     >

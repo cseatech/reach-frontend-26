@@ -540,7 +540,7 @@
 }
 
 .section-title {
-  font-family: "Cinzel", serif;
+  font-family: var(--font-display);
   font-size: clamp(1.75rem, 3.2vw, 2.4rem);
   font-weight: 700;
   color: var(--warm-bone, #F7EFE6);
@@ -931,15 +931,9 @@
 .bounce-cards__info h3 {
   font-size: 0.95rem;
   color: var(--warm-bone, #F7EFE6);
+  font-family: var(--font-body);
 }
 
-.bounce-cards__info p {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 0.65rem;
-  color: var(--marigold, #F2A93C);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
 
 /* Auth Modal */
 .auth-dialog {

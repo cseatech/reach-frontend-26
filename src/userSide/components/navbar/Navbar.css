@@ -330,6 +330,24 @@
   pointer-events: none;
 }
 
+/* Hero section - larger REACH wordmark */
+.reach-brand-stage.reach-brand-stage--hero .reach-wordmark {
+  width: 18rem;
+}
+
+@media (min-width: 768px) {
+  .reach-brand-stage.reach-brand-stage--hero .reach-wordmark {
+    width: 22rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .reach-brand-stage.reach-brand-stage--hero .reach-wordmark {
+    width: 26rem;
+  }
+}
+
+
 @keyframes reach-logo-wave-float {
   0%,
   100% {

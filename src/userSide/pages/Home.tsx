@@ -31,12 +31,11 @@ export function Home() {
       id: 'hero',
       content: (
         <HeroSection
-          onOpenRegister={auth.isAuthenticated ? undefined : () => navigate('/register')}
-          onExploreMore={() => scrollToScene(2, 6)}
+          onOpenAuth={(mode) => navigate(mode === 'register' ? '/register' : '/login')}
         />
       ),
     },
-    { id: 'about', content: <AboutSection /> },
+    //{ id: 'about', content: <AboutSection /> },
     { id: 'events', content: <EventHighlightsSection onExploreEvents={() => navigate('/events')} /> },
     {
       id: 'sponsors',
@@ -54,22 +53,22 @@ export function Home() {
     <>
       <TorchRibbonCursor />
 
-      <div className="ignis-backdrop" aria-hidden="true">
-        <img src="/ignis-bg.jpg" alt="" className="ignis-bg-img" />
+      {/* <div className="ignis-backdrop" aria-hidden="true">
+        <img src="/bg.jpeg" alt="" className="ignis-bg-img" /> 
         <GlitterWarp
           colors={WARP_COLORS}
           speed={1.2}
-          starDensity={1.2}
+          //starDensity={1.2}
           className="w-full h-full opacity-90 mix-blend-screen"
         />
         <div className="ignis-vignette" />
+      </div> */}
+
+      <div className="w-full" style={{ position: 'relative', zIndex: 1 }}>
+        <ZoomStage scenes={scenes} scrollPerSceneVh={125} activeHash={location.hash} />
       </div>
 
-      <main className="w-full" style={{ position: 'relative', zIndex: 1 }}>
-        <ZoomStage scenes={scenes} scrollPerSceneVh={125} activeHash={location.hash} />
-      </main>
-
-      <footer className="footer w-full">
+      {/* <footer className="footer w-full">
         <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
           <div style={{ width: '84px' }} aria-hidden="true" />
           <p style={{ fontSize: '0.85rem', color: 'var(--warm-bone-muted)', textAlign: 'center' }}>
@@ -87,7 +86,7 @@ export function Home() {
             </a>
           </div>
         </div>
-      </footer>
+      </footer> */}
     </>
   );
 }
