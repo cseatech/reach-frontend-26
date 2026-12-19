@@ -12,137 +12,17 @@ import { authAPI, adminAPI } from "../services/api";
    TYPES
    ========================================================= */
 
-export type UserRole = "public" | "admin" | "superadmin";
-
 export interface User {
   id?: string | number;
+  user_id?: string | number;
   email: string;
   name?: string;
-  role: "user" | "admin" | "superadmin";
   cseaCode?: string;
   adminId?: number;
-  privileged?: boolean;
-  token?: string;
-
-  [key: string]: any;
-}
-
-export interface AuthUser {
-  id?: string | number;
-  cseaCode?: string;
-  adminId?: number;
-  name: string;
-  email: string;
-  role: UserRole;
-  privileged?: boolean;
-  token?: string;
-
-  [key: string]: any;
-}
-
-export interface JwtPayload {
-  user_id?: number;
   admin_id?: number;
-  csea_code?: string;
-  email?: string;
-  name?: string;
-  role?: string;
   privileged?: boolean;
-  exp?: number;
-}
 
-/* =========================================================
-   JWT HELPERS
-   ========================================================= */
-
-/**
- * Parses JWT Base64Url payload in browser.
- */
-export function parseJwt(token: string): JwtPayload | null {
-  try {
-    const base64Url = token.split(".")[1];
-
-    if (!base64Url) {
-      return null;
-    }
-
-    const base64 = base64Url
-      .replace(/-/g, "+")
-      .replace(/_/g, "/");
-
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split("")
-        .map(
-          (c) =>
-            "%" +
-            ("00" + c.charCodeAt(0).toString(16)).slice(-2)
-        )
-        .join("")
-    );
-
-    return JSON.parse(jsonPayload);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Converts backend/token role into the role expected
- * by the frontend.
- */
-export function getRoleFromToken(
-  token?: string | null
-): UserRole {
-  if (!token) {
-    return "public";
-  }
-
-  const decoded = parseJwt(token);
-
-  if (!decoded) {
-    return "public";
-  }
-
-  if (
-    decoded.role === "superadmin" ||
-    (decoded.role === "admin" && decoded.privileged)
-  ) {
-    return "superadmin";
-  }
-
-  if (decoded.role === "admin") {
-    return "admin";
-  }
-
-  return "public";
-}
-
-/**
- * Converts a backend user object into the frontend role format.
- *
- * Backend:
- *   user / admin / superadmin
- *
- * Frontend:
- *   public / admin / superadmin
- */
-function normalizeRole(
-  role?: string,
-  privileged?: boolean
-): UserRole {
-  if (
-    role === "superadmin" ||
-    (role === "admin" && privileged)
-  ) {
-    return "superadmin";
-  }
-
-  if (role === "admin") {
-    return "admin";
-  }
-
-  return "public";
+  [key: string]: any;
 }
 
 /* =========================================================
@@ -157,13 +37,6 @@ interface AuthContextType {
   isInitialized: boolean;
   isLoading: boolean;
   error: string | null;
-
-  /* ---------- Role compatibility ---------- */
-
-  role: UserRole;
-  tokenRole: UserRole;
-  setRole: (role: UserRole) => void;
-  loginAs: (userData: AuthUser) => void;
 
   /* ---------- User authentication ---------- */
 
@@ -212,9 +85,6 @@ export const AuthProvider: React.FC<{
   children: ReactNode;
 }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-
-  const [role, setRoleState] =
-    useState<UserRole>("public");
 
   const [isLoading, setIsLoading] =
     useState(false);
@@ -352,16 +222,8 @@ export const AuthProvider: React.FC<{
           );
         }
 
+        localStorage.setItem("user", "yes");
         setUser(userData);
-
-        const normalizedRole =
-          normalizeRole(
-            userData.role,
-            userData.privileged
-          );
-
-        setRoleState(normalizedRole);
-
         setIsLoading(false);
       } catch (err) {
 
@@ -557,16 +419,6 @@ export const AuthProvider: React.FC<{
             : updatedData
         );
 
-        if (updatedData.role) {
-          const normalizedRole =
-            normalizeRole(
-              updatedData.role,
-              updatedData.privileged
-            );
-
-          setRoleState(normalizedRole);
-        }
-
         setIsLoading(false);
       } catch (err) {
         handleError(err);
@@ -606,15 +458,8 @@ export const AuthProvider: React.FC<{
           );
         }
 
+        localStorage.setItem("user", "no");
         setUser(userData);
-
-        const normalizedRole = normalizeRole(
-          userData.role || "admin",
-          userData.privileged
-        );
-
-        setRoleState(normalizedRole);
-
         setIsLoading(false);
       } catch (err) {
         handleError(err);
@@ -639,76 +484,82 @@ export const AuthProvider: React.FC<{
       clearError();
 
       try {
+        const userType = localStorage.getItem("user");
+
+        if (userType === "yes") {
+          const response = await authAPI.getCurrentUser();
+          const userData =
+            response.user ||
+            response.data?.user ||
+            response.data ||
+            null;
+
+          setUser(userData);
+          return;
+        }
+
+        if (userType === "no") {
+          const response = await adminAPI.getCurrentAdmin();
+          const userData =
+            response.user ||
+            response.data?.user ||
+            response.data ||
+            null;
+
+          setUser(userData);
+          return;
+        }
+
         /*
          * First try normal user authentication.
          */
-        try {
-          const response =
-            await authAPI.getCurrentUser();
+        // try {
+        //   const response =
+        //     await authAPI.getCurrentUser();
 
-          const userData =
-            response.user ||
-            response.data?.user ||
-            response.data ||
-            null;
+        //   const userData =
+        //     response.user ||
+        //     response.data?.user ||
+        //     response.data ||
+        //     null;
 
-          if (userData) {
-            setUser(userData);
+        //   if (userData) {
+        //     setUser(userData);
+        //     return;
+        //   }
+        // } catch {
+        //   /*
+        //    * Not a normal user.
+        //    * Try admin authentication below.
+        //    */
+        // }
 
-            const normalizedRole =
-              normalizeRole(
-                userData.role,
-                userData.privileged
-              );
+        // /*
+        //  * Try admin authentication.
+        //  */
+        // try {
+        //   const response =
+        //     await adminAPI.getCurrentAdmin();
 
-            setRoleState(normalizedRole);
+        //   const userData =
+        //     response.user ||
+        //     response.data?.user ||
+        //     response.data ||
+        //     null;
 
-            return;
-          }
-        } catch {
-          /*
-           * Not a normal user.
-           * Try admin authentication below.
-           */
-        }
-
-        /*
-         * Try admin authentication.
-         */
-        try {
-          const response =
-            await adminAPI.getCurrentAdmin();
-
-          const userData =
-            response.user ||
-            response.data?.user ||
-            response.data ||
-            null;
-
-          if (userData) {
-            setUser(userData);
-
-            const normalizedRole =
-              normalizeRole(
-                userData.role || "admin",
-                userData.privileged
-              );
-
-            setRoleState(normalizedRole);
-
-            return;
-          }
-        } catch {
-          /*
-           * No authenticated session.
-           */
-        }
+        //   if (userData) {
+        //     setUser(userData);
+        //     return;
+        //   }
+        // } catch {
+        //   /*
+        //    * No authenticated session.
+        //    */
+        // }
 
         setUser(null);
-        setRoleState("public");
       } catch {
         setUser(null);
-        setRoleState("public");
       } finally {
         setIsLoading(false);
         setIsInitialized(true);
@@ -730,9 +581,7 @@ export const AuthProvider: React.FC<{
      ======================================================= */
 
   const logout = useCallback(() => {
-    const isAdmin =
-      user?.role === "admin" ||
-      user?.role === "superadmin";
+    const isAdmin = user?.admin_id != null || user?.adminId != null;
 
     const logoutRequest = isAdmin
       ? adminAPI.logout()
@@ -741,8 +590,8 @@ export const AuthProvider: React.FC<{
     /*
      * Immediately clear frontend state.
      */
+    localStorage.removeItem("user");
     setUser(null);
-    setRoleState("public");
     clearError();
 
     /*
@@ -752,65 +601,6 @@ export const AuthProvider: React.FC<{
       () => undefined
     );
   }, [clearError, user]);
-
-  /* =======================================================
-     ROLE COMPATIBILITY
-     ======================================================= */
-
-  const setRole = useCallback(
-    (newRole: UserRole) => {
-      /*
-       * This function is retained so older protected
-       * components using setRole do not break.
-       *
-       * IMPORTANT:
-       * It no longer creates fake/mock authentication.
-       */
-      setRoleState(newRole);
-    },
-    []
-  );
-
-  /* =======================================================
-     LOGIN AS
-     ======================================================= */
-
-  const loginAs = useCallback(
-    (userData: AuthUser) => {
-      /*
-       * Compatibility helper for components that may
-       * already call loginAs().
-       *
-       * This does NOT create mock credentials.
-       */
-      const normalizedRole =
-        normalizeRole(
-          userData.role,
-          userData.privileged
-        );
-
-      const convertedUser: User = {
-        ...userData,
-        role:
-          normalizedRole === "public"
-            ? "user"
-            : normalizedRole,
-      };
-
-      setUser(convertedUser);
-      setRoleState(normalizedRole);
-    },
-    []
-  );
-
-  /* =======================================================
-     TOKEN ROLE
-     ======================================================= */
-
-  const tokenRole =
-    user?.token
-      ? getRoleFromToken(user.token)
-      : role;
 
   /* =======================================================
      CONTEXT VALUE
@@ -823,12 +613,6 @@ export const AuthProvider: React.FC<{
     isInitialized,
     isLoading,
     error,
-
-    /* Role compatibility */
-    role,
-    tokenRole,
-    setRole,
-    loginAs,
 
     /* User authentication */
     registerUser,

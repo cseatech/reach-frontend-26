@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { Navigate } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowRight,
   Mail,
   Lock,
@@ -12,45 +11,49 @@ import { useAuth } from "../../context/AuthContext";
 import PasswordInput from "../../userSide/components/general/PasswordInput";
 
 const AdminLoginPage: React.FC = () => {
-  const navigate = useNavigate();
   const auth = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // Redirect to home when user is authenticated
-  useEffect(() => {
-    if (auth.isAuthenticated && auth.user) {
-      navigate("/", { replace: true });
-    }
-  }, [auth.isAuthenticated, auth.user, navigate]);
+  const { user, isAuthenticated, isInitialized } = auth;
+  const isLoggedIn = Boolean(isAuthenticated && user);
+  const hasUserId = user?.id != null || user?.user_id != null;
+  const hasAdminId = user?.admin_id != null || user?.adminId != null;
+  const isAdmin = !hasUserId && hasAdminId;
+  const isStaffRole = isLoggedIn && isAdmin;
+  const isSuperAdmin = isAdmin && user?.privileged === true;
+
+  if (isStaffRole) {
+    return <Navigate to={isSuperAdmin ? '/superadmin/home' : '/admin/events'} replace />;
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    await auth.loginAdmin(email, password);
-
-    if (!auth.error) {
+    try {
+      await auth.loginAdmin(email, password);
       setEmail("");
       setPassword("");
-      // Navigation will be handled by useEffect above
+    } catch {
+      // Error state is handled by AuthContext.loginAdmin
     }
   };
 
+  if (!isInitialized) {
+    return (
+      <div className="flex-1 pt-32 pb-16 px-4 flex items-center justify-center font-inter">
+        <div className="aquatic-card rounded-2xl p-8 border border-cyan-500/30 flex items-center gap-3 text-cyan-300">
+          <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
+          <span>Checking session...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex-1 pt-32 pb-16 px-4 sm:px-6 lg:px-8 max-w-xl w-full mx-auto font-inter flex flex-col justify-center">
-      {/* Top Breadcrumb / Back Button */}
-      <div className="flex items-center justify-between mb-8 lg:hidden">
-        <button
-          onClick={() => navigate("/")}
-          className="btn-pill-outline px-4 py-2 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-2 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_15px_rgba(0,240,255,0.15)]"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 text-cyan-400" />
-          <span>BACK TO HOME</span>
-        </button>
-      </div>
-
       <div className="aquatic-card rounded-3xl p-8 sm:p-10 border border-cyan-500/20 shadow-[0_10px_35px_rgba(0,10,30,0.6)] backdrop-blur-xl relative overflow-hidden">
         {/* Top accent glow line */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
+        <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
 
         {/* Header Badge & Title */}
         <div className="text-center mb-8">
@@ -81,11 +84,10 @@ const AdminLoginPage: React.FC = () => {
           </div>
         )}
 
-        {auth.isAuthenticated && auth.user && (
+        {isLoggedIn && user && (
           <div className="mb-6 bg-cyan-950/60 border border-cyan-500/40 text-cyan-200 text-xs px-4 py-3 rounded-xl flex items-center justify-between gap-2 shadow-[0_0_15px_rgba(0,240,255,0.2)]">
             <span>
-              Logged in as:{" "}
-              <strong className="text-white">{auth.user.email}</strong>
+              Logged in as: <strong className="text-white">{user.email}</strong>
             </span>
             <button
               className="text-cyan-400 hover:text-cyan-200 underline font-semibold transition-colors cursor-pointer"
