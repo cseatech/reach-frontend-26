@@ -51,7 +51,7 @@ export function Home() {
 
   return (
     <>
-      <TorchRibbonCursor />
+      {/* <TorchRibbonCursor /> */}
 
       {/* <div className="ignis-backdrop" aria-hidden="true">
         <img src="/bg.jpeg" alt="" className="ignis-bg-img" /> 

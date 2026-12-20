@@ -502,7 +502,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
         stackPosition="12%"
         itemScale={0.08}
         baseScale={0.85}
-        dimAmount={0.12}
+        dimAmount={0}
         useWindowScroll={true}
         holdDistance={100}
         paused={!isMotionActive}
@@ -510,10 +510,10 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
       >
         {/* Hero Header Card */}
 
-        <BurntCardBackground>
         <ScrollStackItem
           itemClassName=" h-[75vh] sm:min-h-[56vh] !p-6 sm:!p-10 !rounded-none flex flex-col justify-center"
           >
+            
           <div className="text-center mb-8 sm:mb-10">
             <h1
               className="font-bold tracking-tight uppercase mb-4"
@@ -531,7 +531,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
             />
             <p
               className="text-[15px] sm:text-base max-w-2xl mx-auto leading-relaxed"
-              style={{ color: "var(--color-secondary)" }}
+              style={{ color: "var(--color-support)" }}
             >
               Explore technical battles, non-technical showdowns, and flagship
               competitions. Compete with top minds, win cash prizes, and earn
@@ -571,8 +571,8 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
               </div>
             ))}
           </div>
+          
         </ScrollStackItem>
-          </BurntCardBackground>
 
         {/* 5 Event Detail Cards in ScrollStack */}
         <ScrollStack
@@ -581,7 +581,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
           stackPosition="12%"
           itemScale={0}
           baseScale={0.95}
-          dimAmount={0.2}
+          dimAmount={0}
           rotationAmount={1.5}
           useWindowScroll={true}
           holdDistance={180}
@@ -589,55 +589,44 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
           className="[&>div]:px-0"
         >
           {loading ? (
-            <BurntCardBackground>
-              
             <ScrollStackItem
               itemClassName=" min-h-[75vh] !p-8 !rounded-none flex items-center justify-center"
-              style={{ boxShadow: undefined }}
             >
               <p
                 className="text-sm uppercase tracking-widest animate-pulse"
                 style={{
                   fontSize: '0.8rem',
                   fontFamily: "var(--font-mono)",
-                  color: "var(--color-secondary)",
+                  color: "var(--color-support)",
                 }}
               >
                 Loading Events...
               </p>
             </ScrollStackItem>
-              </BurntCardBackground>
           ) : stackEvents.length === 0 ? (
-            <BurntCardBackground>
-
+           
             <ScrollStackItem
               itemClassName=" min-h-[75vh] !p-8 !rounded-none flex items-center justify-center"
-              style={{ boxShadow: undefined }}
             >
               <p
                 className="text-sm text-center"
                 style={{
                   fontSize: '1rem',
                   fontFamily: "var(--font-mono)",
-                  color: "var(--color-secondary)",
+                  color: "var(--color-support)",
                 }}
               >
                 No events available right now. Please check back soon.
               </p>
             </ScrollStackItem>
-              </BurntCardBackground>
           ) : (
             stackEvents.map((ev, index) => (
-              <BurntCardBackground>
-
               <ScrollStackItem
                 key={ev.event_id}
                 itemClassName="!h-auto md:!h-[75vh] !p-4 !rounded-none overflow-hidden"
-                style={{ boxShadow: undefined }}
               >
                 <EventStackCard ev={ev} index={index} />
               </ScrollStackItem>
-              </BurntCardBackground>
             ))
           )}
         </ScrollStack>

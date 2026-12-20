@@ -140,11 +140,11 @@ function MainLayout() {
 
       <IgnisCanvas/>
       <FireCollisionEffect
-              intensity={0.2}
-              brightness={0.4}
+              intensity={0.3}
+              brightness={0.5}
               particleDensity={0.2}
               speed={0.1}
-              glowIntensity={0.1}
+              glowIntensity={0}
               quality="medium"
               enabled={true}
               transparent={true}

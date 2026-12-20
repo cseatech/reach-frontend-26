@@ -125,8 +125,8 @@ export function TorchRibbonCursor() {
     const spawnEmber = (x: number, y: number, vxBias = 0, vyBias = 0) => {
       if (embers.length > 70) return;
       embers.push({
-        x: x + (Math.random() - 0.5) * 10 + 30,
-        y: y + (Math.random() - 0.5) * 8 + 40,
+        x: x + (Math.random() - 0.5) * 10 + 20,
+        y: y + (Math.random() - 0.5) * 8 + 20,
         vx: vxBias + (Math.random() - 0.5) * 1.6,
         vy: vyBias - (Math.random() * 2.6 + 1.5),
         size: Math.random() * 2.2 + 1.1,
@@ -281,7 +281,7 @@ export function TorchRibbonCursor() {
         const t = s / steps;
         const px = lastX + dx * t;
         const py = lastY + dy * t;
-        spawnFlame(px, py, dx * 0.05, dy * 0.05, 1.05);
+       // spawnFlame(px, py, dx * 0.05, dy * 0.05, 1.05);
         // if (Math.random() < 0.32) {
         //   spawnEmber(px, py, dx * 0.04, dy * 0.04);
         // }

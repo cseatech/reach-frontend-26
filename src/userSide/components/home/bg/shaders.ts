@@ -122,13 +122,13 @@ vec2 vortexSwirl(vec2 p, vec2 center, float radius, float strength) {
 vec3 firePalette(float t) {
   t = clamp(t, 0.0, 1.65);
 
-  vec3 c0 = vec3(0.03, 0.01, 0.004);  // dark charred edge
-  vec3 c1 = vec3(0.32, 0.06, 0.008);  // deep smoldering rust
-  vec3 c2 = vec3(0.76, 0.19, 0.018);  // fiery crimson-orange
-  vec3 c3 = vec3(1.00, 0.45, 0.045);  // intense orange
-  vec3 c4 = vec3(1.00, 0.74, 0.180);  // golden amber
-  vec3 c5 = vec3(1.00, 0.93, 0.640);  // yellow-white core
-  vec3 c6 = vec3(1.00, 0.99, 0.920);  // white-hot highlight
+  vec3 c0 = vec3(0.059, 0.055, 0.051); // --color-support   #0F0E0D
+  vec3 c1 = vec3(0.298, 0.137, 0.145); // --color-base      #4C2325
+  vec3 c2 = vec3(0.686, 0.149, 0.063); // --color-primary   #AF2610
+  vec3 c3 = vec3(0.953, 0.404, 0.102); // --color-secondary #F3671A
+  vec3 c4 = vec3(0.961, 0.784, 0.298); // --color-accent    #F5C84C
+  vec3 c5 = vec3(0.985, 0.890, 0.560); // bright accent gold highlight
+  vec3 c6 = vec3(1.000, 0.965, 0.820); // white-gold collision core
 
   vec3 col = mix(c0, c1, smoothstep(0.00, 0.18, t));
   col = mix(col, c2, smoothstep(0.16, 0.38, t));
@@ -292,8 +292,8 @@ void main() {
   vec3 color = firePalette(contrastHeat);
 
   // Add subtle warm volumetric bloom halo without washing out filament edges
-  vec3 glowColor = mix(vec3(0.55, 0.14, 0.02), vec3(1.0, 0.52, 0.12), colZone);
-  color += glowColor * hazeGlow * (0.55 + 0.45 * smoothstep(0.0, 0.85, contrastHeat));
+  vec3 glowColor = mix(vec3(0.090, 0.088, 0.092), vec3(0.200, 0.184, 0.176), colZone); // dark greyish smoke
+  color += glowColor * hazeGlow * (0.1 + 0.1 * smoothstep(0.0, 0.1, contrastHeat));
 
   // Extra crisp white-hot punch inside the very hottest collision veins
   float hotCore = smoothstep(0.95, 1.55, contrastHeat);
@@ -314,7 +314,7 @@ void main() {
     gl_FragColor = vec4(outRgb, alpha);
   } else {
     // Deep warm obsidian backdrop matching the reference image
-    vec3 bg = mix(vec3(0.018, 0.009, 0.005), vec3(0.045, 0.018, 0.008), colWide * 0.8 + corridorHaze * 0.4);
+    vec3 bg = mix(vec3(0.059, 0.055, 0.051), vec3(0.105, 0.096, 0.092), colWide * 0.75 + corridorHaze * 0.35); // #0F0E0D support
     vec3 outRgb = mix(bg, color, clamp(alpha * 1.15, 0.0, 1.0)) + glowColor * hazeGlow * 0.28;
     // Slight ACES-like soft rolloff so highlights stay creamy golden instead of clipped
     outRgb = outRgb / (1.0 + outRgb * 0.18);
@@ -425,9 +425,9 @@ void main() {
   float mask = core + halo;
 
   // Temperature ramp: deep ember orange -> golden -> bright cream-white spark
-  vec3 cool = vec3(0.95, 0.24, 0.02);
-  vec3 mid  = vec3(1.00, 0.58, 0.10);
-  vec3 hot  = vec3(1.00, 0.94, 0.68);
+  vec3 cool = vec3(0.686, 0.149, 0.063); // --color-primary   #AF2610
+  vec3 mid  = vec3(0.953, 0.404, 0.102); // --color-secondary #F3671A
+  vec3 hot  = vec3(0.961, 0.784, 0.298); // --color-accent    #F5C84C
 
   vec3 col = mix(cool, mid, smoothstep(0.0, 0.55, vTemp));
   col = mix(col, hot, smoothstep(0.50, 1.0, vTemp) * core);
