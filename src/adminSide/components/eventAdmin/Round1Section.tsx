@@ -273,7 +273,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
   };
 
   return (
-    <div className="space-y-6 pt-6 border-t border-cyan-500/20">
+    <div className="space-y-6 pt-6 border-t border-[#262626]">
       <MarkModal
         teamNo={markModalTeamNo}
         markInput={markInput}
@@ -299,22 +299,22 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
           aria-expanded={expanded}
           aria-controls="round-1-participants"
         >
-          <Users className="w-4 h-4 text-cyan-400 shrink-0" />
-          <h4 className="font-outfit text-sm font-bold text-cyan-300 group-hover:text-cyan-200 uppercase tracking-wider">
+          <Users className="w-4 h-4 text-white shrink-0" />
+          <h4 className="font-admin text-sm font-bold text-white group-hover:text-neutral-300 uppercase tracking-wider">
             ROUND 1 (R1) PARTICIPANTS
           </h4>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-950/80 border border-cyan-500/40 text-cyan-300">
+          <span className="px-2 py-0.5 rounded-sm text-[10px] font-admin font-bold bg-black border border-[#404040] text-neutral-200">
             {Object.keys(teamsMap).length} TEAMS • {participants.length} PARTICIPANTS
           </span>
           <ChevronDown
-            className={`w-4 h-4 text-cyan-400 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+            className={`w-4 h-4 text-neutral-400 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
           />
         </button>
 
         <button
           type="button"
           onClick={sortByMarks}
-          className="px-4 py-2 rounded-xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:bg-amber-900/60 hover:border-amber-400 hover:text-white shadow-[0_0_12px_rgba(245,158,11,0.15)] hover:shadow-[0_0_20px_rgba(245,158,11,0.35)]"
+          className="min-h-11 px-4 py-2 rounded-sm text-xs font-admin font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 bg-black border border-[#404040] text-neutral-100 hover:bg-white hover:border-white hover:text-black"
           title="Sort teams by marks (descending)"
         >
           <ArrowUpDown className="w-3.5 h-3.5" />
@@ -325,10 +325,10 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
       {expanded && (
         <div id="round-1-participants" className="space-y-6">
           {/* Search section with QR scan on CSEA field */}
-          <div className="bg-cyan-950/40 p-4 rounded-2xl border border-cyan-500/30 space-y-3 overflow-hidden">
+          <div className="bg-black p-4 border border-[#2e2e2e] rounded-sm space-y-3 overflow-hidden">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="text-xs font-outfit font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
-                <Filter className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span className="text-xs font-admin font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                <Filter className="w-4 h-4 text-neutral-300 shrink-0" />
                 <span className="hidden sm:inline">
                   SEARCH PARTICIPANTS (CSEA CODE ➤ ROLL NO ➤ NAME ➤ TEAM NO)
                 </span>
@@ -337,7 +337,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
               {(searchCseaQuery || searchRollQuery || searchNameQuery || searchTeamQuery) && (
                 <button
                   onClick={clearSearches}
-                  className="text-[11px] font-mono text-cyan-400 hover:text-white underline cursor-pointer"
+                  className="text-[11px] font-admin text-neutral-300 hover:text-white underline cursor-pointer"
                 >
                   CLEAR FILTERS
                 </button>
@@ -348,13 +348,13 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
               {/* CSEA Code + optional QR button */}
               <div className="flex items-center gap-2 min-w-0">
                 <div className="relative flex-1 min-w-0">
-                  <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                  <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
                   <input
                     type="text"
                     value={searchCseaQuery}
                     onChange={(e) => setSearchCseaQuery(e.target.value)}
                     placeholder="Search CSEA Code (e.g. AB0000)..."
-                    className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
+                    className="w-full pl-9 pr-3 py-2.5 bg-[#0a0a0a] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
                   />
                 </div>
                 {isMobile && (
@@ -362,7 +362,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                     type="button"
                     onClick={() => setScannerOpen(true)}
                     title="Scan QR Code"
-                    className="shrink-0 p-2 rounded-xl bg-cyan-900/60 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-800 hover:text-white transition-all cursor-pointer"
+                    className="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center p-2 bg-[#1f1f1f] border border-[#404040] rounded-sm text-neutral-200 hover:bg-white hover:border-white hover:text-black transition-colors cursor-pointer"
                   >
                     <QrCode className="w-4 h-4" />
                   </button>
@@ -371,37 +371,37 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
 
               {/* Roll No */}
               <div className="relative min-w-0">
-                <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
                 <input
                   type="text"
                   value={searchRollQuery}
                   onChange={(e) => setSearchRollQuery(e.target.value)}
                   placeholder="Search Roll No / Reg No..."
-                  className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
+                  className="w-full pl-9 pr-3 py-2.5 bg-[#0a0a0a] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
                 />
               </div>
 
               {/* Name */}
               <div className="relative min-w-0">
-                <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
                 <input
                   type="text"
                   value={searchNameQuery}
                   onChange={(e) => setSearchNameQuery(e.target.value)}
                   placeholder="Search Student Name..."
-                  className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
+                  className="w-full pl-9 pr-3 py-2.5 bg-[#0a0a0a] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
                 />
               </div>
 
               {/* Team Number */}
               <div className="relative min-w-0">
-                <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
                 <input
                   type="text"
                   value={searchTeamQuery}
                   onChange={(e) => setSearchTeamQuery(e.target.value)}
                   placeholder="Search Team Number (e.g. 1, 101)..."
-                  className="w-full pl-9 pr-3 py-2 bg-[#020d20] border border-cyan-500/30 rounded-xl text-xs font-mono text-white focus:border-cyan-400 focus:outline-none placeholder:text-slate-500 min-w-0"
+                  className="w-full pl-9 pr-3 py-2.5 bg-[#0a0a0a] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
                 />
               </div>
             </div>
@@ -409,9 +409,9 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
 
           {/* Roster cards */}
           {rosterLoading ? (
-            <div className="py-12 text-center text-cyan-400 font-mono text-xs">Loading Roster...</div>
+            <div className="py-12 text-center text-neutral-400 font-admin text-xs">Loading Roster...</div>
           ) : filteredParticipants.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 font-mono text-xs bg-cyan-950/40 rounded-2xl">
+            <div className="py-12 text-center text-neutral-400 font-admin text-xs bg-black border border-[#262626] rounded-sm">
               No participants found matching your filters.
             </div>
           ) : (
@@ -428,39 +428,39 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                   return (
                     <div
                       key={tNo}
-                      className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/25 space-y-3"
+                      className="p-4 bg-black border border-[#2e2e2e] rounded-sm space-y-3"
                     >
-                      <div className="border-b border-cyan-500/20 pb-2">
+                      <div className="border-b border-[#2e2e2e] pb-2">
                         {/* Mobile: 2-row. Desktop: single flex row */}
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
                           {/* Row 1: Team No + badge (mobile right-end only) */}
                           <div className="flex items-center gap-2.5">
-                            <span className="font-mono text-xs font-bold text-cyan-300">
+                            <span className="font-admin text-xs font-bold text-white">
                               TEAM #{tNo}
                             </span>
                             {teamInR2 && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300">
+                              <span className="px-2 py-0.5 rounded-sm text-[10px] font-admin font-bold bg-violet-600 border border-violet-400 text-white uppercase">
                                 IN R2
                               </span>
                             )}
                             {/* Badge: mobile only, pushed to the far right of row 1 */}
                             {currentMark !== undefined && currentMark !== null && (
-                              <span className="ml-auto sm:hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                              <span className="ml-auto sm:hidden px-2 py-0.5 rounded-sm text-[10px] font-admin font-bold bg-[#0a0a0a] border border-neutral-500 text-neutral-200">
                                 {currentMark} pts
                               </span>
                             )}
                           </div>
                           {/* Row 2 (mobile) / right side (desktop): action buttons */}
-                          <div className="flex items-center justify-between sm:justify-start gap-3">
+                          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-3">
                             {/* Badge: desktop only, beside the edit mark button */}
                             {currentMark !== undefined && currentMark !== null && (
-                              <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/80 border border-amber-500/40 text-amber-300">
+                              <span className="hidden sm:inline-flex px-2 py-0.5 rounded-sm text-[10px] font-admin font-bold bg-[#0a0a0a] border border-neutral-500 text-neutral-200">
                                 {currentMark} pts
                               </span>
                             )}
                             <button
                               onClick={() => openMarkModal(tNoNum)}
-                              className="text-[11px] font-mono text-amber-400 hover:text-amber-200 flex items-center gap-1 cursor-pointer transition-colors"
+                              className="text-[11px] font-admin text-neutral-200 hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
                               title={`Add or edit mark for Team #${tNo}`}
                             >
                               <Star className="w-3.5 h-3.5" />
@@ -474,7 +474,11 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                   type="button"
                                   disabled={r2ActionTeamNo !== null || teamIsWinner}
                                   onClick={() => onRemoveR2Team?.(tNoNum)}
-                                  className="text-[11px] font-mono text-amber-300 hover:text-amber-100 flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className={`text-[11px] font-admin flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed transition-colors ${
+                                    teamIsWinner
+                                      ? 'disabled:text-amber-400/70'
+                                      : 'text-red-400 hover:text-red-300 disabled:text-neutral-600'
+                                  }`}
                                   title={
                                     teamIsWinner
                                       ? `Team #${tNo} is in Winners and cannot be removed from Round 2`
@@ -495,10 +499,10 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                   type="button"
                                   disabled={r2ActionTeamNo !== null}
                                   onClick={() => void handleAddR2Team(tNoNum)}
-                                  className="text-[11px] font-mono text-emerald-400 hover:text-emerald-200 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                  className="text-[11px] font-admin font-bold text-violet-300 hover:text-violet-200 flex items-center gap-1 cursor-pointer disabled:text-neutral-600 disabled:cursor-not-allowed transition-colors"
                                   title={`Add Team #${tNo} to Round 2`}
                                 >
-                                  <Plus className="w-3.5 h-3.5" />
+                                  <Plus className="w-3.5 h-3.5 text-violet-400" />
                                   <span>
                                     {r2ActionTeamNo === tNoNum ? 'ADDING...' : 'ADD TO R2'}
                                   </span>
@@ -513,7 +517,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                   ? `Team #${tNo} is in Round 2 and cannot be deleted from Round 1`
                                   : `Remove Team #${tNo}`
                               }
-                              className="text-[11px] font-mono text-rose-400 hover:text-rose-200 flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="text-[11px] font-admin text-red-400 hover:text-red-300 flex items-center gap-1 cursor-pointer disabled:text-neutral-600 disabled:cursor-not-allowed transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" /> Remove Team #{tNo}
                             </button>
@@ -524,14 +528,14 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                         {teamMembers.map((p) => (
                           <div
                             key={p.csea_code}
-                            className="p-3 rounded-xl bg-cyan-950/70 border border-cyan-500/20 flex items-center justify-between text-xs font-mono"
+                            className="p-3 bg-black border border-[#262626] rounded-sm flex items-center justify-between text-xs font-admin"
                           >
                             <div>
                               <div className="font-bold text-white text-sm">{p.full_name}</div>
-                              <div className="text-cyan-400 text-[11px]">
+                              <div className="text-neutral-300 text-[11px]">
                                 {p.csea_code} • {p.phone}
                               </div>
-                              <div className="text-slate-400 text-[10px]">
+                              <div className="text-neutral-400 text-[10px]">
                                 {p.department} ({p.year}) • Roll: {p.register_number}
                               </div>
                             </div>
@@ -543,7 +547,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                                 r2TeamNos.has(Number(p.team_no))
                               }
                               onClick={() => void handleRemoveParticipant(p.csea_code)}
-                              className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-rose-400 hover:text-white cursor-pointer ml-2 transition-all shadow-[0_0_15px_rgba(244,63,94,0.5)] hover:shadow-[0_0_22px_rgba(244,63,94,0.9)] flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="min-h-11 min-w-11 p-2 rounded-sm bg-red-950/30 hover:bg-red-600 border border-red-500/50 hover:border-red-400 text-red-300 hover:text-white cursor-pointer ml-2 transition-colors flex items-center justify-center disabled:bg-[#0a0a0a] disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed"
                               title={
                                 p.team_no !== undefined &&
                                 p.team_no !== null &&

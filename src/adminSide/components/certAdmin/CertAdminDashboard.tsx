@@ -348,18 +348,18 @@ export default function CertAdminDashboard({
   );
 
   return (
-    <div className="space-y-6 sm:space-y-8 font-inter">
+    <div className="space-y-6 sm:space-y-8 font-admin">
       {/* Top Header matching AdminEventPage */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-cyan-500/30">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-[#262626]">
         <div>
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 text-xs font-mono font-semibold shadow-[0_0_15px_rgba(0,240,255,0.2)] mb-2">
-            <Shield className="w-3.5 h-3.5 text-cyan-400" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-amber-950/30 border border-amber-500/40 text-amber-200 text-xs font-admin font-semibold mb-2">
+            <Shield className="w-3.5 h-3.5 text-amber-400" />
             <span>CERTIFICATE CONTROL DASHBOARD</span>
           </div>
-          <h2 className="font-outfit text-2xl sm:text-4xl font-extrabold text-white uppercase tracking-tight">
+          <h2 className="font-admin text-2xl sm:text-4xl font-extrabold text-white uppercase tracking-tight">
             WINNERS &amp; CERTIFICATE MANAGEMENT
           </h2>
-          <p className="text-slate-300 text-xs sm:text-sm mt-1.5 font-normal">
+          <p className="text-neutral-400 text-xs sm:text-sm mt-1.5 font-normal">
             Record event winners, manage rank assignments &amp; generate
             official certificates
           </p>
@@ -372,11 +372,11 @@ export default function CertAdminDashboard({
               loadWinners();
             }}
             disabled={loadingEvents || loadingWinners}
-            className="btn-pill-outline px-4 py-2.5 rounded-full text-xs font-bold font-outfit uppercase flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-all shadow-[0_0_15px_rgba(0,240,255,0.15)] hover:shadow-[0_0_20px_rgba(0,240,255,0.35)]"
+            className="min-h-11 bg-black hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black px-4 py-2.5 text-xs font-bold font-admin uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer disabled:bg-black disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed transition-colors"
             title="Refresh database records"
           >
             <RefreshCw
-              className={`w-4 h-4 text-cyan-400 ${
+              className={`w-4 h-4 ${
                 loadingEvents || loadingWinners ? "animate-spin" : ""
               }`}
             />
@@ -388,17 +388,17 @@ export default function CertAdminDashboard({
       {/* Action Notification Alert matching AdminEventPage */}
       {actionMessage && (
         <div
-          className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] transition-all ${
+          className={`p-4 border text-xs font-admin flex items-center justify-between transition-colors ${
             actionMessage.type === "success"
-              ? "bg-emerald-950/90 border-emerald-400 text-emerald-300"
-              : "bg-rose-950/90 border-rose-400 text-rose-200"
+              ? "bg-black border-white border-l-4 border-l-white text-white"
+              : "bg-red-950/30 border-red-500/50 border-l-4 border-l-red-500 text-red-200"
           }`}
         >
           <div className="flex items-center gap-2.5 flex-wrap">
             {actionMessage.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-white" />
             ) : (
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400" />
+              <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
             )}
             <span className="font-semibold">{actionMessage.text}</span>
             {actionMessage.targetEventName && (
@@ -409,7 +409,7 @@ export default function CertAdminDashboard({
                   setActiveTab("records");
                   setActionMessage(null);
                 }}
-                className="ml-2 font-bold text-cyan-300 hover:text-white inline-flex items-center gap-1 cursor-pointer bg-cyan-500/20 px-2 py-0.5 rounded border border-cyan-400/40"
+                className="ml-2 font-bold bg-amber-400 hover:bg-amber-300 text-black inline-flex items-center gap-1 cursor-pointer px-2 py-0.5 border border-amber-300 transition-colors"
               >
                 <span>View in Records</span>
                 <ArrowRight className="w-3 h-3" />
@@ -418,7 +418,11 @@ export default function CertAdminDashboard({
           </div>
           <button
             onClick={() => setActionMessage(null)}
-            className="font-bold opacity-80 hover:opacity-100 ml-3 text-xs uppercase cursor-pointer"
+            className={`font-bold ml-3 text-xs uppercase cursor-pointer ${
+              actionMessage.type === "success"
+                ? "text-neutral-300 hover:text-white"
+                : "text-red-300 hover:text-white"
+            }`}
           >
             DISMISS
           </button>
@@ -426,13 +430,13 @@ export default function CertAdminDashboard({
       )}
 
       {/* Tabs Navigation Bar (Tab 1: INSERT WINNERS, Tab 2: WINNER RECORDS) */}
-      <div className="flex items-center gap-2 p-1.5 bg-[#03152d]/90 rounded-2xl border border-cyan-500/40 w-full sm:w-auto shadow-[0_0_20px_rgba(0,10,30,0.5)]">
+      <div className="flex items-center gap-2 p-1.5 bg-black border border-amber-500/30 w-full sm:w-auto">
         <button
           onClick={() => setActiveTab("insert")}
-          className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs sm:text-sm font-outfit uppercase transition-all cursor-pointer flex items-center justify-center gap-2 ${
+          className={`flex-1 sm:flex-none min-h-11 px-5 py-2.5 text-xs sm:text-sm font-admin uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 ${
             activeTab === "insert"
-              ? "bg-cyan-400 text-black shadow-[0_0_20px_rgba(0,240,255,0.45)] font-extrabold"
-              : "text-cyan-100 hover:text-white hover:bg-cyan-500/15 font-bold"
+              ? "bg-amber-400 text-black font-extrabold border border-amber-300"
+              : "text-amber-200/80 hover:text-amber-100 hover:bg-amber-950/30 font-bold border border-[#111111]"
           }`}
         >
           <UserPlus className="w-4 h-4" />
@@ -440,10 +444,10 @@ export default function CertAdminDashboard({
         </button>
         <button
           onClick={() => setActiveTab("records")}
-          className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs sm:text-sm font-outfit uppercase transition-all cursor-pointer flex items-center justify-center gap-2 ${
+          className={`flex-1 sm:flex-none min-h-11 px-5 py-2.5 text-xs sm:text-sm font-admin uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 ${
             activeTab === "records"
-              ? "bg-cyan-400 text-black shadow-[0_0_20px_rgba(0,240,255,0.45)] font-extrabold"
-              : "text-cyan-100 hover:text-white hover:bg-cyan-500/15 font-bold"
+              ? "bg-amber-400 text-black font-extrabold border border-amber-300"
+              : "text-amber-200/80 hover:text-amber-100 hover:bg-amber-950/30 font-bold border border-[#111111]"
           }`}
         >
           <Award className="w-4 h-4" />
@@ -458,15 +462,12 @@ export default function CertAdminDashboard({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
           {/* Main Form Card (Left / 7 cols) */}
           <div className="lg:col-span-7">
-            <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/30 space-y-6 relative overflow-hidden shadow-[0_10px_35px_rgba(0,10,30,0.6)]">
-              {/* Accent top glow */}
-              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
-
-              <div className="border-b border-cyan-500/20 pb-4">
-                <h3 className="font-outfit text-xl sm:text-2xl font-extrabold text-white uppercase">
+            <div className="bg-black p-6 sm:p-8 border border-[#2e2e2e] border-t-2 border-t-amber-400 space-y-6 relative overflow-hidden">
+              <div className="border-b border-[#262626] pb-4">
+                <h3 className="font-admin text-xl sm:text-2xl font-extrabold text-white uppercase">
                   RECORD EVENT WINNER
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1">
+                <p className="text-xs sm:text-sm text-neutral-400 mt-1">
                   Select the target event, enter participant CSEA code, and
                   assign the awarded rank.
                 </p>
@@ -477,17 +478,17 @@ export default function CertAdminDashboard({
                 <div className="space-y-1.5">
                   <label
                     htmlFor="event-select"
-                    className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-300 block"
+                    className="text-xs font-admin font-bold uppercase tracking-wider text-neutral-200 block"
                   >
                     Target Event
                   </label>
                   {loadingEvents ? (
-                    <div className="p-3 rounded-xl bg-cyan-950/60 border border-cyan-500/30 text-xs text-slate-300 flex items-center gap-2 font-mono">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                    <div className="p-3 bg-black border border-[#333333] text-xs text-neutral-300 flex items-center gap-2 font-admin">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
                       <span>Loading event catalog...</span>
                     </div>
                   ) : eventsList.length === 0 ? (
-                    <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 font-mono">
+                    <div className="p-3 bg-red-950/30 border border-red-500/50 text-xs text-red-200 font-admin">
                       No events found in the database.
                     </div>
                   ) : (
@@ -496,7 +497,7 @@ export default function CertAdminDashboard({
                       value={selectedEventId}
                       onChange={(e) => setSelectedEventId(e.target.value)}
                       required
-                      className="w-full text-xs sm:text-sm bg-[#020b18] border border-cyan-500/40 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_15px_rgba(0,240,255,0.2)] transition-all font-inter cursor-pointer"
+                      className="w-full text-xs sm:text-sm bg-[#0a0a0a] border border-[#404040] px-4 py-3 text-white focus:outline-none focus:border-white transition-colors font-admin cursor-pointer"
                     >
                       {eventsList.map((ev) => (
                         <option key={ev.event_id} value={ev.event_id}>
@@ -512,7 +513,7 @@ export default function CertAdminDashboard({
                 <div className="space-y-1.5">
                   <label
                     htmlFor="csea-code"
-                    className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-300 block"
+                    className="text-xs font-admin font-bold uppercase tracking-wider text-neutral-200 block"
                   >
                     Participant CSEA Code
                   </label>
@@ -527,23 +528,23 @@ export default function CertAdminDashboard({
                       placeholder="e.g. CS1001"
                       maxLength={6}
                       required
-                      className="w-full pl-4 pr-16 py-3 bg-[#020b18] border border-cyan-500/40 rounded-xl text-xs sm:text-sm font-mono text-white placeholder:text-slate-400 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_15px_rgba(0,240,255,0.2)] transition-all"
+                      className="w-full pl-4 pr-16 py-3 bg-[#0a0a0a] border border-[#404040] text-xs sm:text-sm font-admin text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors"
                     />
                   </div>
                 </div>
 
                 {/* 3. Winning Position (Rank) */}
                 <div className="space-y-2">
-                  <label className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-300 block">
+                  <label className="text-xs font-admin font-bold uppercase tracking-wider text-neutral-200 block">
                     Awarded Position
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {/* Rank 1 */}
                     <label
-                      className={`p-3 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
+                      className={`p-3 border cursor-pointer transition-colors flex items-center gap-3 ${
                         position === "1"
-                          ? "border-amber-400 bg-amber-500/15 shadow-[0_0_15px_rgba(245,158,11,0.25)] text-white"
-                          : "bg-[#020b18] border-cyan-500/25 text-slate-300 hover:border-amber-400/50"
+                          ? "border-amber-300 bg-amber-400 text-black"
+                          : "bg-[#0a0a0a] border-[#333333] text-amber-200/70 hover:border-amber-400/60 hover:text-amber-200"
                       }`}
                     >
                       <input
@@ -555,7 +556,7 @@ export default function CertAdminDashboard({
                         className="sr-only"
                       />
                       <div className="flex flex-col items-center w-full">
-                        <div className="font-outfit font-bold text-xs uppercase text-amber-300">
+                        <div className="font-admin font-bold text-xs uppercase">
                           1st Place
                         </div>
                       </div>
@@ -563,10 +564,10 @@ export default function CertAdminDashboard({
 
                     {/* Rank 2 */}
                     <label
-                      className={`p-3 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
+                      className={`p-3 border cursor-pointer transition-colors flex items-center gap-3 ${
                         position === "2"
-                          ? "border-slate-300 bg-slate-300/15 shadow-[0_0_15px_rgba(203,213,225,0.2)] text-white"
-                          : "bg-[#020b18] border-cyan-500/25 text-slate-300 hover:border-slate-300/50"
+                          ? "border-amber-400 bg-amber-500/30 text-amber-100"
+                          : "bg-[#0a0a0a] border-[#333333] text-amber-200/70 hover:border-amber-400/60 hover:text-amber-200"
                       }`}
                     >
                       <input
@@ -578,7 +579,7 @@ export default function CertAdminDashboard({
                         className="sr-only"
                       />
                       <div className="flex flex-col items-center w-full">
-                        <div className="font-outfit font-bold text-xs uppercase text-slate-200">
+                        <div className="font-admin font-bold text-xs uppercase">
                           2nd Place
                         </div>
                       </div>
@@ -586,10 +587,10 @@ export default function CertAdminDashboard({
 
                     {/* Rank 3 */}
                     <label
-                      className={`p-3 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
+                      className={`p-3 border cursor-pointer transition-colors flex items-center gap-3 ${
                         position === "3"
-                          ? "border-orange-400 bg-orange-500/15 shadow-[0_0_15px_rgba(249,115,22,0.25)] text-white"
-                          : "bg-[#020b18] border-cyan-500/25 text-slate-300 hover:border-orange-400/50"
+                          ? "border-amber-500 bg-amber-950/60 text-amber-300"
+                          : "bg-[#0a0a0a] border-[#333333] text-amber-200/70 hover:border-amber-400/60 hover:text-amber-200"
                       }`}
                     >
                       <input
@@ -601,7 +602,7 @@ export default function CertAdminDashboard({
                         className="sr-only"
                       />
                       <div className="flex flex-col items-center w-full">
-                        <div className="font-outfit font-bold text-xs uppercase text-orange-300">
+                        <div className="font-admin font-bold text-xs uppercase">
                           3rd Place
                         </div>
                       </div>
@@ -613,16 +614,16 @@ export default function CertAdminDashboard({
                 <button
                   type="submit"
                   disabled={submitting || loadingEvents}
-                  className="btn-pill-outline w-full py-3.5 px-6 rounded-2xl text-xs sm:text-sm font-outfit font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                  className="w-full min-h-11 py-3.5 px-6 bg-amber-400 hover:bg-amber-300 border border-amber-300 text-black text-xs sm:text-sm font-admin font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:bg-neutral-800 disabled:border-neutral-700 disabled:text-neutral-500 disabled:cursor-not-allowed mt-2"
                 >
                   {submitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-cyan-300" />
+                      <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Recording Winner to Database...</span>
                     </>
                   ) : (
                     <>
-                      <UserPlus className="w-4 h-4 text-cyan-300" />
+                      <UserPlus className="w-4 h-4" />
                       <span>INSERT WINNER RECORD</span>
                     </>
                   )}
@@ -634,62 +635,62 @@ export default function CertAdminDashboard({
           {/* Right Column / Live Event Context (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
             {/* Target Event Summary Card */}
-            <div className="aquatic-card rounded-3xl p-6 sm:p-7 border border-cyan-500/30 space-y-4 shadow-[0_10px_35px_rgba(0,10,30,0.6)]">
-              <div className="flex items-center justify-between border-b border-cyan-500/20 pb-3">
-                <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block font-bold">
+            <div className="bg-black p-6 sm:p-7 border border-[#2e2e2e] space-y-4">
+              <div className="flex items-center justify-between border-b border-[#262626] pb-3">
+                <span className="text-[10px] font-admin text-neutral-400 uppercase tracking-widest block font-bold">
                   SELECTED EVENT SPECS
                 </span>
-                <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 shadow-[0_0_10px_rgba(0,240,255,0.15)]">
+                <span className="px-2.5 py-1 text-xs font-admin font-bold bg-black border border-[#404040] text-neutral-200">
                   ID: {selectedEventId || "—"}
                 </span>
               </div>
 
               {selectedEventObj ? (
-                <div className="space-y-3 font-mono text-xs">
+                <div className="space-y-3 font-admin text-xs">
                   <div>
-                    <span className="text-slate-300 text-xs uppercase block font-semibold">
+                    <span className="text-neutral-400 text-xs uppercase block font-semibold">
                       Event Name
                     </span>
-                    <h4 className="font-outfit text-xl font-extrabold text-white uppercase mt-0.5">
+                    <h4 className="font-admin text-xl font-extrabold text-white uppercase mt-0.5">
                       {selectedEventObj.event_name}
                     </h4>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-2">
-                    <div className="p-3 rounded-xl bg-cyan-950/70 border border-cyan-500/30">
-                      <span className="text-slate-300 text-xs block">
+                    <div className="p-3 bg-black border border-[#2e2e2e]">
+                      <span className="text-neutral-400 text-xs block">
                         Category
                       </span>
-                      <span className="text-cyan-300 font-bold uppercase text-xs">
+                      <span className="text-white font-bold uppercase text-xs">
                         {selectedEventObj.event_type || "General"}
                       </span>
                     </div>
-                    <div className="p-3 rounded-xl bg-cyan-950/70 border border-cyan-500/30">
-                      <span className="text-slate-300 text-xs block">
+                    <div className="p-3 bg-black border border-[#2e2e2e]">
+                      <span className="text-neutral-400 text-xs block">
                         Max Team Size
                       </span>
-                      <span className="text-cyan-300 font-bold text-xs">
+                      <span className="text-white font-bold text-xs">
                         {selectedEventObj.max_team_size || 1} Member(s)
                       </span>
                     </div>
                   </div>
 
                   {selectedEventObj.description && (
-                    <div className="pt-2 text-slate-300 text-xs leading-relaxed font-sans">
+                    <div className="pt-2 text-neutral-300 text-xs leading-relaxed font-sans">
                       {selectedEventObj.description}
                     </div>
                   )}
 
-                  <div className="pt-3 border-t border-cyan-500/20">
+                  <div className="pt-3 border-t border-[#262626]">
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedFilterEventName(selectedEventObj.event_name);
                         setActiveTab("records");
                       }}
-                      className="w-full py-2.5 px-4 rounded-xl text-xs font-outfit font-bold uppercase flex items-center justify-center gap-2 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-300 hover:text-white transition-all cursor-pointer shadow-[0_0_12px_rgba(0,240,255,0.15)]"
+                      className="w-full min-h-11 py-2.5 px-4 text-xs font-admin font-bold uppercase tracking-wider flex items-center justify-center gap-2 bg-amber-950/30 hover:bg-amber-400 border border-amber-500/40 hover:border-amber-300 text-amber-200 hover:text-black transition-colors cursor-pointer"
                     >
-                      <Award className="w-3.5 h-3.5 text-cyan-400" />
+                      <Award className="w-3.5 h-3.5" />
                       <span>
                         View "{selectedEventObj.event_name}" Records (
                         {winnersCountByEvent[selectedEventObj.event_name] || 0})
@@ -698,7 +699,7 @@ export default function CertAdminDashboard({
                   </div>
                 </div>
               ) : (
-                <div className="py-6 text-center text-slate-300 font-mono text-xs">
+                <div className="py-6 text-center text-neutral-400 font-admin text-xs">
                   Select an event from the form to view details.
                 </div>
               )}
@@ -715,14 +716,14 @@ export default function CertAdminDashboard({
           {/* Left Column: Event-Wise Filtering Sidebar (4 cols) */}
           <div className="lg:col-span-4 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-outfit text-sm font-extrabold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-cyan-400" />
+              <h3 className="font-admin text-sm font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-neutral-300" />
                 <span>FILTER BY EVENT ({eventsList.length})</span>
               </h3>
               {selectedFilterEventName !== "ALL" && (
                 <button
                   onClick={() => setSelectedFilterEventName("ALL")}
-                  className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-white border border-cyan-400 shadow-[0_0_10px_rgba(0,240,255,0.15)] transition-all cursor-pointer"
+                  className="px-3 py-1 text-xs font-admin font-bold bg-black hover:bg-white text-neutral-200 hover:text-black border border-[#404040] hover:border-white transition-colors cursor-pointer"
                 >
                   SHOW ALL
                 </button>
@@ -730,11 +731,11 @@ export default function CertAdminDashboard({
             </div>
 
             {loadingEvents ? (
-              <div className="py-8 text-center text-cyan-400 font-mono text-xs">
+              <div className="py-8 text-center text-neutral-400 font-admin text-xs">
                 Loading Events...
               </div>
             ) : eventsList.length === 0 ? (
-              <div className="aquatic-card p-6 rounded-2xl text-center text-slate-300 font-mono text-xs">
+              <div className="bg-black border border-[#2e2e2e] p-6 text-center text-neutral-400 font-admin text-xs">
                 No events found.
               </div>
             ) : (
@@ -744,7 +745,7 @@ export default function CertAdminDashboard({
                   <select
                     value={selectedFilterEventName}
                     onChange={(e) => setSelectedFilterEventName(e.target.value)}
-                    className="w-full px-4 py-3 bg-[#03162f] border border-cyan-500/40 rounded-2xl text-sm font-outfit font-bold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
+                    className="w-full px-4 py-3 bg-[#0a0a0a] border border-[#404040] text-sm font-admin font-bold text-white focus:border-white focus:outline-none cursor-pointer"
                   >
                     <option value="ALL">
                       All Events ({winnersList.length} Winners)
@@ -759,25 +760,25 @@ export default function CertAdminDashboard({
                 </div>
 
                 {/* Desktop Card List */}
-                <div className="hidden lg:block space-y-2.5 max-h-[750px] overflow-y-auto custom-scrollbar pr-1">
+                <div className="hidden lg:block space-y-2.5 max-h-[750px] overflow-y-auto pr-1">
                   {/* All Events Card */}
                   <div
                     onClick={() => setSelectedFilterEventName("ALL")}
-                    className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+                    className={`p-4 border transition-colors cursor-pointer flex items-center justify-between ${
                       selectedFilterEventName === "ALL"
-                        ? "bg-gradient-to-r from-cyan-950/95 via-[#041d3b] to-cyan-950/95 border-cyan-400 shadow-[0_0_25px_rgba(0,240,255,0.35)]"
-                        : "bg-[#03162f]/90 border-cyan-500/30 hover:border-cyan-400/60 hover:bg-[#052044]"
+                        ? "bg-amber-950/20 border-amber-400"
+                        : "bg-black border-[#262626] hover:border-amber-500/50 hover:bg-black"
                     }`}
                   >
                     <div>
-                      <h4 className="font-outfit font-extrabold text-white text-sm uppercase tracking-wide">
+                      <h4 className="font-admin font-extrabold text-white text-sm uppercase tracking-wide">
                         All Events
                       </h4>
-                      <span className="text-xs font-mono text-slate-300 block mt-0.5">
+                      <span className="text-xs font-admin text-neutral-400 block mt-0.5">
                         Entire symposium record
                       </span>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 shadow-[0_0_10px_rgba(0,240,255,0.2)]">
+                    <span className="px-2.5 py-1 text-xs font-admin font-bold bg-amber-400 border border-amber-300 text-black">
                       {winnersList.length} Winners
                     </span>
                   </div>
@@ -793,31 +794,31 @@ export default function CertAdminDashboard({
                         onClick={() =>
                           setSelectedFilterEventName(ev.event_name)
                         }
-                        className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
+                        className={`p-4 border transition-colors cursor-pointer flex items-center justify-between ${
                           isSelected
-                            ? "bg-gradient-to-r from-cyan-950/95 via-[#041d3b] to-cyan-950/95 border-cyan-400 shadow-[0_0_25px_rgba(0,240,255,0.35)]"
-                            : "bg-[#03162f]/90 border-cyan-500/30 hover:border-cyan-400/60 hover:bg-[#052044]"
+                            ? "bg-amber-950/20 border-amber-400"
+                            : "bg-black border-[#262626] hover:border-amber-500/50 hover:bg-black"
                         }`}
                       >
                         <div className="min-w-0 pr-2">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="text-[11px] font-mono text-cyan-300 uppercase font-bold">
+                            <span className="text-[11px] font-admin text-neutral-300 uppercase font-bold">
                               {ev.event_type || "Event"}
                             </span>
-                            <span className="text-slate-400 text-xs">•</span>
-                            <span className="text-[11px] font-mono text-slate-300 font-medium">
+                            <span className="text-neutral-600 text-xs">•</span>
+                            <span className="text-[11px] font-admin text-neutral-400 font-medium">
                               ID: {ev.event_id}
                             </span>
                           </div>
-                          <h4 className="font-outfit font-extrabold text-white text-base truncate">
+                          <h4 className="font-admin font-extrabold text-white text-base truncate">
                             {ev.event_name}
                           </h4>
                         </div>
                         <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-mono font-bold shrink-0 ${
+                          className={`px-2.5 py-1 text-xs font-admin font-bold shrink-0 border ${
                             count > 0
-                              ? "bg-amber-500/20 border border-amber-400/60 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.3)]"
-                              : "bg-cyan-950/80 border border-cyan-500/30 text-slate-400"
+                              ? "bg-amber-400 border-amber-300 text-black"
+                              : "bg-black border-[#333333] text-neutral-400"
                           }`}
                         >
                           {count}
@@ -832,19 +833,19 @@ export default function CertAdminDashboard({
 
           {/* Right Column: Records Table & Controls (8 cols) */}
           <div className="lg:col-span-8 space-y-6">
-            <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/30 space-y-6 shadow-[0_10px_35px_rgba(0,10,30,0.6)]">
+            <div className="bg-black p-6 sm:p-8 border border-[#2e2e2e] space-y-6">
               {/* Header with Active Filter & Actions */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-cyan-500/20 pb-4 gap-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-[#262626] pb-4 gap-4">
                 <div>
-                  <span className="text-xs font-mono text-cyan-400 uppercase tracking-widest block font-bold">
+                  <span className="text-xs font-admin text-neutral-400 uppercase tracking-widest block font-bold">
                     WINNERS ROSTER
                   </span>
-                  <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white uppercase mt-0.5">
+                  <h3 className="font-admin text-2xl sm:text-3xl font-extrabold text-white uppercase mt-0.5">
                     {selectedFilterEventName === "ALL"
                       ? "ALL WINNERS RECORDS"
                       : selectedFilterEventName}
                   </h3>
-                  <span className="inline-block font-mono text-xs text-slate-300 mt-1">
+                  <span className="inline-block font-admin text-xs text-neutral-400 mt-1">
                     Showing {filteredWinners.length} of {winnersList.length}{" "}
                     recorded winner(s)
                   </span>
@@ -854,20 +855,20 @@ export default function CertAdminDashboard({
                   <button
                     onClick={exportCSV}
                     disabled={filteredWinners.length === 0}
-                    className="px-4 py-2.5 rounded-2xl text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 hover:border-cyan-400 text-cyan-300 hover:text-white shadow-[0_0_15px_rgba(0,240,255,0.2)] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="min-h-11 px-4 py-2.5 text-xs font-admin font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 bg-black hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black disabled:bg-black disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed whitespace-nowrap"
                     title="Export currently filtered winners to CSV"
                   >
-                    <Download className="w-3.5 h-3.5 text-cyan-400" />
+                    <Download className="w-3.5 h-3.5" />
                     <span>EXPORT CSV ({filteredWinners.length})</span>
                   </button>
                 </div>
               </div>
 
               {/* Filter & Search Toolbar */}
-              <div className="bg-[#03162f]/90 p-4 rounded-2xl border border-cyan-500/30 space-y-3">
+              <div className="bg-black p-4 border border-[#2e2e2e] space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <span className="text-xs font-outfit font-extrabold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <Filter className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <span className="text-xs font-admin font-extrabold text-white uppercase tracking-wider flex items-center gap-1.5">
+                    <Filter className="w-4 h-4 text-neutral-300 shrink-0" />
                     <span>SEARCH &amp; FILTER WINNERS</span>
                   </span>
                   {(searchQuery || positionFilter !== "ALL") && (
@@ -876,7 +877,7 @@ export default function CertAdminDashboard({
                         setSearchQuery("");
                         setPositionFilter("ALL");
                       }}
-                      className="text-xs font-mono text-cyan-300 hover:text-white underline cursor-pointer"
+                      className="text-xs font-admin text-neutral-300 hover:text-white underline cursor-pointer"
                     >
                       CLEAR FILTERS
                     </button>
@@ -886,19 +887,20 @@ export default function CertAdminDashboard({
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                   {/* Search Input */}
                   <div className="sm:col-span-8 relative min-w-0">
-                    <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-3" />
+                    <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search participant name, CSEA code, roll no, email..."
-                      className="w-full pl-9 pr-8 py-2.5 bg-[#020b18] border border-cyan-500/40 rounded-xl text-xs font-mono text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none focus:shadow-[0_0_15px_rgba(0,240,255,0.2)] min-w-0"
+                      className="w-full pl-9 pr-10 py-2.5 bg-[#0a0a0a] border border-[#404040] text-xs font-admin text-white placeholder:text-neutral-500 focus:border-white focus:outline-none min-w-0"
                     />
                     {searchQuery && (
                       <button
                         type="button"
                         onClick={() => setSearchQuery("")}
-                        className="absolute right-2.5 top-2.5 text-slate-300 hover:text-white text-sm"
+                        aria-label="Clear search"
+                        className="absolute right-2.5 top-2.5 text-red-400 hover:text-red-300 text-sm cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -910,7 +912,7 @@ export default function CertAdminDashboard({
                     <select
                       value={positionFilter}
                       onChange={(e) => setPositionFilter(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-[#020b18] border border-cyan-500/40 rounded-xl text-xs font-mono text-cyan-200 focus:border-cyan-400 focus:outline-none cursor-pointer"
+                      className="w-full px-3 py-2.5 bg-[#0a0a0a] border border-[#404040] text-xs font-admin text-neutral-100 focus:border-white focus:outline-none cursor-pointer"
                     >
                       <option value="ALL">All Ranks (1, 2, 3)</option>
                       <option value="1">1st Place Only</option>
@@ -922,16 +924,16 @@ export default function CertAdminDashboard({
               </div>
 
               {/* Records Table */}
-              <div className="overflow-x-auto max-h-[750px] overflow-y-auto custom-scrollbar rounded-2xl border border-cyan-500/30 bg-[#020d20]/90 shadow-[0_10px_30px_rgba(0,10,30,0.5)]">
+              <div className="overflow-x-auto max-h-[750px] overflow-y-auto border border-[#2e2e2e] bg-[#0a0a0a]">
                 {loadingWinners ? (
-                  <div className="py-16 text-center text-xs text-slate-300 font-mono space-y-2">
-                    <Loader2 className="w-6 h-6 animate-spin text-cyan-400 mx-auto" />
+                  <div className="py-16 text-center text-xs text-neutral-400 font-admin space-y-2">
+                    <Loader2 className="w-6 h-6 animate-spin text-white mx-auto" />
                     <p>Fetching winner records from database...</p>
                   </div>
                 ) : filteredWinners.length === 0 ? (
-                  <div className="py-16 text-center text-xs text-slate-300 font-mono space-y-2">
-                    <FileText className="w-8 h-8 text-slate-400 mx-auto opacity-70" />
-                    <h4 className="text-sm font-bold text-white font-outfit uppercase">
+                  <div className="py-16 text-center text-xs text-neutral-400 font-admin space-y-2">
+                    <FileText className="w-8 h-8 text-neutral-500 mx-auto" />
+                    <h4 className="text-sm font-bold text-white font-admin uppercase">
                       No Records Found
                     </h4>
                     <p>
@@ -943,8 +945,8 @@ export default function CertAdminDashboard({
                     </p>
                   </div>
                 ) : (
-                  <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-[#03152d] text-cyan-300 text-xs uppercase tracking-wider border-b border-cyan-500/30 font-bold sticky top-0 z-10">
+                  <table className="w-full text-left text-xs font-admin">
+                    <thead className="bg-black text-neutral-200 text-xs uppercase tracking-wider border-b border-[#333333] font-bold sticky top-0 z-10">
                       <tr>
                         <th className="py-3.5 px-4">Rank</th>
                         <th className="py-3.5 px-4">Participant</th>
@@ -955,7 +957,7 @@ export default function CertAdminDashboard({
                         <th className="py-3.5 px-4 text-center">Certificate</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-cyan-500/15">
+                    <tbody className="divide-y divide-[#262626]">
                       {filteredWinners.map((winner, idx) => {
                         const certKey = `${winner.csea_code}-${winner.event_name}`;
                         const isDownloading = downloadingCert === certKey;
@@ -964,24 +966,24 @@ export default function CertAdminDashboard({
                         return (
                           <tr
                             key={`${winner.csea_code}-${winner.event_name}-${idx}`}
-                            className="hover:bg-cyan-900/30 transition-colors"
+                            className="hover:bg-black transition-colors"
                           >
                             {/* Rank Badge */}
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               {pos === 1 ? (
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 border border-amber-400/60 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.25)]">
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-amber-400 border border-amber-300 text-black">
                                   1st Place
                                 </span>
                               ) : pos === 2 ? (
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-300/20 border border-slate-300/60 text-slate-100 shadow-[0_0_12px_rgba(203,213,225,0.2)]">
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-amber-500/25 border border-amber-400/70 text-amber-200">
                                   2nd Place
                                 </span>
                               ) : pos === 3 ? (
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-orange-500/20 border border-orange-400/60 text-orange-300 shadow-[0_0_12px_rgba(249,115,22,0.25)]">
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-amber-950/60 border border-amber-500/50 text-amber-300">
                                   3rd Place
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 border border-cyan-400/50 text-cyan-300">
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-amber-950/30 border border-amber-700/50 text-amber-300">
                                   Rank {pos}
                                 </span>
                               )}
@@ -989,35 +991,35 @@ export default function CertAdminDashboard({
 
                             {/* Participant Name & Contact */}
                             <td className="py-3.5 px-4 min-w-[170px]">
-                              <div className="font-outfit font-extrabold text-white text-sm">
+                              <div className="font-admin font-extrabold text-white text-sm">
                                 {winner.full_name}
                               </div>
-                              <div className="text-xs text-slate-300 mt-0.5">
+                              <div className="text-xs text-neutral-400 mt-0.5">
                                 {winner.email || winner.phone || "—"}
                               </div>
                             </td>
 
                             {/* CSEA Code */}
                             <td className="py-3.5 px-4 whitespace-nowrap">
-                              <span className="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 font-bold text-xs shadow-[0_0_8px_rgba(0,240,255,0.15)]">
+                              <span className="px-2.5 py-1 bg-black border border-[#404040] text-neutral-100 font-bold text-xs">
                                 {winner.csea_code}
                               </span>
                             </td>
 
                             {/* Roll No */}
-                            <td className="py-3.5 px-4 whitespace-nowrap text-slate-200 font-semibold text-xs">
+                            <td className="py-3.5 px-4 whitespace-nowrap text-neutral-200 font-semibold text-xs">
                               {winner.register_number || "—"}
                             </td>
 
                             {/* Event */}
                             <td className="py-3.5 px-4 min-w-[140px]">
-                              <span className="text-white font-outfit font-bold text-xs block">
+                              <span className="text-white font-admin font-bold text-xs block">
                                 {winner.event_name}
                               </span>
                             </td>
 
                             {/* Awarded Date */}
-                            <td className="py-3.5 px-4 whitespace-nowrap text-slate-300 text-xs">
+                            <td className="py-3.5 px-4 whitespace-nowrap text-neutral-400 text-xs">
                               {formatDate(winner.awarded_at)}
                             </td>
 
@@ -1029,17 +1031,17 @@ export default function CertAdminDashboard({
                                   handleDownloadCertificate(winner)
                                 }
                                 disabled={isDownloading || loadingEvents}
-                                className="px-3.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/50 hover:border-cyan-400 text-cyan-300 hover:text-white transition-all cursor-pointer font-outfit text-xs font-bold uppercase inline-flex items-center gap-1.5 disabled:opacity-50 shadow-[0_0_12px_rgba(0,240,255,0.15)]"
+                                className="min-h-11 px-3.5 py-1.5 bg-black hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black transition-colors cursor-pointer font-admin text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 disabled:bg-black disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed"
                                 title={`Download certificate for ${winner.full_name}`}
                               >
                                 {isDownloading ? (
                                   <>
-                                    <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                     <span>Generating...</span>
                                   </>
                                 ) : (
                                   <>
-                                    <Download className="w-3.5 h-3.5 text-cyan-400" />
+                                    <Download className="w-3.5 h-3.5" />
                                     <span>Download</span>
                                   </>
                                 )}

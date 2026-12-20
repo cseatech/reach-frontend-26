@@ -39,22 +39,22 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
 }) => {
   return (
     <div className="space-y-6">
-      <div className="p-4 rounded-2xl bg-cyan-950/60 border border-cyan-500/30 space-y-3">
-        <h4 className="font-outfit text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
-          <Search className="w-4 h-4 text-cyan-400" />
+      <div className="p-4 sm:p-5 bg-black border border-[#2e2e2e] rounded-sm space-y-3">
+        <h4 className="font-admin text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <Search className="w-4 h-4 text-neutral-300" />
           <span className="hidden sm:inline">SEARCH NON-PARTICIPATED STUDENT BY CSEA CODE</span>
           <span className="sm:hidden">SEARCH BY CSEA CODE</span>
         </h4>
         <form onSubmit={onSearchStudent} className="flex flex-col sm:flex-row gap-3">
           <div className="flex items-center gap-2 flex-1">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" />
+              <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
               <input
                 type="text"
                 value={candidateCseaInput}
                 onChange={(e) => onCandidateCseaInputChange(e.target.value)}
                 placeholder="e.g. AB0000"
-                className="w-full pl-10 pr-3.5 py-2.5 bg-[#020d20] border border-cyan-500/40 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-400 placeholder:text-slate-500"
+                className="w-full pl-10 pr-3.5 py-2.5 bg-[#0a0a0a] border border-[#404040] rounded-sm text-xs font-admin text-white focus:outline-none focus:border-white placeholder:text-neutral-500"
               />
             </div>
             {isMobile && (
@@ -62,7 +62,7 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
                 type="button"
                 onClick={onOpenQrScanner}
                 title="Scan QR Code"
-                className="shrink-0 p-2.5 rounded-xl bg-cyan-900/60 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-800 hover:text-white transition-all cursor-pointer"
+                className="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center p-2.5 bg-[#1f1f1f] border border-[#404040] rounded-sm text-neutral-200 hover:bg-white hover:border-white hover:text-black transition-colors cursor-pointer"
               >
                 <QrCode className="w-4 h-4" />
               </button>
@@ -71,7 +71,7 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
           <button
             type="submit"
             disabled={candidateLoading || !candidateCseaInput.trim()}
-            className="btn-pill-glow px-6 py-2.5 rounded-xl text-xs font-outfit font-bold uppercase cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="min-h-11 bg-white hover:bg-neutral-200 border border-white rounded-sm text-black px-6 py-2.5 text-xs font-admin font-bold uppercase tracking-wider cursor-pointer disabled:bg-neutral-800 disabled:border-neutral-700 disabled:text-neutral-500 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
           >
             {candidateLoading ? 'SEARCHING...' : 'SEARCH & ADD TO CHECKLIST'}
           </button>
@@ -81,16 +81,16 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
       {/* Checklist */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h4 className="font-outfit text-xs font-bold text-slate-300 uppercase tracking-wider">
+          <h4 className="font-admin text-xs font-bold text-neutral-300 uppercase tracking-wider">
             CHECKLIST ({searchedCandidates.length})
           </h4>
-          <span className="text-xs font-mono text-cyan-400">
-            Selected: {selectedChecklistCodes.length} / Max allowed: {maxTeamSize}
+          <span className="text-xs font-admin text-neutral-400">
+            Selected: <strong className="text-white">{selectedChecklistCodes.length}</strong> / Max allowed: {maxTeamSize}
           </span>
         </div>
 
         {searchedCandidates.length === 0 ? (
-          <div className="p-8 text-center text-slate-400 font-mono text-xs aquatic-card rounded-2xl">
+          <div className="p-8 text-center text-neutral-400 font-admin text-xs bg-black border border-[#262626] rounded-sm">
             Enter a student&apos;s CSEA Code above to find and add them to your team formation checklist.
           </div>
         ) : (
@@ -101,31 +101,33 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
                 <div
                   key={c.csea_code}
                   onClick={() => onToggleChecklistCode(c.csea_code)}
-                  className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-mono cursor-pointer transition-all ${
+                  className={`p-3.5 border rounded-sm flex items-center justify-between text-xs font-admin cursor-pointer transition-colors ${
                     isChecked
-                      ? 'bg-cyan-950 border-cyan-400 text-white shadow-[0_0_15px_rgba(0,240,255,0.2)]'
-                      : 'bg-cyan-950/30 border-cyan-500/20 text-slate-300 hover:border-cyan-400/40'
+                      ? 'bg-[#1f1f1f] border-white text-white'
+                      : 'bg-black border-[#2e2e2e] text-neutral-300 hover:border-neutral-500'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     {isChecked ? (
-                      <CheckSquare className="w-5 h-5 text-cyan-400" />
+                      <CheckSquare className="w-5 h-5 text-white shrink-0" />
                     ) : (
-                      <Square className="w-5 h-5 text-slate-500" />
+                      <Square className="w-5 h-5 text-neutral-500 shrink-0" />
                     )}
                     <div>
                       <span className="font-bold text-white">{c.full_name}</span>
-                      <span className="text-cyan-400 text-[11px] ml-2 font-mono">
+                      <span className="text-neutral-300 text-[11px] ml-2 font-admin">
                         ({c.csea_code}) • Roll: {c.register_number}
                       </span>
-                      <span className="text-slate-400 text-[10px] block">
+                      <span className="text-neutral-400 text-[10px] block">
                         {c.department} • {c.college}
                       </span>
                     </div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      isChecked ? 'bg-cyan-400 text-black' : 'bg-slate-800 text-slate-400'
+                    className={`px-2 py-0.5 border rounded-sm text-[10px] font-bold uppercase ${
+                      isChecked
+                        ? 'bg-white border-white text-black'
+                        : 'bg-black border-[#333333] text-neutral-400'
                     }`}
                   >
                     {isChecked ? 'SELECTED' : 'UNCHECKED'}
@@ -138,13 +140,13 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
       </div>
 
       {/* Team Up Button */}
-      <div className="pt-4 border-t border-cyan-500/20 flex justify-end">
+      <div className="pt-4 border-t border-[#262626] flex justify-end">
         <button
           onClick={onTeamUp}
           disabled={teamUpLoading || selectedChecklistCodes.length === 0}
-          className="btn-pill-glow px-8 py-3 rounded-full font-outfit font-extrabold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer shadow-[0_0_25px_rgba(0,240,255,0.4)] disabled:opacity-50"
+          className="min-h-11 bg-white hover:bg-neutral-200 border border-white rounded-sm text-black px-8 py-3 font-admin font-extrabold text-xs tracking-wider uppercase flex items-center gap-2 cursor-pointer disabled:bg-neutral-800 disabled:border-neutral-700 disabled:text-neutral-500 disabled:cursor-not-allowed transition-colors"
         >
-          <UserPlus className="w-4 h-4 text-cyan-300" />
+          <UserPlus className="w-4 h-4" />
           <span>
             {teamUpLoading
               ? 'CREATING TEAM...'

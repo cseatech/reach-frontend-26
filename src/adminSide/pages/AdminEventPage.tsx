@@ -61,12 +61,12 @@ export const AdminEventPage: React.FC = () => {
   }, [loading, assignedEvents, eventName, selectBoardEvent]);
 
   if (!auth.isInitialized) {
-    return <div className="py-12 text-center text-cyan-400 font-mono text-xs">Checking session...</div>;
+    return <div className="py-12 text-center text-neutral-400 font-admin text-xs">Checking session...</div>;
   }
   if (!isAdmin) return <Navigate to="/admin/login" replace />;
 
   return (
-    <div className="space-y-8 font-inter">
+    <div className="space-y-8 font-admin">
       {/* QR Scanner Modal */}
       {board.scannerTarget && (
         <QrScannerModal
@@ -86,18 +86,18 @@ export const AdminEventPage: React.FC = () => {
       />
 
       {/* Header Banner */}
-      <div className="aquatic-card p-6 sm:p-8 rounded-3xl border border-cyan-500/30 shadow-[0_0_40px_rgba(0,240,255,0.15)]">
+      <div className="bg-black p-6 sm:p-8 border border-[#2e2e2e]">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-slate-400 text-xs sm:text-sm">
-              Logged in as <span className="text-cyan-300 font-semibold">{user?.name || 'Admin'}</span>
+            <p className="text-neutral-400 text-xs sm:text-sm">
+              Logged in as <span className="text-white font-semibold">{user?.name || 'Admin'}</span>
             </p>
           </div>
           <button
             onClick={() => void loadAssignedEvents()}
-            className="btn-pill-outline px-4 py-2.5 rounded-full text-xs font-bold font-outfit uppercase flex items-center gap-2 cursor-pointer"
+            className="min-h-11 bg-black hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black px-4 py-2.5 text-xs font-bold font-admin uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
           >
-            <RefreshCw className="w-4 h-4 text-cyan-400" />
+            <RefreshCw className="w-4 h-4" />
             <div className="sm:hidden block">Refresh</div>
           </button>
         </div>
@@ -105,32 +105,32 @@ export const AdminEventPage: React.FC = () => {
 
       <div className="space-y-8">
         {loading ? (
-          <div className="py-12 text-center text-cyan-400 font-mono text-xs">Loading Event...</div>
+          <div className="py-12 text-center text-neutral-400 font-admin text-xs">Loading Event...</div>
         ) : loadError ? (
-          <div role="alert" className="aquatic-card rounded-2xl p-6 text-center text-rose-300 font-mono text-xs">
+          <div role="alert" className="bg-red-950/30 border border-red-500/50 border-l-4 border-l-red-500 p-6 text-center text-red-200 font-admin text-xs">
             {loadError}
           </div>
         ) : !board.selectedEvent ? (
-          <div role="alert" className="aquatic-card rounded-2xl p-6 text-center text-slate-400 font-mono text-xs">
+          <div role="alert" className="bg-red-950/20 border border-red-500/40 p-6 text-center text-red-200 font-admin text-xs">
             Event not found or not assigned to your admin account.
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-cyan-500/30 space-y-6">
+            <div className="bg-black p-6 sm:p-8 border border-[#2e2e2e] space-y-6">
               {/* Event Header */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-cyan-500/20 pb-4 gap-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-[#262626] pb-4 gap-4">
                 <div>
-                  <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest block">
+                  <span className="text-[10px] font-admin text-neutral-400 uppercase tracking-widest block">
                     EVENT CONTROL BOARD
                   </span>
-                  <h3 className="font-outfit text-xl sm:text-3xl font-extrabold text-white uppercase">
+                  <h3 className="font-admin text-xl sm:text-3xl font-extrabold text-white uppercase">
                     {board.selectedEvent.event_name}
                   </h3>
                   <div className="flex flex-wrap items-center gap-3 mt-1">
-                    <span className="font-outfit text-sm sm:text-base font-extrabold text-white">
+                    <span className="font-admin text-sm sm:text-base font-extrabold text-white">
                       TEAMS ({Object.keys(groupParticipantsByTeam(board.participants)).length})
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-950/70 border border-amber-500/40 text-amber-300">
+                    <span className="px-2.5 py-0.5 text-[11px] font-admin font-bold bg-violet-950/50 border border-violet-500/60 text-violet-200">
                       R2 TEAMS ({Object.keys(groupParticipantsByTeam(board.r2Participants)).length})
                     </span>
                   </div>
@@ -139,14 +139,14 @@ export const AdminEventPage: React.FC = () => {
                   <button
                     onClick={board.handleExportCsv}
                     disabled={board.rosterLoading || board.participants.length === 0}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-2xl text-[11px] sm:text-xs font-outfit font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-2 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/30 hover:border-cyan-400 text-cyan-300 hover:text-white shadow-[0_0_15px_rgba(0,240,255,0.15)] hover:shadow-[0_0_20px_rgba(0,240,255,0.35)] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="w-full sm:w-auto min-h-11 px-4 py-2.5 text-[11px] sm:text-xs font-admin font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 bg-black hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black disabled:bg-black disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed whitespace-nowrap"
                     title={
                       board.participants.length === 0
                         ? 'No participants to export'
                         : `Export all ${board.participants.length} registered participants to CSV`
                     }
                   >
-                    <Download className="w-3.5 h-3.5 text-cyan-400" />
+                    <Download className="w-3.5 h-3.5" />
                     <span>EXPORT CSV ({board.participants.length})</span>
                   </button>
                 </div>
@@ -155,23 +155,27 @@ export const AdminEventPage: React.FC = () => {
               {/* Action Notification Alert */}
               {board.actionMessage && (
                 <div
-                  className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] ${
+                  className={`p-4 border text-xs font-admin flex items-center justify-between ${
                     board.actionMessage.type === 'success'
-                      ? 'bg-emerald-950/80 border-emerald-400 text-emerald-400'
-                      : 'bg-rose-950/80 border-rose-400 text-rose-200'
+                      ? 'bg-black border-white border-l-4 border-l-white text-white'
+                      : 'bg-red-950/30 border-red-500/50 border-l-4 border-l-red-500 text-red-200'
                   }`}
                 >
                   <div className="flex items-center gap-2">
                     {board.actionMessage.type === 'success' ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
                     ) : (
-                      <AlertTriangle className="w-4 h-4 text-rose-400" />
+                      <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
                     )}
                     <span>{board.actionMessage.text}</span>
                   </div>
                   <button
                     onClick={() => board.setActionMessage(null)}
-                    className="font-bold opacity-80 hover:opacity-100"
+                    className={`font-bold uppercase cursor-pointer ${
+                      board.actionMessage.type === 'success'
+                        ? 'text-neutral-300 hover:text-white'
+                        : 'text-red-300 hover:text-white'
+                    }`}
                   >
                     DISMISS
                   </button>

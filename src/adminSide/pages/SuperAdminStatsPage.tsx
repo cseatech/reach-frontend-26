@@ -8,6 +8,10 @@ import {
   ArrowUpDown,
   User,
   ChevronDown,
+  BarChart3,
+  Calendar,
+  Zap,
+  Shield,
 } from 'lucide-react';
 import {
   fetchSuperAdminStats,
@@ -136,90 +140,213 @@ export const SuperAdminStatsPAge: React.FC = () => {
     document.body.removeChild(link);
   };
 
+  const totalParticipations = summary?.total_participations ?? 0;
+  const techPartPercent = totalParticipations > 0
+    ? Math.round(((summary?.tech_participations ?? 0) / totalParticipations) * 100)
+    : 0;
+  const nonTechPartPercent = totalParticipations > 0 ? 100 - techPartPercent : 0;
+  const totalTeams = summary?.total_teams ?? 0;
+  const techTeamsPercent = totalTeams > 0
+    ? Math.round(((summary?.tech_teams ?? 0) / totalTeams) * 100)
+    : 0;
+  const nonTechTeamsPercent = totalTeams > 0 ? 100 - techTeamsPercent : 0;
+  const totalRegisteredUsers = summary?.total_users_registered ?? 0;
+  const activeUserPercent = totalRegisteredUsers > 0
+    ? Math.min(100, Math.round(((summary?.total_unique_participants ?? 0) / totalRegisteredUsers) * 100))
+    : 0;
+
+  const eventColorThemes = [
+    {
+      border: 'border-l-cyan-400 hover:border-cyan-400',
+      idBox: 'bg-cyan-950/60 border-cyan-400 text-cyan-300',
+      bar: 'bg-cyan-400',
+      percent: 'text-cyan-300',
+    },
+    {
+      border: 'border-l-emerald-400 hover:border-emerald-400',
+      idBox: 'bg-emerald-950/60 border-emerald-400 text-emerald-300',
+      bar: 'bg-emerald-400',
+      percent: 'text-emerald-300',
+    },
+    {
+      border: 'border-l-amber-400 hover:border-amber-400',
+      idBox: 'bg-amber-950/60 border-amber-400 text-amber-300',
+      bar: 'bg-amber-400',
+      percent: 'text-amber-300',
+    },
+    {
+      border: 'border-l-violet-400 hover:border-violet-400',
+      idBox: 'bg-violet-950/60 border-violet-400 text-violet-300',
+      bar: 'bg-violet-400',
+      percent: 'text-violet-300',
+    },
+    {
+      border: 'border-l-fuchsia-400 hover:border-fuchsia-400',
+      idBox: 'bg-fuchsia-950/60 border-fuchsia-400 text-fuchsia-300',
+      bar: 'bg-fuchsia-400',
+      percent: 'text-fuchsia-300',
+    },
+    {
+      border: 'border-l-sky-400 hover:border-sky-400',
+      idBox: 'bg-sky-950/60 border-sky-400 text-sky-300',
+      bar: 'bg-sky-400',
+      percent: 'text-sky-300',
+    },
+    {
+      border: 'border-l-orange-400 hover:border-orange-400',
+      idBox: 'bg-orange-950/60 border-orange-400 text-orange-300',
+      bar: 'bg-orange-400',
+      percent: 'text-orange-300',
+    },
+    {
+      border: 'border-l-teal-400 hover:border-teal-400',
+      idBox: 'bg-teal-950/60 border-teal-400 text-teal-300',
+      bar: 'bg-teal-400',
+      percent: 'text-teal-300',
+    },
+  ] as const;
+
   return (
-    <div className="space-y-8 font-inter">
+    <div className="space-y-8 font-admin">
       <AdminNav backTo="/superadmin/home"/>
       {/* ── KPI Summary Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Card 1: Total Participations */}
-        <div className="aquatic-card p-5 rounded-2xl relative overflow-hidden group hover:border-cyan-400/50 transition-all shadow-[0_0_20px_rgba(0,240,255,0.06)]">
-          <div className="absolute top-0 right-0 w-28 h-28 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-cyan-500/20 transition-all" />
+        <div className="bg-black border border-[#2e2e2e] border-t-2 border-t-cyan-400 p-5 hover:border-cyan-400 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-cyan-400" />
+            <span className="text-xs font-admin uppercase tracking-wider text-cyan-300 font-bold flex items-center gap-2">
+              <span className="p-1.5 bg-cyan-950/60 border border-cyan-500/40 text-cyan-400">
+                <Users className="w-4 h-4" />
+              </span>
               PARTICIPATIONS
+            </span>
+            <span className="px-2 py-0.5 text-[10px] font-admin font-bold bg-cyan-950/50 border border-cyan-500/40 text-cyan-300">
+              {techPartPercent}% TECH
             </span>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-extrabold text-white font-outfit tracking-tight">
+            <span className="text-3xl sm:text-4xl font-extrabold text-cyan-300 font-admin tracking-tight">
               {loading ? (
-                <div className="h-9 w-20 bg-cyan-950 animate-pulse rounded" />
+                <div className="h-9 w-20 bg-cyan-950 animate-pulse" />
               ) : (
                 summary?.total_participations?.toLocaleString() ?? 0
               )}
             </span>
-            <span className="text-xs text-slate-400 font-mono">enrollments</span>
+            <span className="text-xs text-sky-300/80 font-admin">enrollments</span>
           </div>
-          <div className="mt-3 pt-3 border-t border-cyan-500/15 flex items-center justify-between text-xs text-slate-400">
-            <span>Tech: <strong className="text-cyan-300 font-mono">{summary?.tech_participations ?? 0}</strong></span>
-            <span>Non-Tech: <strong className="text-purple-300 font-mono">{summary?.non_tech_participations ?? 0}</strong></span>
+          <div className="mt-3 w-full h-1.5 bg-[#262626] flex overflow-hidden">
+            <div className="h-1.5 bg-cyan-400 transition-all duration-500" style={{ width: `${techPartPercent}%` }} />
+            <div className="h-1.5 bg-fuchsia-400 transition-all duration-500" style={{ width: `${nonTechPartPercent}%` }} />
+          </div>
+          <div className="mt-3 pt-3 border-t border-cyan-500/20 flex items-center justify-between text-xs text-neutral-400">
+            <span>Tech: <strong className="text-cyan-300 font-admin">{summary?.tech_participations ?? 0}</strong></span>
+            <span>Non-Tech: <strong className="text-fuchsia-300 font-admin">{summary?.non_tech_participations ?? 0}</strong></span>
           </div>
         </div>
 
         {/* Card 2: Total Teams */}
-        <div className="aquatic-card p-5 rounded-2xl relative overflow-hidden group hover:border-indigo-400/50 transition-all shadow-[0_0_20px_rgba(99,102,241,0.06)]">
-          <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-indigo-500/20 transition-all" />
+        <div className="bg-black border border-[#2e2e2e] border-t-2 border-t-violet-400 p-5 hover:border-violet-400 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono uppercase tracking-wider text-indigo-400 font-bold flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-indigo-400" />
+            <span className="text-xs font-admin uppercase tracking-wider text-violet-300 font-bold flex items-center gap-2">
+              <span className="p-1.5 bg-violet-950/60 border border-violet-500/40 text-violet-400">
+                <Layers className="w-4 h-4" />
+              </span>
               TEAMS FORMED
+            </span>
+            <span className="px-2 py-0.5 text-[10px] font-admin font-bold bg-violet-950/50 border border-violet-500/40 text-violet-300">
+              {techTeamsPercent}% TECH
             </span>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-extrabold text-white font-outfit tracking-tight">
+            <span className="text-3xl sm:text-4xl font-extrabold text-violet-300 font-admin tracking-tight">
               {loading ? (
-                <div className="h-9 w-20 bg-indigo-950 animate-pulse rounded" />
+                <div className="h-9 w-20 bg-violet-950 animate-pulse" />
               ) : (
                 summary?.total_teams?.toLocaleString() ?? 0
               )}
             </span>
-            <span className="text-xs text-slate-400 font-mono">teams registered</span>
+            <span className="text-xs text-indigo-300/80 font-admin">teams registered</span>
           </div>
-          <div className="mt-3 pt-3 border-t border-indigo-500/15 flex items-center justify-between text-xs text-slate-400">
-            <span>Tech Teams: <strong className="text-indigo-300 font-mono">{summary?.tech_teams ?? 0}</strong></span>
-            <span>Non-Tech: <strong className="text-purple-300 font-mono">{summary?.non_tech_teams ?? 0}</strong></span>
+          <div className="mt-3 w-full h-1.5 bg-[#262626] flex overflow-hidden">
+            <div className="h-1.5 bg-indigo-400 transition-all duration-500" style={{ width: `${techTeamsPercent}%` }} />
+            <div className="h-1.5 bg-pink-400 transition-all duration-500" style={{ width: `${nonTechTeamsPercent}%` }} />
+          </div>
+          <div className="mt-3 pt-3 border-t border-violet-500/20 flex items-center justify-between text-xs text-neutral-400">
+            <span>Tech Teams: <strong className="text-indigo-300 font-admin">{summary?.tech_teams ?? 0}</strong></span>
+            <span>Non-Tech: <strong className="text-pink-300 font-admin">{summary?.non_tech_teams ?? 0}</strong></span>
           </div>
         </div>
 
         {/* Card 3: Total Unique Users */}
-        <div className="aquatic-card p-5 rounded-2xl relative overflow-hidden group hover:border-amber-400/50 transition-all shadow-[0_0_20px_rgba(245,158,11,0.06)]">
-          <div className="absolute top-0 right-0 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/20 transition-all" />
+        <div className="bg-black border border-[#2e2e2e] border-t-2 border-t-emerald-400 p-5 hover:border-emerald-400 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold flex items-center gap-1.5">
-              <User className="w-4 h-4 text-amber-400" />
+            <span className="text-xs font-admin uppercase tracking-wider text-emerald-300 font-bold flex items-center gap-2">
+              <span className="p-1.5 bg-emerald-950/60 border border-emerald-500/40 text-emerald-400">
+                <User className="w-4 h-4" />
+              </span>
               Users
+            </span>
+            <span className="px-2 py-0.5 text-[10px] font-admin font-bold bg-emerald-950/50 border border-emerald-500/40 text-emerald-300">
+              {activeUserPercent}% ACTIVE
             </span>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-extrabold text-white font-outfit tracking-tight">
+            <span className="text-3xl sm:text-4xl font-extrabold text-emerald-300 font-admin tracking-tight">
               {loading ? (
-                <div className="h-9 w-20 bg-amber-950 animate-pulse rounded" />
+                <div className="h-9 w-20 bg-emerald-950 animate-pulse" />
               ) : (
                 summary ? summary.total_unique_participants : 0
               )}
             </span>
-            <span className="text-xs text-slate-400 font-mono">unique participants</span>
+            <span className="text-xs text-teal-300/80 font-admin">unique participants</span>
           </div>
-          <div className="mt-3 pt-3 border-t border-amber-500/15 flex items-center justify-between text-xs text-slate-400">
-            <span>Registered Users: <strong className="text-amber-300 font-mono">{summary?.total_users_registered ?? 0}</strong></span>
+          <div className="mt-3 w-full h-1.5 bg-amber-950/50 overflow-hidden">
+            <div className="h-1.5 bg-emerald-400 transition-all duration-500" style={{ width: `${activeUserPercent}%` }} />
+          </div>
+          <div className="mt-3 pt-3 border-t border-emerald-500/20 flex items-center justify-between text-xs text-neutral-400">
+            <span>Registered Users: <strong className="text-amber-300 font-admin">{summary?.total_users_registered ?? 0}</strong></span>
+            <span>Active: <strong className="text-emerald-300 font-admin">{activeUserPercent}%</strong></span>
           </div>
         </div>
       </div>
 
+      {/* ── Colorful Overview Strip ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-black border border-[#2e2e2e] border-l-4 border-l-sky-400 px-4 py-3 flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-admin uppercase tracking-wider text-sky-300 block">TOTAL EVENTS</span>
+            <span className="text-xl font-admin font-extrabold text-white">{summary?.total_events ?? events.length}</span>
+          </div>
+          <Calendar className="w-5 h-5 text-sky-400" />
+        </div>
+        <div className="bg-black border border-[#2e2e2e] border-l-4 border-l-cyan-400 px-4 py-3 flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-admin uppercase tracking-wider text-cyan-300 block">TECH EVENTS</span>
+            <span className="text-xl font-admin font-extrabold text-cyan-300">{summary?.tech_events_count ?? 0}</span>
+          </div>
+          <Zap className="w-5 h-5 text-cyan-400" />
+        </div>
+        <div className="bg-black border border-[#2e2e2e] border-l-4 border-l-fuchsia-400 px-4 py-3 flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-admin uppercase tracking-wider text-fuchsia-300 block">NON-TECH EVENTS</span>
+            <span className="text-xl font-admin font-extrabold text-fuchsia-300">{summary?.non_tech_events_count ?? 0}</span>
+          </div>
+          <BarChart3 className="w-5 h-5 text-fuchsia-400" />
+        </div>
+        <div className="bg-black border border-[#2e2e2e] border-l-4 border-l-amber-400 px-4 py-3 flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-admin uppercase tracking-wider text-amber-300 block">TOTAL ROUNDS</span>
+            <span className="text-xl font-admin font-extrabold text-amber-300">{summary?.total_rounds ?? 0}</span>
+          </div>
+          <Shield className="w-5 h-5 text-amber-400" />
+        </div>
+      </div>
+
       {/* ── Toolbar & Actions ── */}
-      <div className="aquatic-card p-4 sm:p-5 rounded-2xl border border-cyan-500/25 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        <div className="text-xs font-outfit font-bold uppercase text-cyan-300 tracking-wider">
-          EVENT-WISE STATISTICS ({events.length} EVENTS)
+      <div className="bg-black p-4 sm:p-5 border border-[#2e2e2e] border-l-4 border-l-amber-400 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <div className="text-xs font-admin font-bold uppercase text-amber-300 tracking-wider flex items-center gap-2">
+          <BarChart3 className="w-4 h-4 text-amber-400" />
+          <span>EVENT-WISE STATISTICS ({events.length} EVENTS)</span>
         </div>
 
         {/* Actions (Refresh, Export) */}
@@ -227,19 +354,19 @@ export const SuperAdminStatsPAge: React.FC = () => {
           <button
             onClick={loadStats}
             disabled={loading}
-            className="btn-pill-outline px-3.5 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 hover:text-white transition-all cursor-pointer disabled:opacity-50"
+            className="min-h-11 bg-sky-950/40 hover:bg-sky-500 border border-sky-500/50 hover:border-sky-400 text-sky-300 hover:text-black px-3.5 py-2 text-xs font-admin font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer disabled:bg-black disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed"
             title="Refresh Statistics"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>REFRESH</span>
           </button>
           <button
             onClick={handleExportCSV}
             disabled={loading || events.length === 0}
-            className="btn-pill-outline px-3.5 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 hover:border-emerald-400 hover:text-emerald-300 transition-all cursor-pointer disabled:opacity-50"
+            className="min-h-11 bg-emerald-400 hover:bg-emerald-300 border border-emerald-300 text-black px-3.5 py-2 text-xs font-admin font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer disabled:bg-neutral-800 disabled:border-neutral-700 disabled:text-neutral-500 disabled:cursor-not-allowed"
             title="Export CSV"
           >
-            <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <Download className="w-3.5 h-3.5" />
             <span>EXPORT CSV</span>
           </button>
         </div>
@@ -247,9 +374,9 @@ export const SuperAdminStatsPAge: React.FC = () => {
 
       {/* Error state */}
       {error && (
-        <div className="p-4 rounded-xl bg-red-950/80 border border-red-500/50 text-red-200 text-xs font-mono flex items-center justify-between">
+        <div className="p-4 bg-red-950/30 border border-red-500/50 border-l-4 border-l-red-500 text-red-200 text-xs font-admin flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={loadStats} className="underline hover:text-white">
+          <button onClick={loadStats} className="underline text-red-300 hover:text-white cursor-pointer">
             Retry
           </button>
         </div>
@@ -266,35 +393,35 @@ export const SuperAdminStatsPAge: React.FC = () => {
               placeholder="Search event name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-blue-950/70 border border-blue-500/30 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 transition-all"
+              className="w-full pl-10 pr-4 py-2.5 bg-[#0a0a0a] border border-[#404040] text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-cyan-400 transition-colors"
             />
           </div>
 
           {/* Type Filter Buttons */}
-          <div className="lg:col-span-4 flex items-center gap-1.5 bg-blue-950/70 p-1 rounded-xl border border-blue-500/30">
+          <div className="lg:col-span-4 flex items-center gap-1 bg-black p-1 border border-[#333333]">
             <button
               onClick={() => setTypeFilter('all')}
-              className={`flex-1 py-1.5 text-[11px] font-mono uppercase font-bold rounded-lg transition-all ${typeFilter === 'all'
-                ? 'bg-blue-600/60 text-cyan-300 border border-cyan-400/40 shadow-sm'
-                : 'text-slate-400 hover:text-white'
+              className={`flex-1 min-h-9 py-1.5 text-[11px] font-admin uppercase font-bold tracking-wider transition-colors cursor-pointer ${typeFilter === 'all'
+                ? 'bg-amber-400 text-black border border-amber-300'
+                : 'text-amber-300/80 border border-[#111111] hover:text-amber-200 hover:bg-amber-950/30'
                 }`}
             >
               All ({events.length})
             </button>
             <button
               onClick={() => setTypeFilter('Tech')}
-              className={`flex-1 py-1.5 text-[11px] font-mono uppercase font-bold rounded-lg transition-all ${typeFilter === 'Tech'
-                ? 'bg-cyan-600/60 text-cyan-200 border border-cyan-400/40 shadow-sm'
-                : 'text-slate-400 hover:text-white'
+              className={`flex-1 min-h-9 py-1.5 text-[11px] font-admin uppercase font-bold tracking-wider transition-colors cursor-pointer ${typeFilter === 'Tech'
+                ? 'bg-cyan-400 text-black border border-cyan-300'
+                : 'text-cyan-300/80 border border-[#111111] hover:text-cyan-200 hover:bg-cyan-950/30'
                 }`}
             >
               Tech ({summary?.tech_events_count ?? 0})
             </button>
             <button
               onClick={() => setTypeFilter('Non-Tech')}
-              className={`flex-1 py-1.5 text-[11px] font-mono uppercase font-bold rounded-lg transition-all ${typeFilter === 'Non-Tech'
-                ? 'bg-purple-600/60 text-purple-200 border border-purple-400/40 shadow-sm'
-                : 'text-slate-400 hover:text-white'
+              className={`flex-1 min-h-9 py-1.5 text-[11px] font-admin uppercase font-bold tracking-wider transition-colors cursor-pointer ${typeFilter === 'Non-Tech'
+                ? 'bg-fuchsia-400 text-black border border-fuchsia-300'
+                : 'text-fuchsia-300/80 border border-[#111111] hover:text-fuchsia-200 hover:bg-fuchsia-950/30'
                 }`}
             >
               Non-Tech ({summary?.non_tech_events_count ?? 0})
@@ -307,18 +434,18 @@ export const SuperAdminStatsPAge: React.FC = () => {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="w-full appearance-none px-3 py-2.5 bg-blue-950/70 border border-blue-500/30 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-cyan-400 cursor-pointer font-mono"
+                className="w-full appearance-none px-3 py-2.5 bg-[#0a0a0a] border border-violet-500/40 text-xs text-violet-100 focus:outline-none focus:border-violet-400 cursor-pointer font-admin"
               >
                 <option value="participants">Sort: Participation Count</option>
                 <option value="teams">Sort: Team Count</option>
                 <option value="rounds">Sort: Rounds Count</option>
                 <option value="name">Sort: Event Name</option>
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-cyan-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-violet-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
             <button
               onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-              className="p-2.5 bg-blue-950/70 border border-blue-500/30 rounded-xl text-cyan-400 hover:border-cyan-400 hover:text-white transition-all cursor-pointer"
+              className="min-h-11 min-w-11 inline-flex items-center justify-center p-2.5 bg-violet-950/40 border border-violet-500/50 text-violet-300 hover:bg-violet-500 hover:border-violet-400 hover:text-white transition-colors cursor-pointer"
               title={`Order: ${sortOrder.toUpperCase()}`}
             >
               <ArrowUpDown className="w-4 h-4" />
@@ -330,9 +457,9 @@ export const SuperAdminStatsPAge: React.FC = () => {
         {loading && (
           <div className="space-y-4">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="aquatic-card p-5 rounded-2xl animate-pulse flex items-center justify-between">
-                <div className="h-6 w-48 bg-cyan-950 rounded" />
-                <div className="h-6 w-24 bg-cyan-950 rounded" />
+              <div key={n} className="bg-black border border-[#262626] p-5 animate-pulse flex items-center justify-between">
+                <div className="h-6 w-48 bg-[#262626]" />
+                <div className="h-6 w-24 bg-[#262626]" />
               </div>
             ))}
           </div>
@@ -340,56 +467,54 @@ export const SuperAdminStatsPAge: React.FC = () => {
 
         {/* Event Statistics Table / Cards */}
         {!loading && filteredEvents.length === 0 && (
-          <div className="aquatic-card p-12 text-center rounded-2xl border border-cyan-500/20 text-slate-400 font-mono text-xs">
+          <div className="bg-black p-12 text-center border border-[#2e2e2e] text-neutral-400 font-admin text-xs">
             No events found matching your criteria.
           </div>
         )}
 
         {!loading && filteredEvents.length > 0 && (
           <div className="space-y-4">
-            {filteredEvents.map((ev) => {
+            {filteredEvents.map((ev, idx) => {
               const percent = Math.round((ev.participation_count / maxParticipation) * 100);
               const isTech =
                 (ev.event_type || '').toLowerCase().includes('tech') &&
                 !(ev.event_type || '').toLowerCase().includes('non');
+              const theme = eventColorThemes[idx % eventColorThemes.length];
 
               return (
                 <div
                   key={ev.event_id}
-                  className="aquatic-card rounded-2xl border border-cyan-500/20 hover:border-cyan-400/50 transition-all overflow-hidden p-4 sm:p-5 space-y-3"
+                  className={`bg-black border border-[#2e2e2e] border-l-4 ${theme.border} transition-colors overflow-hidden p-4 sm:p-5 space-y-3`}
                 >
                   {/* Header Row */}
                   <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                     {/* Left: Event Info & Type */}
                     <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center font-mono font-bold text-sm shrink-0 ${isTech
-                          ? 'bg-cyan-950 border border-cyan-400/40 text-cyan-300'
-                          : 'bg-purple-950 border border-purple-400/40 text-purple-300'
-                          }`}
+                        className={`w-10 h-10 flex items-center justify-center font-admin font-bold text-sm shrink-0 border ${theme.idBox}`}
                       >
                         #{ev.event_id}
                       </div>
                       <div className="truncate">
                         <div className="flex items-center gap-2">
-                          <h4 className="font-outfit font-extrabold text-white text-base sm:text-lg tracking-tight truncate">
+                          <h4 className="font-admin font-extrabold text-white text-base sm:text-lg tracking-tight truncate">
                             {ev.event_name}
                           </h4>
                           <span
-                            className={`text-[10px] font-mono px-2 py-0.5 rounded-full uppercase font-bold shrink-0 ${isTech
-                              ? 'bg-cyan-950/80 text-cyan-300 border border-cyan-500/40'
-                              : 'bg-purple-950/80 text-purple-300 border border-purple-500/40'
+                            className={`text-[10px] font-admin px-2 py-0.5 uppercase font-bold shrink-0 border ${isTech
+                              ? 'bg-cyan-400 text-black border-cyan-300'
+                              : 'bg-fuchsia-950/70 text-fuchsia-300 border-fuchsia-500/50'
                               }`}
                           >
                             {ev.event_type}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-400 font-mono mt-0.5 flex items-center gap-3">
-                          <span>Max Team Size: <strong className="text-slate-200">{ev.max_team_size || 1}</strong></span>
+                        <div className="text-xs text-neutral-400 font-admin mt-0.5 flex flex-wrap items-center gap-3">
+                          <span>Max Team Size: <strong className="text-sky-300">{ev.max_team_size || 1}</strong></span>
                           <span>•</span>
                           <span>Rounds: <strong className="text-amber-300">{ev.rounds_count}</strong></span>
                           <span>•</span>
-                          <span>Admins: <strong className="text-blue-300">{ev.admin_count}</strong></span>
+                          <span>Admins: <strong className="text-emerald-300">{ev.admin_count}</strong></span>
                         </div>
                       </div>
                     </div>
@@ -398,22 +523,22 @@ export const SuperAdminStatsPAge: React.FC = () => {
                     <div className="flex items-center gap-4 sm:gap-6 w-full md:w-auto justify-between md:justify-end">
                       {/* Participants Count */}
                       <div className="text-right">
-                        <div className="text-xl sm:text-2xl font-outfit font-extrabold text-cyan-300 flex items-center justify-end gap-1.5">
+                        <div className="text-xl sm:text-2xl font-admin font-extrabold text-cyan-300 flex items-center justify-end gap-1.5">
                           <Users className="w-4 h-4 text-cyan-400" />
                           <span>{ev.participation_count}</span>
                         </div>
-                        <span className="text-[11px] font-mono text-slate-400 uppercase">
+                        <span className="text-[11px] font-admin text-cyan-400/70 uppercase">
                           Participants
                         </span>
                       </div>
 
                       {/* Team Count */}
                       <div className="text-right">
-                        <div className="text-xl sm:text-2xl font-outfit font-extrabold text-indigo-300 flex items-center justify-end gap-1.5">
-                          <Layers className="w-4 h-4 text-indigo-400" />
+                        <div className="text-xl sm:text-2xl font-admin font-extrabold text-violet-300 flex items-center justify-end gap-1.5">
+                          <Layers className="w-4 h-4 text-violet-400" />
                           <span>{ev.team_count}</span>
                         </div>
-                        <span className="text-[11px] font-mono text-slate-400 uppercase">
+                        <span className="text-[11px] font-admin text-violet-400/70 uppercase">
                           Teams
                         </span>
                       </div>
@@ -421,13 +546,16 @@ export const SuperAdminStatsPAge: React.FC = () => {
                   </div>
 
                   {/* Participation Ratio Bar */}
-                  <div>
-                    <div className="w-full bg-blue-950/80 rounded-full h-1.5 overflow-hidden">
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 bg-[#262626] h-2 overflow-hidden">
                       <div
-                        className="bg-linear-to-r from-cyan-400 to-blue-500 h-1.5 rounded-full transition-all duration-500"
+                        className={`${theme.bar} h-2 transition-all duration-500`}
                         style={{ width: `${percent}%` }}
                       />
                     </div>
+                    <span className={`text-[10px] font-admin font-bold w-9 text-right ${theme.percent}`}>
+                      {percent}%
+                    </span>
                   </div>
                 </div>
               );

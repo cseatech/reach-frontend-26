@@ -159,11 +159,11 @@ export const SuperAdminAdminAssignment: React.FC = () => {
   const filteredUnassignedAdmins = filterAdmins(unassignedAdmins);
 
   if (eventLoading) {
-    return <div className="py-8 text-center text-blue-400 font-mono text-xs">Loading Event...</div>;
+    return <div className="py-8 text-center text-neutral-400 font-admin text-xs">Loading Event...</div>;
   }
   if (eventError || !selectedEvent) {
     return (
-      <div role="alert" className="aquatic-card rounded-3xl p-12 text-center text-rose-300 font-mono text-sm">
+      <div role="alert" className="bg-red-950/30 border border-red-500/50 border-l-4 border-l-red-500 p-12 text-center text-red-200 font-admin text-sm">
         {eventError || 'Event not found.'}
       </div>
     );
@@ -171,13 +171,13 @@ export const SuperAdminAdminAssignment: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="aquatic-card rounded-3xl p-6 sm:p-8 border border-blue-500/30 space-y-8">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-blue-500/20 pb-4 gap-3">
+      <div className="bg-black p-6 sm:p-8 border border-[#2e2e2e] space-y-8">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-[#262626] pb-4 gap-3">
                 <div>
-                  <span className="text-[10px] font-mono text-blue-400 tracking-widest block uppercase">
+                  <span className="text-[10px] font-admin text-neutral-400 tracking-widest block uppercase">
                     SUPERADMIN EVENT CONTROL
                   </span>
-                  <h3 className="font-outfit text-2xl sm:text-3xl font-extrabold text-white uppercase">
+                  <h3 className="font-admin text-2xl sm:text-3xl font-extrabold text-white uppercase">
                     {selectedEvent.event_name}
                   </h3>
                 </div>
@@ -186,7 +186,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                     setLoadedEventId(null);
                     void loadAssignedAdmins(selectedEvent.event_id);
                   }}
-                  className="btn-pill-outline px-4 py-2.5 rounded-full text-xs font-bold font-outfit uppercase flex items-center gap-2 cursor-pointer"
+                  className="min-h-11 bg-black hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black px-4 py-2.5 text-xs font-bold font-admin uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
                   title="Refresh admins"
                 >
                   <RefreshCw className="w-4 h-4" />
@@ -196,69 +196,73 @@ export const SuperAdminAdminAssignment: React.FC = () => {
 
               {message && (
                 <div
-                  className={`p-4 rounded-2xl border text-xs font-mono flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.5)] ${
+                  className={`p-4 border text-xs font-admin flex items-center justify-between ${
                     message.type === 'success'
-                      ? 'bg-emerald-950/80 border-emerald-400 text-emerald-200'
-                      : 'bg-rose-950/80 border-rose-400 text-rose-200'
+                      ? 'bg-black border-white border-l-4 border-l-white text-white'
+                      : 'bg-red-950/30 border-red-500/50 border-l-4 border-l-red-500 text-red-200'
                   }`}
                 >
                   <div className="flex items-center gap-2">
                     {message.type === 'success' ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
                     ) : (
-                      <AlertTriangle className="w-4 h-4 text-rose-400" />
+                      <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
                     )}
                     <span>{message.text}</span>
                   </div>
                   <button
                     onClick={() => setMessage(null)}
-                    className="font-bold opacity-80 hover:opacity-100"
+                    className={`font-bold uppercase cursor-pointer ${
+                      message.type === 'success'
+                        ? 'text-neutral-300 hover:text-white'
+                        : 'text-red-300 hover:text-white'
+                    }`}
                   >
                     DISMISS
                   </button>
                 </div>
               )}
 
-              <div className="bg-blue-950/40 p-4 rounded-2xl border border-blue-500/30 space-y-3">
+              <div className="bg-black p-4 border border-[#2e2e2e] space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-outfit font-bold text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <Filter className="w-4 h-4 text-blue-400" />
+                  <span className="text-xs font-admin font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                    <Filter className="w-4 h-4 text-neutral-300" />
                     <span>SEARCH ADMINS BY NAME</span>
                   </span>
                   {searchAdminQuery && (
                     <button
                       onClick={() => setSearchAdminQuery('')}
-                      className="text-[11px] font-mono text-blue-300 hover:text-white underline cursor-pointer"
+                      className="text-[11px] font-admin text-neutral-300 hover:text-white underline cursor-pointer"
                     >
                       CLEAR FILTER
                     </button>
                   )}
                 </div>
                 <div className="relative">
-                  <Search className="w-4 h-4 text-blue-400 absolute left-3.5 top-3" />
+                  <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
                   <input
                     type="text"
                     value={searchAdminQuery}
                     onChange={(e) => setSearchAdminQuery(e.target.value)}
                     placeholder="Search admin by name or email..."
-                    className="w-full pl-10 pr-3 py-2 bg-[#020d20] border border-blue-500/30 rounded-xl text-xs font-mono text-white focus:border-blue-400 focus:outline-none placeholder:text-slate-500"
+                    className="w-full pl-10 pr-3 py-2.5 bg-[#0a0a0a] border border-[#404040] text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500"
                   />
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-outfit text-sm font-bold text-blue-300 uppercase tracking-wider flex items-center gap-2">
-                    <Users className="w-4 h-4 text-blue-400" />
+                  <h4 className="font-admin text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                    <Users className="w-4 h-4 text-neutral-300" />
                     <span>ASSIGNED ADMINS ({filteredAssignedAdmins.length})</span>
                   </h4>
                 </div>
                 {adminsLoading ? (
-                  <div className="py-8 text-center text-blue-400 font-mono text-xs">
+                  <div className="py-8 text-center text-neutral-400 font-admin text-xs">
                     Loading Assigned Admins...
                   </div>
                 ) : filteredAssignedAdmins.length === 0 ? (
-                  <div className="p-6 rounded-2xl bg-blue-950/30 border border-blue-500/20 text-center text-slate-400 font-mono text-xs">
+                  <div className="p-6 bg-black border border-[#262626] text-center text-neutral-400 font-admin text-xs">
                     No assigned admins found matching your criteria.
                   </div>
                 ) : (
@@ -266,29 +270,29 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                     {filteredAssignedAdmins.map((admin) => (
                       <div
                         key={admin.admin_id}
-                        className="p-4 rounded-2xl bg-blue-950/60 border border-blue-500/30 flex items-center justify-between space-x-3"
+                        className="p-4 bg-black border border-[#333333] flex items-center justify-between space-x-3"
                       >
                         <div className="space-y-1">
-                          <div className="font-outfit font-bold text-white text-sm flex items-center gap-1.5">
+                          <div className="font-admin font-bold text-white text-sm flex items-center gap-1.5">
                             {admin.name}
                             {admin.privileged && (
-                              <span className="text-[9px] font-mono bg-blue-500 text-black px-1.5 py-0.5 rounded font-extrabold">
+                              <span className="text-[9px] font-admin bg-white text-black px-1.5 py-0.5 font-extrabold">
                                 SUPER
                               </span>
                             )}
                           </div>
-                          <div className="text-blue-300 text-xs font-mono">{admin.email}</div>
-                          <div className="text-slate-400 text-[10px] font-mono">
+                          <div className="text-neutral-300 text-xs font-admin">{admin.email}</div>
+                          <div className="text-neutral-400 text-[10px] font-admin">
                             {admin.position || 'Admin'}{admin.domain ? ` | ${admin.domain}` : ''}
                           </div>
                         </div>
                         <button
                           disabled={actionLoadingAdminId !== null}
                           onClick={() => void handleRemoveAdmin(admin.admin_id)}
-                          className={`px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 font-outfit text-xs font-bold uppercase transition-all flex items-center gap-1 shrink-0 ${
+                          className={`min-h-11 px-3 py-2 border font-admin text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-1 shrink-0 ${
                             actionLoadingAdminId !== null
-                              ? 'opacity-50 cursor-not-allowed'
-                              : 'hover:bg-rose-800 cursor-pointer'
+                              ? 'bg-black border-[#262626] text-neutral-600 cursor-not-allowed'
+                              : 'bg-red-950/30 border-red-500/50 text-red-300 hover:bg-red-600 hover:border-red-400 hover:text-white cursor-pointer'
                           }`}
                         >
                           {actionLoadingAdminId === admin.admin_id ? (
@@ -306,13 +310,13 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                 )}
               </div>
 
-              <div className="space-y-4 pt-6 border-t border-blue-500/20">
-                <h4 className="font-outfit text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-emerald-400" />
+              <div className="space-y-4 pt-6 border-t border-[#262626]">
+                <h4 className="font-admin text-sm font-bold text-neutral-200 uppercase tracking-wider flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-white" />
                   <span>UNASSIGNED SYSTEM ADMINS ({filteredUnassignedAdmins.length})</span>
                 </h4>
                 {filteredUnassignedAdmins.length === 0 ? (
-                  <div className="p-6 rounded-2xl bg-blue-950/20 text-center text-slate-400 font-mono text-xs">
+                  <div className="p-6 bg-black border border-[#262626] text-center text-neutral-400 font-admin text-xs">
                     No unassigned system admins found matching your criteria.
                   </div>
                 ) : (
@@ -320,22 +324,22 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                     {filteredUnassignedAdmins.map((admin) => (
                       <div
                         key={admin.admin_id}
-                        className="p-4 rounded-2xl bg-blue-950/20 border border-blue-500/15 flex items-center justify-between space-x-3"
+                        className="p-4 bg-[#141414] border border-[#262626] flex items-center justify-between space-x-3"
                       >
                         <div className="space-y-1">
-                          <div className="font-outfit font-bold text-white text-sm">{admin.name}</div>
-                          <div className="text-slate-400 text-xs font-mono">{admin.email}</div>
-                          <div className="text-slate-500 text-[10px] font-mono">
+                          <div className="font-admin font-bold text-white text-sm">{admin.name}</div>
+                          <div className="text-neutral-300 text-xs font-admin">{admin.email}</div>
+                          <div className="text-neutral-400 text-[10px] font-admin">
                             {admin.position || 'Admin'}{admin.domain ? ` | ${admin.domain}` : ''}
                           </div>
                         </div>
                         <button
                           disabled={actionLoadingAdminId !== null}
                           onClick={() => void handleAssignAdmin(admin.admin_id)}
-                          className={`px-4 py-2 rounded-xl text-black font-outfit text-xs font-extrabold uppercase transition-all flex items-center gap-1 shrink-0 ${
+                          className={`min-h-11 px-4 py-2 border font-admin text-xs font-extrabold uppercase tracking-wider transition-colors flex items-center gap-1 shrink-0 ${
                             actionLoadingAdminId !== null
-                              ? 'bg-emerald-500/50 opacity-50 cursor-not-allowed shadow-none'
-                              : 'bg-emerald-500 hover:bg-emerald-400 cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+                              ? 'bg-neutral-800 border-neutral-700 text-neutral-500 cursor-not-allowed'
+                              : 'bg-white border-white text-black hover:bg-neutral-200 cursor-pointer'
                           }`}
                         >
                           {actionLoadingAdminId === admin.admin_id ? (

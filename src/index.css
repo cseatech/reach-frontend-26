@@ -14,6 +14,7 @@
 .font-display { font-family: var(--font-display); }
 .font-body { font-family: var(--font-body); }
 .font-mono { font-family: var(--font-mono); }
+.font-admin { font-family: var(--font-admin); }
 
 
 /* Custom Warm Scrollbar */

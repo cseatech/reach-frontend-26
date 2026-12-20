@@ -50,45 +50,45 @@ export default function SuperEventListPage() {
   }, [auth.isInitialized, isSuperAdmin]);
 
   if (!auth.isInitialized) {
-    return <div className="py-12 text-center text-blue-400 font-mono text-xs">Checking session...</div>;
+    return <div className="py-12 text-center text-neutral-400 font-admin text-xs">Checking session...</div>;
   }
 
   if (!isSuperAdmin) return <Navigate to="/admin/login" replace />;
 
   return (
-    <div className="flex-1 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-inter flex flex-col space-y-8">
+    <div className="flex-1 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-admin flex flex-col space-y-8">
       <AdminNav backTo="superadmin/home"/>
 
       <div className="space-y-6">
-        <h2 className="font-outfit text-lg font-bold text-blue-300 uppercase tracking-wider">
+        <h2 className="font-admin text-lg font-bold text-white uppercase tracking-wider">
           ALL EVENTS ({events.length})
         </h2>
 
         {loading ? (
-          <div className="py-12 text-center text-blue-400 font-mono text-xs">Loading Events...</div>
+          <div className="py-12 text-center text-neutral-400 font-admin text-xs">Loading Events...</div>
         ) : error ? (
-          <div role="alert" className="aquatic-card rounded-2xl p-6 text-center text-rose-300 font-mono text-xs">
+          <div role="alert" className="bg-red-950/30 border border-red-500/50 border-l-4 border-l-red-500 p-6 text-center text-red-200 font-admin text-xs">
             {error}
           </div>
         ) : events.length === 0 ? (
-          <div className="aquatic-card rounded-2xl p-6 text-center text-slate-400 font-mono text-xs">
+          <div className="bg-black border border-[#2e2e2e] p-6 text-center text-neutral-400 font-admin text-xs">
             No events found in the system.
           </div>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="relative block">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-blue-400" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
                 <input
                   type="search"
                   aria-label="Search events"
                   placeholder="Search event name..."
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  className="w-full rounded-xl border border-blue-500/30 bg-blue-950/70 py-2.5 pl-10 pr-4 text-xs text-white placeholder-slate-400 transition-all focus:border-blue-400 focus:outline-none"
+                  className="w-full border border-[#404040] bg-[#0a0a0a] py-2.5 pl-10 pr-4 text-xs text-white placeholder-neutral-500 transition-colors focus:border-white focus:outline-none"
                 />
               </label>
-              <div role="group" aria-label="Filter events by type" className="flex items-center gap-1 rounded-xl border border-blue-500/30 bg-blue-950/70 p-1">
+              <div role="group" aria-label="Filter events by type" className="flex items-center gap-1 border border-[#333333] bg-black p-1">
                 {([
                   ['all', 'ALL'],
                   ['technical', 'TECH'],
@@ -99,10 +99,10 @@ export default function SuperEventListPage() {
                     type="button"
                     aria-pressed={typeFilter === filter}
                     onClick={() => setTypeFilter(filter)}
-                    className={`flex-1 rounded-lg py-1.5 text-[11px] font-mono font-bold uppercase transition-all ${
+                    className={`flex-1 min-h-9 py-1.5 text-[11px] font-admin font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                       typeFilter === filter
-                        ? 'border border-blue-400/40 bg-blue-600/60 text-blue-200'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'border border-white bg-white text-black'
+                        : 'border border-[#111111] text-neutral-400 hover:text-white hover:bg-[#1f1f1f]'
                     }`}
                   >
                     {label}
@@ -112,7 +112,7 @@ export default function SuperEventListPage() {
             </div>
 
             {filteredEvents.length === 0 ? (
-              <div className="aquatic-card rounded-2xl p-6 text-center text-slate-400 font-mono text-xs">
+              <div className="bg-black border border-[#2e2e2e] p-6 text-center text-neutral-400 font-admin text-xs">
                 No events match your search and filter.
               </div>
             ) : (
@@ -121,17 +121,17 @@ export default function SuperEventListPage() {
                   <Link
                     key={event.event_id}
                     to={`/superadmin/events/${encodeURIComponent(event.event_name)}`}
-                    className="aquatic-card w-full rounded-2xl border border-blue-500/20 p-4 text-left transition-all hover:border-blue-400/50"
+                    className="bg-black w-full border border-[#2e2e2e] p-4 text-left transition-colors hover:border-white hover:bg-black"
                   >
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="text-[10px] font-mono font-bold uppercase text-blue-400">
+                      <span className="text-[10px] font-admin font-bold uppercase text-neutral-300">
                         {event.event_type}
                       </span>
-                      <span className="text-[10px] font-mono text-slate-400">
+                      <span className="text-[10px] font-admin text-neutral-400">
                         Max Team: {event.max_team_size || 1}
                       </span>
                     </div>
-                    <h3 className="font-outfit text-base font-bold text-white">{event.event_name}</h3>
+                    <h3 className="font-admin text-base font-bold text-white">{event.event_name}</h3>
                   </Link>
                 ))}
               </div>
