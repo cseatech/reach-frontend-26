@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import abacus27Logo from '../../../assets/abacus-27-logo.png';
+import abacus27Logo from '../../../assets/ab.png';
 import PaperCrumple from '../general/PaperCrumple';
 import TextType from '../general/TextType';
 import { BurntScroll } from './BurntScroll';
@@ -19,14 +19,33 @@ const PARAGRAPH_2_TEXT =
 export interface AbacusSectionProps {
   /** True once the ~1.0s burn transition finishes/unmounts (or immediately under reduced motion). */
   isMotionActive?: boolean;
+  /** Optional parent-coordinated 380ms reveal trigger. */
+  isRevealed?: boolean;
+  /** Optional parent-coordinated static init trigger for the left ab.png sheet. */
+  logoCanInit?: boolean;
+  /** Optional parent-coordinated static init trigger for the right ABACUS'27 sheet. */
+  scrollCanInit?: boolean;
+  /** Heading tag level so stacked About pages maintain a single H1. */
+  headingAs?: 'h1' | 'h2';
 }
 
 /** Editorial Abacus'27 overview section with 380ms CSS reveal & 1000ms WebGL motion/typing wake. */
-export const AbacusSection: FC<AbacusSectionProps> = ({ isMotionActive = true }) => {
+export const AbacusSection: FC<AbacusSectionProps> = ({
+  isMotionActive = true,
+  isRevealed: isRevealedProp,
+  logoCanInit: logoCanInitProp,
+  scrollCanInit: scrollCanInitProp,
+  headingAs = 'h1',
+}) => {
   const prefersReducedMotion = useReducedMotion();
+  const isParentCoordinated =
+    isRevealedProp !== undefined &&
+    logoCanInitProp !== undefined &&
+    scrollCanInitProp !== undefined;
+
   const [stage, setStage] = useState(0);
-  const [logoCanInit, setLogoCanInit] = useState(() => Boolean(prefersReducedMotion));
-  const [scrollCanInit, setScrollCanInit] = useState(() => Boolean(prefersReducedMotion));
+  const [logoCanInitState, setLogoCanInitState] = useState(() => Boolean(prefersReducedMotion));
+  const [scrollCanInitState, setScrollCanInitState] = useState(() => Boolean(prefersReducedMotion));
   const [isRevealedState, setIsRevealedState] = useState(() => Boolean(prefersReducedMotion));
   const [isStageInView, setIsStageInView] = useState(true);
   const [isCompactViewport, setIsCompactViewport] = useState(() =>
@@ -36,20 +55,31 @@ export const AbacusSection: FC<AbacusSectionProps> = ({ isMotionActive = true })
   const paperStageRef = useRef<HTMLDivElement>(null);
   const effectiveStage = prefersReducedMotion ? 1 : stage;
 
+  const logoCanInit =
+    Boolean(prefersReducedMotion) ||
+    (logoCanInitProp !== undefined ? logoCanInitProp : logoCanInitState);
+  const scrollCanInit =
+    Boolean(prefersReducedMotion) ||
+    (scrollCanInitProp !== undefined ? scrollCanInitProp : scrollCanInitState);
+
   // Reveal visually within 0.5s (380ms) on CSS compositor while WebGL rAF loops wait until t = 1.0s
-  const isRevealed = Boolean(prefersReducedMotion) || isRevealedState || isMotionActive;
+  const isRevealed =
+    Boolean(prefersReducedMotion) ||
+    (isRevealedProp !== undefined ? isRevealedProp : isRevealedState) ||
+    isMotionActive;
   const activeMotion = Boolean(prefersReducedMotion) || isMotionActive;
   const isFloating = activeMotion;
+  const HeadingTag = headingAs;
 
   useEffect(() => {
-    if (prefersReducedMotion) return undefined;
+    if (prefersReducedMotion || isParentCoordinated) return undefined;
 
     // t=80ms & t=190ms: staggered single-frame static draws; t=380ms: compositor zoom+fade reveal
     const logoTimer = window.setTimeout(() => {
-      setLogoCanInit(true);
+      setLogoCanInitState(true);
     }, 80);
     const scrollTimer = window.setTimeout(() => {
-      setScrollCanInit(true);
+      setScrollCanInitState(true);
     }, 190);
     const revealTimer = window.setTimeout(() => {
       setIsRevealedState(true);
@@ -60,7 +90,7 @@ export const AbacusSection: FC<AbacusSectionProps> = ({ isMotionActive = true })
       window.clearTimeout(scrollTimer);
       window.clearTimeout(revealTimer);
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, isParentCoordinated]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -77,7 +107,7 @@ export const AbacusSection: FC<AbacusSectionProps> = ({ isMotionActive = true })
       ([entry]) => {
         setIsStageInView(entry.isIntersecting);
       },
-      { threshold: 0.05 },
+      { threshold: 0, rootMargin: '140px 0px' },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -86,9 +116,9 @@ export const AbacusSection: FC<AbacusSectionProps> = ({ isMotionActive = true })
   return (
     <section ref={sectionRef} className="abacus-section" aria-labelledby="abacus-27-heading">
       <div className="abacus-section__inner">
-        <h1 id="abacus-27-heading" className="abacus-sr-only">
+        <HeadingTag id="abacus-27-heading" className="abacus-sr-only">
           About Abacus&apos;27
-        </h1>
+        </HeadingTag>
 
         <header
           className={`abacus-section__intro transition-opacity duration-500 ease-out motion-reduce:duration-150 ${
@@ -128,7 +158,7 @@ export const AbacusSection: FC<AbacusSectionProps> = ({ isMotionActive = true })
               className={`w-full overflow-visible transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] motion-reduce:transform-none motion-reduce:duration-200 ${
                 isRevealed
                   ? 'opacity-100 translate-y-0 scale-100'
-                  : 'opacity-0 translate-y-2.5 scale-[0.92]'
+                  : 'opacity-0 translate-y-2.5 scale-[0.94]'
               }`}
             >
               <div
@@ -175,14 +205,14 @@ export const AbacusSection: FC<AbacusSectionProps> = ({ isMotionActive = true })
               className={`w-full overflow-visible transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] motion-reduce:transform-none motion-reduce:duration-200 ${
                 isRevealed
                   ? 'opacity-100 translate-y-0 scale-100'
-                  : 'opacity-0 translate-y-2.5 scale-[0.92]'
+                  : 'opacity-0 translate-y-2.5 scale-[0.94]'
               }`}
             >
               <BurntScroll
                 canInit={scrollCanInit}
                 revealed={isRevealed}
                 active={activeMotion}
-                startTyping={activeMotion}
+                startTyping={isRevealed}
                 rotation={0.6}
                 reduceMotion={Boolean(prefersReducedMotion)}
                 paragraphs={[

@@ -10,6 +10,16 @@
   }
 }
 
+@keyframes burnt-scroll-banner-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -9px, 0) rotate(0.22deg);
+  }
+}
+
 @keyframes burnt-scroll-shadow-float {
   0%,
   100% {
@@ -23,11 +33,16 @@
 }
 
 .burnt-scroll-wrap {
+  --burnt-bleed: 32px;
   position: relative;
   width: 100%;
   overflow: visible;
   pointer-events: none;
   user-select: none;
+}
+
+.burnt-scroll-wrap--banner {
+  --burnt-bleed: 44px;
 }
 
 .burnt-scroll-stage {
@@ -41,8 +56,12 @@
   animation: burnt-scroll-float 4.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
+.burnt-scroll-wrap--banner .burnt-scroll-stage--floating {
+  animation: burnt-scroll-banner-float 4.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
 .burnt-scroll-stage--paused {
-  animation-play-state: paused;
+  animation-play-state: paused !important;
 }
 
 .burnt-scroll__sheet {
@@ -51,10 +70,10 @@
   overflow: visible;
 }
 
-/* Compact 32px transparent bleed avoids fragment overdraw while framing subtle rising sparks */
+/* Compact transparent bleed avoids fragment overdraw while framing billowing corners & sparks */
 .burnt-scroll__webgl-wrap {
   position: absolute;
-  inset: -32px;
+  inset: calc(var(--burnt-bleed) * -1);
   pointer-events: none;
   z-index: 1;
   overflow: visible;
@@ -71,9 +90,9 @@
 
 .burnt-scroll__fallback {
   position: absolute;
-  inset: 32px;
-  width: calc(100% - 64px);
-  height: calc(100% - 64px);
+  inset: var(--burnt-bleed);
+  width: calc(100% - var(--burnt-bleed) * 2);
+  height: calc(100% - var(--burnt-bleed) * 2);
   object-fit: fill;
 }
 
@@ -94,12 +113,20 @@
   margin: -10px auto 0;
   border-radius: 50%;
   pointer-events: none;
+  contain: layout style paint;
   background: radial-gradient(
     ellipse at center,
     rgba(14, 7, 4, 0.5) 0%,
     rgba(14, 7, 4, 0.2) 48%,
     transparent 72%
   );
+}
+
+.burnt-scroll-wrap--banner .burnt-scroll-shadow {
+  width: 82%;
+  max-width: 920px;
+  height: 32px;
+  margin: -8px auto 0;
 }
 
 .burnt-scroll-shadow--floating {
@@ -125,6 +152,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .burnt-scroll-stage--floating,
+  .burnt-scroll-wrap--banner .burnt-scroll-stage--floating,
   .burnt-scroll-shadow--floating {
     animation: none;
   }

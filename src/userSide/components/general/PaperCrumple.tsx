@@ -68,9 +68,125 @@ uniform sampler2D uParchmentTex;
 uniform sampler2D uLogoInkTex;
 uniform vec3 uPaperColor;
 uniform float uFlagStrength;
+uniform float uTime;
+uniform vec2 uTowerCenter;
+uniform float uTowerScale;
+uniform float uPaperAspect;
+uniform float uSignalActive;
 
 varying vec2 vUv;
 varying vec3 vNormal;
+
+vec3 blendEmittedWave(
+  vec3 col,
+  float ph,
+  float rNorm,
+  float lobeMask,
+  float onParchment,
+  float activeAmt
+) {
+  float oneMinusPh = max(0.0, 1.0 - ph);
+  float easePh = 1.0 - oneMinusPh * sqrt(max(oneMinusPh, 0.0001));
+  float waveR = mix(0.104, 0.184, easePh);
+  float sigma = mix(0.0044, 0.0068, ph);
+  float k = (rNorm - waveR) / sigma;
+  float kh = k / 2.55;
+  float core = exp(-k * k);
+  float halo = exp(-kh * kh);
+
+  float fadeIn = smoothstep(0.0, 0.16, ph);
+  float rem = max(0.0, 1.0 - smoothstep(0.42, 1.0, ph));
+  float fadeOut = rem * sqrt(max(rem, 0.0001));
+  float env = fadeIn * fadeOut * lobeMask * onParchment * activeAmt;
+  if (env <= 0.001) return col;
+
+  vec3 emberRed = vec3(0.847, 0.251, 0.173); // #D8402C
+  vec3 marigold = vec3(0.949, 0.663, 0.235); // #F2A93C
+  vec3 turmeric = vec3(0.961, 0.784, 0.298); // #F5C84C
+
+  vec3 coreTone = mix(
+    mix(turmeric, marigold, smoothstep(0.0, 0.38, ph)),
+    emberRed,
+    smoothstep(0.38, 1.0, ph)
+  );
+  vec3 deepInk = emberRed * 0.88;
+  vec3 richArc = mix(deepInk, coreTone, 0.48 * (1.0 - ph * 0.55));
+
+  float lineBlend = clamp(core * env * 0.78, 0.0, 0.82);
+  vec3 outCol = mix(col, richArc, lineBlend);
+  outCol += mix(marigold, emberRed, ph) * halo * env * 0.11;
+  outCol += turmeric * core * env * (1.0 - ph * 0.65) * 0.10;
+  return outCol;
+}
+
+vec3 applyTowerSignals(
+  vec3 surfaceCol,
+  vec4 logoSample,
+  vec2 uv,
+  float timeSec,
+  float activeAmt
+) {
+  if (activeAmt <= 0.001) return surfaceCol;
+
+  float s = max(uTowerScale, 0.2);
+  vec2 d = uv - uTowerCenter;
+  d.y /= max(uPaperAspect, 0.25);
+  float dist = length(d);
+  float rNorm = dist / s;
+  if (rNorm > 0.215) return surfaceCol;
+
+  vec2 dir = d / max(dist, 0.0001);
+  float logoA = logoSample.a;
+  vec3 col = surfaceCol;
+
+  // Symmetric horizontal antenna broadcast lobes matching ab.png (( )) arcs
+  float sideCone = smoothstep(0.56, 0.88, abs(dir.x));
+  float upperTrim = smoothstep(-0.56, -0.14, dir.y);
+  float lobeMask = sideCone * upperTrim;
+
+  float cycleT = timeSec * 0.52;
+  float beatDiff = (fract(cycleT) - 0.08) / 0.12;
+  float beatPulse = exp(-beatDiff * beatDiff);
+  float orbBreath = 0.28 + 0.72 * beatPulse;
+
+  vec3 emberRed = vec3(0.847, 0.251, 0.173); // #D8402C
+  vec3 marigold = vec3(0.949, 0.663, 0.235); // #F2A93C
+  vec3 turmeric = vec3(0.961, 0.784, 0.298); // #F5C84C
+  vec3 warmBone = vec3(0.969, 0.937, 0.902); // #F7EFE6
+
+  // 1. Subtle crimson tower-head heartbeat & delicate warm core pulse
+  float rg = rNorm / 0.042;
+  float rc = rNorm / 0.019;
+  float rr = (rNorm - 0.027) / 0.0065;
+  float orbGlow = exp(-rg * rg);
+  float orbCore = exp(-rc * rc);
+  float onParchment = 1.0 - smoothstep(0.18, 0.72, logoA);
+  float orbRing = exp(-rr * rr) * onParchment;
+  col += (emberRed * 0.16 + marigold * 0.15) * orbGlow * orbBreath * activeAmt;
+  col += mix(turmeric, warmBone, 0.40) * orbCore * (0.10 + 0.24 * beatPulse) * activeAmt;
+  col += mix(emberRed, marigold, 0.58) * orbRing * (0.24 + 0.46 * beatPulse) * activeAmt;
+
+  // 2. Energized surge rippling across ab.png's own painted (( )) arcs (rNorm ~0.059 & ~0.095)
+  float innerDiff = (fract(cycleT - 0.06) - 0.08) / 0.12;
+  float outerDiff = (fract(cycleT - 0.18) - 0.08) / 0.14;
+  float innerSurge = exp(-innerDiff * innerDiff);
+  float outerSurge = exp(-outerDiff * outerDiff);
+  float rIn = (rNorm - 0.059) / 0.010;
+  float rOut = (rNorm - 0.095) / 0.011;
+  float paintedInner = exp(-rIn * rIn);
+  float paintedOuter = exp(-rOut * rOut);
+  float paintedInk = smoothstep(0.25, 0.85, logoA) * sideCone;
+  vec3 boostTint = mix(marigold, turmeric, beatPulse * 0.65);
+  col += boostTint * paintedInner * innerSurge * paintedInk * 0.34 * activeAmt;
+  col += mix(boostTint, warmBone, 0.22) * paintedOuter * outerSurge * paintedInk * 0.40 * activeAmt;
+
+  // 3. Three staggered outward airwave arcs across surrounding parchment
+  col = blendEmittedWave(col, fract(cycleT - 0.18), rNorm, lobeMask, onParchment, activeAmt);
+  col = blendEmittedWave(col, fract(cycleT - 0.18 + 0.3333), rNorm, lobeMask, onParchment, activeAmt);
+  col = blendEmittedWave(col, fract(cycleT - 0.18 + 0.6667), rNorm, lobeMask, onParchment, activeAmt);
+
+  return clamp(col, 0.0, 1.0);
+}
 
 void main() {
   vec4 parch = texture2D(uParchmentTex, vUv);
@@ -78,10 +194,35 @@ void main() {
 
   vec3 surface = uPaperColor;
   if (gl_FrontFacing) {
-    vec4 logoInk = texture2D(uLogoInkTex, vUv);
+    vec4 logoSample = texture2D(uLogoInkTex, vUv);
+    float logoA = logoSample.a;
+    vec3 logoRgb = logoA > 0.004 ? clamp(logoSample.rgb / logoA, 0.0, 1.0) : vec3(0.0);
+
+    // Preserve vivid full-color ab.png theme with only +/-4% parchment fiber integration
     float grain = dot(parch.rgb, vec3(0.3, 0.59, 0.11));
-    float inkGrain = mix(0.84, 1.24, smoothstep(0.45, 0.9, grain));
-    surface = mix(parch.rgb, logoInk.rgb * inkGrain, logoInk.a);
+    float inkGrain = mix(0.96, 1.04, smoothstep(0.45, 0.9, grain));
+
+    // Matching diagonal crimson -> marigold -> gold sheen aligned to circuit streaks
+    float cycle = fract(uTime * 0.25);
+    float sweepPos = mix(-0.75, 1.75, smoothstep(0.0, 0.52, cycle));
+    float diag = dot(vUv - 0.5, normalize(vec2(0.79, 0.61))) + 0.5;
+    float band = uTime > 0.001 ? exp(-pow((diag - sweepPos) / 0.11, 2.0)) : 0.0;
+    float logoMask = smoothstep(0.45, 0.92, logoA);
+
+    vec3 gradA = vec3(0.847, 0.251, 0.173); // #D8402C Ember Red
+    vec3 gradB = vec3(0.949, 0.663, 0.235); // #F2A93C Marigold
+    vec3 gradC = vec3(0.961, 0.784, 0.298); // #F5C84C Turmeric Gold
+    vec3 gradD = vec3(0.969, 0.937, 0.902); // #F7EFE6 Warm Bone highlight
+    vec3 sheenGrad = mix(gradA, gradB, smoothstep(0.15, 0.55, vUv.x + vUv.y * 0.35));
+    sheenGrad = mix(sheenGrad, gradC, smoothstep(0.45, 0.88, diag));
+    vec3 sheenColor = mix(sheenGrad, gradD, band * 0.35);
+
+    float logoLum = dot(logoRgb, vec3(0.299, 0.587, 0.114));
+    vec3 richLogo = logoRgb * inkGrain + sheenGrad * (0.045 + 0.035 * uFlagStrength) * logoMask;
+    richLogo += sheenColor * band * (0.14 + 0.16 * logoLum) * logoMask;
+
+    surface = mix(parch.rgb, clamp(richLogo, 0.0, 1.0), logoA);
+    surface = applyTowerSignals(surface, logoSample, vUv, uTime, uSignalActive);
   }
 
   vec3 n = normalize(vNormal);
@@ -236,6 +377,7 @@ const PaperCrumple = ({
 
     let disposed = false;
     let builtSet: LeftLogoPaperSet | null = null;
+    let loadedImg: HTMLImageElement | null = null;
     let readyReported = false;
 
     const reportReady = () => {
@@ -246,9 +388,15 @@ const PaperCrumple = ({
     };
 
     const triggerFallback = (fallbackUrl = '') => {
+      if (disposed) return;
+      let resolvedUrl = fallbackUrl || builtSet?.fallbackUrl || '';
+      if (!resolvedUrl && loadedImg) {
+        builtSet = createLeftLogoPaperSet(loadedImg, width, height, true);
+        resolvedUrl = builtSet.fallbackUrl;
+      }
       queueMicrotask(() => {
         if (disposed) return;
-        setFallbackState({ src, active: true, url: fallbackUrl || builtSet?.fallbackUrl || src });
+        setFallbackState({ src, active: true, url: resolvedUrl || src });
         reportReady();
       });
     };
@@ -261,7 +409,7 @@ const PaperCrumple = ({
       reducedImg.crossOrigin = 'anonymous';
       reducedImg.onload = () => {
         if (disposed) return;
-        builtSet = createLeftLogoPaperSet(reducedImg, width, height);
+        builtSet = createLeftLogoPaperSet(reducedImg, width, height, true);
         triggerFallback(builtSet.fallbackUrl);
       };
       reducedImg.onerror = () => triggerFallback(src);
@@ -283,7 +431,7 @@ const PaperCrumple = ({
       fbImg.crossOrigin = 'anonymous';
       fbImg.onload = () => {
         if (!disposed) {
-          builtSet = createLeftLogoPaperSet(fbImg, width, height);
+          builtSet = createLeftLogoPaperSet(fbImg, width, height, true);
           triggerFallback(builtSet.fallbackUrl);
         }
       };
@@ -310,9 +458,14 @@ const PaperCrumple = ({
     let uRotationLoc: WebGLUniformLocation | null = null;
     let uFlagTimeLoc: WebGLUniformLocation | null = null;
     let uFlagStrengthLoc: WebGLUniformLocation | null = null;
+    let uTimeLoc: WebGLUniformLocation | null = null;
     let uParchmentTexLoc: WebGLUniformLocation | null = null;
     let uLogoInkTexLoc: WebGLUniformLocation | null = null;
     let uPaperColorLoc: WebGLUniformLocation | null = null;
+    let uTowerCenterLoc: WebGLUniformLocation | null = null;
+    let uTowerScaleLoc: WebGLUniformLocation | null = null;
+    let uPaperAspectLoc: WebGLUniformLocation | null = null;
+    let uSignalActiveLoc: WebGLUniformLocation | null = null;
 
     let aSparkDataLoc = -1;
     let uSparkProjLoc: WebGLUniformLocation | null = null;
@@ -336,6 +489,7 @@ const PaperCrumple = ({
     let flagTime = 0;
     let flagStrength = activeRef.current ? 0.22 : 0;
     let emberTime = 0;
+    let signalActive = 0;
     let lastFrameTime = 0;
     let currentDpr = 1;
 
@@ -390,9 +544,15 @@ const PaperCrumple = ({
       gl.uniform1f(uAspectLoc, sheetAspect);
       gl.uniform1f(uScrambleLoc, 0.008);
       gl.uniform1f(uRotationLoc, rotRad);
+      const towerMetrics = builtSet.towerMetrics;
       gl.uniform1f(uFlagTimeLoc, flagTime);
       gl.uniform1f(uFlagStrengthLoc, flagStrength);
+      gl.uniform1f(uTimeLoc, emberTime);
       gl.uniform3f(uPaperColorLoc, paperColor[0], paperColor[1], paperColor[2]);
+      gl.uniform2f(uTowerCenterLoc, towerMetrics.centerUv[0], towerMetrics.centerUv[1]);
+      gl.uniform1f(uTowerScaleLoc, towerMetrics.logoScale);
+      gl.uniform1f(uPaperAspectLoc, 1 / Math.max(0.25, sheetAspect));
+      gl.uniform1f(uSignalActiveLoc, signalActive);
 
       gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
       gl.disableVertexAttribArray(aUvLoc);
@@ -435,6 +595,13 @@ const PaperCrumple = ({
       const dt = lastFrameTime ? Math.min(0.033, (now - lastFrameTime) / 1000) : 1 / 60;
       lastFrameTime = now;
       emberTime += dt;
+
+      const targetSignal = activeRef.current && !reduceMotion ? 1 : 0;
+      if (signalActive < targetSignal) {
+        signalActive = Math.min(targetSignal, signalActive + dt / 0.4);
+      } else if (signalActive > targetSignal) {
+        signalActive = Math.max(targetSignal, signalActive - dt / 0.25);
+      }
 
       if (flagWave) {
         breezeClock += dt;
@@ -481,7 +648,7 @@ const PaperCrumple = ({
       const rootH = Math.max(1, rect.height);
       const cw = rootW + BLEED_PX * 2;
       const ch = rootH + BLEED_PX * 2;
-      currentDpr = Math.min(window.devicePixelRatio || 1, 1.2);
+      currentDpr = Math.min(window.devicePixelRatio || 1, 1.35);
 
       canvas.width = Math.round(cw * currentDpr);
       canvas.height = Math.round(ch * currentDpr);
@@ -547,7 +714,7 @@ const PaperCrumple = ({
           rafId = 0;
         }
         flagStrength = 0;
-        triggerFallback(builtSet?.fallbackUrl || src);
+        triggerFallback();
       }
     };
 
@@ -558,34 +725,47 @@ const PaperCrumple = ({
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      triggerFallback(builtSet?.fallbackUrl || src);
+      triggerFallback();
     };
 
     document.addEventListener('visibilitychange', handleVisibility);
     media.addEventListener('change', handleMotionChange);
     canvas.addEventListener('webglcontextlost', handleContextLost);
 
-    const uploadCanvasTex = (tex: WebGLTexture, srcCanvas: HTMLCanvasElement) => {
+    const uploadCanvasTex = (
+      tex: WebGLTexture,
+      srcCanvas: HTMLCanvasElement,
+      mipmapped = false,
+    ) => {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, mipmapped ? 1 : 0);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
+      const isPot =
+        (srcCanvas.width & (srcCanvas.width - 1)) === 0 &&
+        (srcCanvas.height & (srcCanvas.height - 1)) === 0;
+      if (mipmapped && isPot) {
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      } else {
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      }
     };
 
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
+      loadedImg = img;
       void (async () => {
-        // Frame 1: Yield past initial mount paint before synthesizing parchment & logo ink
+        // Frame 1: Yield past initial mount paint before synthesizing parchment & full-color logo
         await yieldFrame();
         if (disposed || contextLost) return;
-        builtSet = createLeftLogoPaperSet(img, width, height);
+        builtSet = createLeftLogoPaperSet(img, width, height, false);
 
-        // Frame 2: Yield before GLSL shader compilation, texture uploads & hidden pre-warm draw
+        // Frame 2: Yield before GLSL shader compilation, mipmap uploads & static pre-warm draw
         await yieldFrame();
         if (disposed || contextLost) return;
 
@@ -606,6 +786,7 @@ const PaperCrumple = ({
           !parchmentTex ||
           !logoInkTex
         ) {
+          builtSet = createLeftLogoPaperSet(img, width, height, true);
           triggerFallback(builtSet.fallbackUrl);
           return;
         }
@@ -627,17 +808,22 @@ const PaperCrumple = ({
         uRotationLoc = gl.getUniformLocation(paperProgram, 'uRotation');
         uFlagTimeLoc = gl.getUniformLocation(paperProgram, 'uFlagTime');
         uFlagStrengthLoc = gl.getUniformLocation(paperProgram, 'uFlagStrength');
+        uTimeLoc = gl.getUniformLocation(paperProgram, 'uTime');
         uParchmentTexLoc = gl.getUniformLocation(paperProgram, 'uParchmentTex');
         uLogoInkTexLoc = gl.getUniformLocation(paperProgram, 'uLogoInkTex');
         uPaperColorLoc = gl.getUniformLocation(paperProgram, 'uPaperColor');
+        uTowerCenterLoc = gl.getUniformLocation(paperProgram, 'uTowerCenter');
+        uTowerScaleLoc = gl.getUniformLocation(paperProgram, 'uTowerScale');
+        uPaperAspectLoc = gl.getUniformLocation(paperProgram, 'uPaperAspect');
+        uSignalActiveLoc = gl.getUniformLocation(paperProgram, 'uSignalActive');
 
         aSparkDataLoc = gl.getAttribLocation(sparkProgram, 'aSparkData');
         uSparkProjLoc = gl.getUniformLocation(sparkProgram, 'uProj');
         uSparkCamZLoc = gl.getUniformLocation(sparkProgram, 'uCamZ');
         uSparkDprLoc = gl.getUniformLocation(sparkProgram, 'uDpr');
 
-        uploadCanvasTex(parchmentTex, builtSet.parchmentCanvas);
-        uploadCanvasTex(logoInkTex, builtSet.logoInkCanvas);
+        uploadCanvasTex(parchmentTex, builtSet.parchmentCanvas, false);
+        uploadCanvasTex(logoInkTex, builtSet.logoInkCanvas, true);
 
         textureReady = true;
         resize();

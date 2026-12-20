@@ -8,6 +8,8 @@ export interface TextBounds {
 export interface ParchmentParagraphSpec {
   brandPrefix?: string;
   text: string;
+  align?: 'left' | 'center';
+  role?: 'heading' | 'subheading' | 'body';
 }
 
 export interface BurnGlyph {
@@ -33,11 +35,15 @@ export interface BurnLine {
 }
 
 export interface ParchmentLayout {
+  variant?: 'card' | 'banner';
   cssWidth: number;
   cssHeight: number;
   texWidth: number;
   texHeight: number;
   scale: number;
+  parchTexWidth: number;
+  parchTexHeight: number;
+  parchScale: number;
   fontFamily: string;
   safeClearPx: number;
   textBoundsTex: TextBounds;
@@ -45,6 +51,13 @@ export interface ParchmentLayout {
   lines: BurnLine[];
   allGlyphs: BurnGlyph[];
   paraTotals: number[];
+}
+
+export interface ParchmentLayoutOptions {
+  variant?: 'card' | 'banner';
+  heading?: string;
+  subheading?: string;
+  headingScale?: number;
 }
 
 export interface PyrographyCanvasSet {
@@ -60,6 +73,11 @@ export interface PyrographyCanvasSet {
   fallbackUrl: string;
 }
 
+export interface TowerSignalMetrics {
+  centerUv: [number, number];
+  logoScale: number;
+}
+
 export interface LeftLogoPaperSet {
   width: number;
   height: number;
@@ -68,6 +86,7 @@ export interface LeftLogoPaperSet {
   logoInkCanvas: HTMLCanvasElement;
   safeBoundsUv: [number, number, number, number];
   safeClearUv: number;
+  towerMetrics: TowerSignalMetrics;
   fallbackUrl: string;
 }
 
@@ -104,6 +123,7 @@ export interface SparkPool {
 interface TextToken {
   text: string;
   isBrand: boolean;
+  isSubheading: boolean;
   paraIndex: number;
   isWhitespace: boolean;
 }
@@ -632,21 +652,128 @@ export function createBurntParchmentCanvas(
   return canvas;
 }
 
-/** Converts white-on-transparent Abacus'27 PNG into deep charred pyrography ink on burnt paper. */
+const LEFT_LOGO_CACHE = new Map<string, LeftLogoPaperSet>();
+
+/** Locates exact crimson antenna tower-head UV coordinates on ab.png canvas via a tiny centroid lock. */
+export function computeAbacusTowerMetrics(
+  ctx: CanvasRenderingContext2D,
+  canvasW: number,
+  canvasH: number,
+  drawX: number,
+  drawY: number,
+  drawW: number,
+  drawH: number,
+  flipY: boolean,
+): TowerSignalMetrics {
+  const safeCanvasW = Math.max(1, canvasW);
+  const safeCanvasH = Math.max(1, canvasH);
+  const estX = drawX + drawW * 0.252;
+  const estY = drawY + drawH * 0.102;
+  let cx = estX;
+  let cy = estY;
+
+  const halfW = Math.max(7, Math.round(drawW * 0.033));
+  const halfH = Math.max(7, Math.round(drawH * 0.032));
+  const sx = Math.max(0, Math.floor(estX - halfW));
+  const sy = Math.max(0, Math.floor(estY - halfH));
+  const ex = Math.min(safeCanvasW, Math.ceil(estX + halfW));
+  const ey = Math.min(safeCanvasH, Math.ceil(estY + halfH));
+  const sw = ex - sx;
+  const sh = ey - sy;
+
+  if (sw > 0 && sh > 0) {
+    try {
+      const { data } = ctx.getImageData(sx, sy, sw, sh);
+      const stepX = Math.max(1, Math.ceil(sw / 24));
+      const stepY = Math.max(1, Math.ceil(sh / 24));
+      const rows: Array<{ count: number; sumX: number; sumY: number; weight: number }> = [];
+      let maxRowCount = 0;
+
+      for (let py = 0; py < sh; py += stepY) {
+        let count = 0;
+        let rowSumX = 0;
+        let rowSumY = 0;
+        let rowWeight = 0;
+
+        for (let px = 0; px < sw; px += stepX) {
+          const idx = (py * sw + px) * 4;
+          const r = data[idx];
+          const g = data[idx + 1];
+          const a = data[idx + 3];
+          // Solid crimson tower orb pixels (excludes 24% drop shadow and anti-aliased fringe)
+          if (a >= 190 && r > 95 && r > g * 1.35) {
+            const w = a / 255;
+            count += 1;
+            rowSumX += (sx + px + 0.5) * w;
+            rowSumY += (sy + py + 0.5) * w;
+            rowWeight += w;
+          }
+        }
+
+        if (count > 0) {
+          rows.push({ count, sumX: rowSumX, sumY: rowSumY, weight: rowWeight });
+          if (count > maxRowCount) maxRowCount = count;
+        }
+      }
+
+      if (maxRowCount >= 3) {
+        const rowThreshold = Math.max(2, Math.floor(maxRowCount * 0.45));
+        let sumX = 0;
+        let sumY = 0;
+        let totalW = 0;
+        let matched = 0;
+        for (const row of rows) {
+          if (row.count >= rowThreshold) {
+            sumX += row.sumX;
+            sumY += row.sumY;
+            totalW += row.weight;
+            matched += row.count;
+          }
+        }
+        if (matched >= 6 && totalW > 0) {
+          cx = sumX / totalW;
+          cy = sumY / totalW;
+        }
+      }
+    } catch {
+      // Fall back cleanly to proportional tower anchor if readback is unavailable
+    }
+  }
+
+  const u = Math.max(0, Math.min(1, cx / safeCanvasW));
+  const rawV = Math.max(0, Math.min(1, cy / safeCanvasH));
+  return {
+    centerUv: [u, flipY ? 1 - rawV : rawV],
+    logoScale: drawW / safeCanvasW,
+  };
+}
+
+/** Composites full-color ab.png onto a cached power-of-two texture + warm ember-backed burnt parchment. */
 export function createLeftLogoPaperSet(
   image: HTMLImageElement,
   cssWidth = 320,
   cssHeight = 320,
+  renderFallback = false,
 ): LeftLogoPaperSet {
+  const isCompactScreen = typeof window !== 'undefined' && window.innerWidth < 640;
+  const logoRes = isCompactScreen ? 512 : 1024;
+  const srcKey = image.currentSrc || image.src || 'ab-logo';
+  const cacheKey = `${srcKey}:${logoRes}:${cssWidth}x${cssHeight}`;
+  const cached = LEFT_LOGO_CACHE.get(cacheKey);
+  if (cached && (!renderFallback || cached.fallbackUrl)) {
+    return cached;
+  }
+
   const dpr =
     typeof window !== 'undefined' ? Math.min(1.2, Math.max(1.0, window.devicePixelRatio || 1)) : 1.2;
   const texW = Math.min(440, Math.round(cssWidth * dpr * 1.1));
   const scale = texW / Math.max(1, cssWidth);
   const texH = Math.round(cssHeight * scale);
 
-  // Safe inner logo zone (~14.5% margins -> zero corner/rim charring reaches artwork)
-  const marginX = Math.round(texW * 0.145);
-  const marginY = Math.round(texH * 0.145);
+  // Safe inner logo zone (~13.8% margins -> keeps antenna arcs, USB plug & ABACUS 20/27 clear of char)
+  const safeInsetFrac = 0.138;
+  const marginX = Math.round(texW * safeInsetFrac);
+  const marginY = Math.round(texH * safeInsetFrac);
   const safeBoundsTex: TextBounds = {
     left: marginX,
     top: marginY,
@@ -655,92 +782,141 @@ export function createLeftLogoPaperSet(
   };
   const safeClearPx = 12 * scale;
 
-  const parchmentCanvas = createBurntParchmentCanvas(
-    texW,
-    texH,
-    scale,
-    safeBoundsTex,
-    safeClearPx,
-    'left-logo',
-    202711,
-  );
+  const parchmentCanvas = cached
+    ? cached.parchmentCanvas
+    : (() => {
+        const baseParch = createBurntParchmentCanvas(
+          texW,
+          texH,
+          scale,
+          safeBoundsTex,
+          safeClearPx,
+          'left-logo',
+          202711,
+        );
+        const clone = document.createElement('canvas');
+        clone.width = texW;
+        clone.height = texH;
+        const pctx = clone.getContext('2d');
+        if (pctx) {
+          pctx.drawImage(baseParch, 0, 0);
+          // One-time baked radial warm ember aura matching ab.png crimson-orange-gold palette
+          const cx = texW * 0.5;
+          const cy = texH * 0.5;
+          const auraR = Math.min(texW, texH) * 0.44;
+          const aura = pctx.createRadialGradient(cx, cy, auraR * 0.08, cx, cy, auraR);
+          aura.addColorStop(0, 'rgba(242, 169, 60, 0.14)');
+          aura.addColorStop(0.55, 'rgba(216, 64, 44, 0.09)');
+          aura.addColorStop(1, 'rgba(140, 74, 47, 0)');
+          pctx.fillStyle = aura;
+          pctx.beginPath();
+          pctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+          pctx.fill();
+        }
+        return clone;
+      })();
 
-  const logoInkCanvas = document.createElement('canvas');
-  logoInkCanvas.width = texW;
-  logoInkCanvas.height = texH;
-  const ictx = logoInkCanvas.getContext('2d');
-
-  // Compute centered logo draw box inside safe zone
-  const boxW = safeBoundsTex.right - safeBoundsTex.left;
-  const boxH = safeBoundsTex.bottom - safeBoundsTex.top;
-  const natW = image.naturalWidth || boxW;
-  const natH = image.naturalHeight || boxH;
-  const fit = Math.min(boxW / natW, boxH / natH);
+  let logoInkCanvas = cached?.logoInkCanvas;
+  let towerMetrics = cached?.towerMetrics;
+  const logoMargin = Math.round(logoRes * safeInsetFrac);
+  const boxSize = logoRes - logoMargin * 2;
+  const natW = image.naturalWidth || boxSize;
+  const natH = image.naturalHeight || boxSize;
+  const fit = Math.min(boxSize / natW, boxSize / natH);
   const drawW = natW * fit;
   const drawH = natH * fit;
-  const drawX = (texW - drawW) * 0.5;
-  const drawY = (texH - drawH) * 0.5;
+  const drawX = (logoRes - drawW) * 0.5;
+  const drawY = (logoRes - drawH) * 0.5;
 
-  // Build tinted alpha masks from white/transparent PNG using offscreen helper canvases
-  const makeTintedMask = (fill: string | CanvasGradient) => {
-    const tmp = document.createElement('canvas');
-    tmp.width = texW;
-    tmp.height = texH;
-    const tctx = tmp.getContext('2d');
-    if (!tctx) return tmp;
-    tctx.drawImage(image, drawX, drawY, drawW, drawH);
-    tctx.globalCompositeOperation = 'source-in';
-    tctx.fillStyle = fill;
-    tctx.fillRect(0, 0, texW, texH);
-    return tmp;
-  };
+  if (!logoInkCanvas) {
+    logoInkCanvas = document.createElement('canvas');
+    logoInkCanvas.width = logoRes;
+    logoInkCanvas.height = logoRes;
+    const ictx = logoInkCanvas.getContext('2d');
 
-  if (ictx) {
-    // Pass 1: Fast offset warm heat-scorch halo (zero shadowBlur overhead)
-    const haloMask = makeTintedMask('rgba(110, 48, 12, 0.24)');
-    const haloOff = 1.2 * scale;
-    ictx.drawImage(haloMask, -haloOff, -haloOff);
-    ictx.drawImage(haloMask, haloOff, haloOff);
+    if (ictx) {
+      ictx.imageSmoothingEnabled = true;
+      ictx.imageSmoothingQuality = 'high';
 
-    // Pass 2: Subtle lower-right pressed-in deboss light rim (+1px, +1px)
-    const rimMask = makeTintedMask('rgba(249, 234, 208, 0.38)');
-    ictx.drawImage(rimMask, 1.0 * scale, 1.0 * scale);
+      // Crisp grounded silhouette shadow (+2px, +3px in CSS display space, zero shadowBlur)
+      const shadowCanvas = document.createElement('canvas');
+      shadowCanvas.width = logoRes;
+      shadowCanvas.height = logoRes;
+      const sctx = shadowCanvas.getContext('2d');
+      if (sctx) {
+        sctx.imageSmoothingEnabled = true;
+        sctx.imageSmoothingQuality = 'high';
+        sctx.drawImage(image, drawX, drawY, drawW, drawH);
+        sctx.globalCompositeOperation = 'source-in';
+        sctx.fillStyle = 'rgba(34, 11, 5, 0.24)';
+        sctx.fillRect(0, 0, logoRes, logoRes);
 
-    // Pass 3 & 4: Deep espresso-soot fill + subtle top-left inner bevel inside logo silhouette
-    const coreCanvas = document.createElement('canvas');
-    coreCanvas.width = texW;
-    coreCanvas.height = texH;
-    const cctx = coreCanvas.getContext('2d');
-    if (cctx) {
-      cctx.drawImage(image, drawX, drawY, drawW, drawH);
-      cctx.globalCompositeOperation = 'source-in';
-      cctx.fillStyle = '#0A0200';
-      cctx.fillRect(0, 0, texW, texH);
+        const cssToLogo = logoRes / Math.max(1, cssWidth);
+        ictx.drawImage(shadowCanvas, 2 * cssToLogo, 3 * cssToLogo);
+      }
 
-      cctx.globalCompositeOperation = 'source-atop';
-      const inkGrad = cctx.createLinearGradient(0, drawY, 0, drawY + drawH);
-      inkGrad.addColorStop(0, '#180803');
-      inkGrad.addColorStop(1, '#0D0301');
-      const innerFill = makeTintedMask(inkGrad);
-      cctx.drawImage(innerFill, 0.9 * scale, 0.9 * scale);
-
-      ictx.drawImage(coreCanvas, 0, 0);
+      // Draw full-color ab.png cleanly without any monochrome tinting or white-keying
+      ictx.drawImage(image, drawX, drawY, drawW, drawH);
+      towerMetrics = computeAbacusTowerMetrics(
+        ictx,
+        logoRes,
+        logoRes,
+        drawX,
+        drawY,
+        drawW,
+        drawH,
+        true,
+      );
     }
   }
 
-  // Static fallback composite image (used for reduced motion or WebGL failure)
-  const fallbackCanvas = document.createElement('canvas');
-  fallbackCanvas.width = texW;
-  fallbackCanvas.height = texH;
-  const fctx = fallbackCanvas.getContext('2d');
-  if (fctx) {
-    fctx.drawImage(parchmentCanvas, 0, 0);
-    fctx.drawImage(logoInkCanvas, 0, 0);
+  if (!towerMetrics) {
+    const existingCtx = logoInkCanvas.getContext('2d');
+    towerMetrics = existingCtx
+      ? computeAbacusTowerMetrics(existingCtx, logoRes, logoRes, drawX, drawY, drawW, drawH, true)
+      : {
+          centerUv: [
+            (drawX + drawW * 0.252) / logoRes,
+            1 - (drawY + drawH * 0.102) / logoRes,
+          ],
+          logoScale: drawW / logoRes,
+        };
   }
-  const fallbackUrl =
-    typeof fallbackCanvas.toDataURL === 'function' ? fallbackCanvas.toDataURL('image/png') : '';
 
-  return {
+  let fallbackUrl = cached?.fallbackUrl ?? '';
+  if (renderFallback && !fallbackUrl) {
+    const fallbackCanvas = document.createElement('canvas');
+    fallbackCanvas.width = logoRes;
+    fallbackCanvas.height = logoRes;
+    const fctx = fallbackCanvas.getContext('2d');
+    if (fctx) {
+      fctx.imageSmoothingEnabled = true;
+      fctx.imageSmoothingQuality = 'high';
+      fctx.drawImage(parchmentCanvas, 0, 0, logoRes, logoRes);
+      fctx.drawImage(logoInkCanvas, 0, 0);
+
+      // Subtle static matching crimson -> marigold -> gold sheen for reduced-motion fallback
+      const tintCanvas = document.createElement('canvas');
+      tintCanvas.width = logoRes;
+      tintCanvas.height = logoRes;
+      const tctx = tintCanvas.getContext('2d');
+      if (tctx) {
+        tctx.drawImage(image, drawX, drawY, drawW, drawH);
+        tctx.globalCompositeOperation = 'source-in';
+        const grad = tctx.createLinearGradient(drawX, drawY, drawX + drawW, drawY + drawH);
+        grad.addColorStop(0, 'rgba(216, 64, 44, 0.06)');
+        grad.addColorStop(0.5, 'rgba(242, 169, 60, 0.06)');
+        grad.addColorStop(1, 'rgba(245, 200, 76, 0.06)');
+        tctx.fillStyle = grad;
+        tctx.fillRect(0, 0, logoRes, logoRes);
+        fctx.drawImage(tintCanvas, 0, 0);
+      }
+    }
+    fallbackUrl =
+      typeof fallbackCanvas.toDataURL === 'function' ? fallbackCanvas.toDataURL('image/png') : '';
+  }
+
+  const result: LeftLogoPaperSet = {
     width: cssWidth,
     height: cssHeight,
     aspect: texH / Math.max(1, texW),
@@ -753,8 +929,17 @@ export function createLeftLogoPaperSet(
       1 - safeBoundsTex.top / texH,
     ],
     safeClearUv: safeClearPx / texW,
+    towerMetrics,
     fallbackUrl,
   };
+
+  if (LEFT_LOGO_CACHE.size >= 4) {
+    const oldestKey = LEFT_LOGO_CACHE.keys().next().value;
+    if (oldestKey) LEFT_LOGO_CACHE.delete(oldestKey);
+  }
+  LEFT_LOGO_CACHE.set(cacheKey, result);
+
+  return result;
 }
 
 /** Allocates zero-GC corner-flame-synced spark + active typing stylus particle system shared by both sheets. */
@@ -969,8 +1154,9 @@ export function createSparkPool(sparkCount: number, seedBase: number): SparkPool
 
 function tokenizeParagraphs(paragraphs: ParchmentParagraphSpec[]): TextToken[][] {
   return paragraphs.map((para, paraIndex) => {
+    const isSubheading = para.role === 'subheading';
     const tokens: TextToken[] = [];
-    const pushSegment = (segmentText: string, isBrand: boolean) => {
+    const pushSegment = (segmentText: string, isBrand: boolean, subheadingFlag: boolean) => {
       if (!segmentText) return;
       const parts = segmentText.split(/(\s+)/);
       for (const part of parts) {
@@ -978,6 +1164,7 @@ function tokenizeParagraphs(paragraphs: ParchmentParagraphSpec[]): TextToken[][]
         tokens.push({
           text: part,
           isBrand,
+          isSubheading: subheadingFlag,
           paraIndex,
           isWhitespace: /^\s+$/.test(part),
         });
@@ -985,9 +1172,9 @@ function tokenizeParagraphs(paragraphs: ParchmentParagraphSpec[]): TextToken[][]
     };
 
     if (para.brandPrefix) {
-      pushSegment(para.brandPrefix, true);
+      pushSegment(para.brandPrefix, true, false);
     }
-    pushSegment(para.text, false);
+    pushSegment(para.text, false, isSubheading);
     return tokens;
   });
 }
@@ -1024,46 +1211,91 @@ export function measureParchmentLayout(
   cssWidth: number,
   paragraphs: ParchmentParagraphSpec[],
   fontFamily: string,
+  options?: ParchmentLayoutOptions,
 ): ParchmentLayout {
+  const variant = options?.variant ?? 'card';
+  const isBanner = variant === 'banner';
   const safeCssW = Math.max(280, Math.round(cssWidth));
   const isCompact = safeCssW < 640;
 
-  const marginXCss = isCompact
-    ? Math.min(38, Math.max(32, Math.round(safeCssW * 0.095)))
-    : Math.min(64, Math.max(54, Math.round(safeCssW * 0.092)));
-  const marginYCss = isCompact
-    ? Math.min(38, Math.max(32, Math.round(safeCssW * 0.095)))
-    : Math.min(62, Math.max(52, Math.round(safeCssW * 0.088)));
-
+  let marginXCss: number;
+  let marginYCss: number;
   let bodyCssSize: number;
-  if (safeCssW >= 500) {
-    bodyCssSize = Math.min(16.6, Math.max(14.8, safeCssW * 0.025));
-  } else if (safeCssW >= 420) {
-    bodyCssSize = Math.max(13.2, safeCssW * 0.0295);
+  let lineHeightCss: number;
+  let letterSpacingCss: number;
+  let paragraphGapCss: number;
+
+  if (isBanner) {
+    if (safeCssW >= 1024) {
+      // Compact horizontal safe zone: ~84% interior width (~8% left/right margin)
+      marginXCss = Math.min(86, Math.max(72, Math.round(safeCssW * 0.08)));
+      marginYCss = 36;
+      bodyCssSize = Math.min(18.0, Math.max(17.0, safeCssW * 0.0165));
+      lineHeightCss = bodyCssSize * 1.48;
+      letterSpacingCss = 0.28;
+    } else if (safeCssW >= 768) {
+      marginXCss = Math.min(72, Math.max(54, Math.round(safeCssW * 0.086)));
+      marginYCss = 34;
+      bodyCssSize = Math.min(16.6, Math.max(14.8, safeCssW * 0.019));
+      lineHeightCss = bodyCssSize * 1.48;
+      letterSpacingCss = 0.28;
+    } else {
+      marginXCss = Math.min(40, Math.max(28, Math.round(safeCssW * 0.088)));
+      marginYCss = 32;
+      bodyCssSize = Math.min(14.6, Math.max(13.2, safeCssW * 0.036));
+      lineHeightCss = bodyCssSize * 1.52;
+      letterSpacingCss = 0.22;
+    }
+    paragraphGapCss = bodyCssSize * 0.85;
   } else {
-    bodyCssSize = Math.max(11.4, Math.min(13.5, safeCssW * 0.0335));
+    marginXCss = isCompact
+      ? Math.min(38, Math.max(32, Math.round(safeCssW * 0.095)))
+      : Math.min(64, Math.max(54, Math.round(safeCssW * 0.092)));
+    marginYCss = isCompact
+      ? Math.min(38, Math.max(32, Math.round(safeCssW * 0.095)))
+      : Math.min(62, Math.max(52, Math.round(safeCssW * 0.088)));
+
+    if (safeCssW >= 500) {
+      bodyCssSize = Math.min(17.6, Math.max(15.4, safeCssW * 0.0265));
+    } else if (safeCssW >= 420) {
+      bodyCssSize = Math.max(13.6, safeCssW * 0.0305);
+    } else {
+      bodyCssSize = Math.max(12.2, Math.min(14.0, safeCssW * 0.035));
+    }
+    lineHeightCss = bodyCssSize * 1.76;
+    letterSpacingCss = Math.max(0.24, bodyCssSize * 0.02);
+    paragraphGapCss = bodyCssSize * 1.08;
   }
 
-  // ABACUS'27 noticeably dominates at 1.45x body size
-  const brandCssSize = bodyCssSize * 1.45;
-  const lineHeightCss = bodyCssSize * 1.82;
-  const letterSpacingCss = bodyCssSize * 0.025;
-  const paragraphGapCss = bodyCssSize * 1.12;
+  const resolvedHeadingScale = options?.headingScale ?? (isBanner ? 2.05 : 1.45);
+  const brandCssSize = bodyCssSize * resolvedHeadingScale;
+  const subheadingCssSize = isBanner
+    ? bodyCssSize * (safeCssW >= 640 ? 1.14 : 1.1)
+    : bodyCssSize;
 
-  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1.2;
-  const desiredScale = Math.min(1.2, Math.max(1.0, dpr));
-  const texWidth = Math.min(640, Math.max(320, Math.round(safeCssW * desiredScale)));
+  // Decoupled high-DPI text canvas (up to 1800px wide) vs lean cached parchment (up to 768px wide)
+  const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1.5;
+  const textDpr = Math.min(rawDpr, 1.75);
+  const texWidth = Math.min(1800, Math.max(768, Math.round(safeCssW * textDpr)));
   const scale = texWidth / safeCssW;
+
+  const parchTexWidth = Math.min(768, safeCssW);
+  const parchScale = parchTexWidth / safeCssW;
 
   const bodyPx = bodyCssSize * scale;
   const brandPx = brandCssSize * scale;
+  const subheadingPx = subheadingCssSize * scale;
   const lineHeightPx = lineHeightCss * scale;
   const trackingBodyPx = letterSpacingCss * scale;
-  const trackingBrandPx = letterSpacingCss * 1.32 * scale;
+  const trackingBrandPx = isBanner
+    ? Math.max(bodyCssSize * 0.075, 1.2) * scale
+    : Math.max(letterSpacingCss * 1.25, 0.35) * scale;
+  const trackingSubPx = Math.max(letterSpacingCss * 1.2, 0.32) * scale;
   const marginXPx = marginXCss * scale;
   const marginYPx = marginYCss * scale;
   const paragraphGapPx = paragraphGapCss * scale;
-  const maxLineWidth = Math.max(120, texWidth - marginXPx * 2);
+  const availableLineWidth = Math.max(120, texWidth - marginXPx * 2);
+  const bodyMaxLineWidth = availableLineWidth;
 
   const measureCanvas = document.createElement('canvas');
   measureCanvas.width = 16;
@@ -1075,16 +1307,23 @@ export function measureParchmentLayout(
   const paraTotals: number[] = paragraphs.map(() => 0);
 
   if (!mctx) {
-    const cssHeight = Math.max(380, Math.round(safeCssW * 0.78));
+    const cssHeight = isBanner && safeCssW >= 768
+      ? Math.round(safeCssW / (safeCssW >= 1024 ? 3.15 : 2.4))
+      : Math.max(380, Math.round(safeCssW * 0.78));
     const texHeight = Math.round(cssHeight * scale);
+    const parchTexHeight = Math.round(cssHeight * parchScale);
     return {
+      variant,
       cssWidth: safeCssW,
       cssHeight,
       texWidth,
       texHeight,
       scale,
+      parchTexWidth,
+      parchTexHeight,
+      parchScale,
       fontFamily,
-      safeClearPx: 14 * scale,
+      safeClearPx: 13 * scale,
       textBoundsTex: {
         left: marginXPx,
         top: marginYPx,
@@ -1104,12 +1343,22 @@ export function measureParchmentLayout(
   }
 
   mctx.font = `400 ${bodyPx.toFixed(2)}px ${fontFamily}`;
-  const spaceAdvBody = mctx.measureText(' ').width + trackingBodyPx * 0.9;
+  const spaceAdvBody = mctx.measureText(' ').width + trackingBodyPx * 0.85;
   mctx.font = `400 ${brandPx.toFixed(2)}px ${fontFamily}`;
-  const spaceAdvBrand = mctx.measureText(' ').width + trackingBrandPx * 0.9;
+  const spaceAdvBrand = mctx.measureText(' ').width + trackingBrandPx * 0.85;
+  mctx.font = `400 ${subheadingPx.toFixed(2)}px ${fontFamily}`;
+  const spaceAdvSub = mctx.measureText(' ').width + trackingSubPx * 0.85;
 
   const tokenizedParas = tokenizeParagraphs(paragraphs);
-  let cursorY = marginYPx + brandPx * 0.98;
+  const firstRole = paragraphs[0]?.role ?? 'body';
+  const firstHasBrand = Boolean(paragraphs[0]?.brandPrefix);
+  let cursorY =
+    marginYPx +
+    (firstHasBrand || firstRole === 'heading'
+      ? brandPx * 0.92
+      : firstRole === 'subheading'
+        ? subheadingPx * 0.92
+        : bodyPx * 0.94);
   let globalIndex = 0;
   let lineIndex = 0;
 
@@ -1120,9 +1369,20 @@ export function measureParchmentLayout(
 
   for (let pIdx = 0; pIdx < tokenizedParas.length; pIdx++) {
     const tokens = tokenizedParas[pIdx];
-    let penX = marginXPx;
+    const spec = paragraphs[pIdx];
+    const paraRole = spec?.role ?? 'body';
+    const isCentered = spec?.align === 'center' || isBanner;
+    const paraMaxW = paraRole === 'body' ? bodyMaxLineWidth : availableLineWidth;
+    const paraStartX = isCentered ? (texWidth - paraMaxW) * 0.5 : marginXPx;
+
+    let penX = paraStartX;
     let currentLineGlyphs: BurnGlyph[] = [];
-    let currentMaxFont = pIdx === 0 ? brandPx : bodyPx;
+    let currentMaxFont =
+      spec?.brandPrefix || paraRole === 'heading'
+        ? brandPx
+        : paraRole === 'subheading'
+          ? subheadingPx
+          : bodyPx;
     let pendingSpaceWidth = 0;
     let pendingSpaceToken: TextToken | null = null;
     let pendingSpaceSrcIndex = 0;
@@ -1130,22 +1390,62 @@ export function measureParchmentLayout(
 
     const flushLine = () => {
       if (currentLineGlyphs.length === 0) return;
-      const top = cursorY - currentMaxFont * 0.98;
-      const bottom = cursorY + currentMaxFont * 0.36;
+
+      if (isCentered) {
+        let firstVisible = 0;
+        while (
+          firstVisible < currentLineGlyphs.length &&
+          currentLineGlyphs[firstVisible].char === ' '
+        ) {
+          firstVisible += 1;
+        }
+        let lastVisible = currentLineGlyphs.length - 1;
+        while (lastVisible >= firstVisible && currentLineGlyphs[lastVisible].char === ' ') {
+          lastVisible -= 1;
+        }
+        if (lastVisible >= firstVisible) {
+          const startX = currentLineGlyphs[firstVisible].x;
+          const endX = currentLineGlyphs[lastVisible].x + currentLineGlyphs[lastVisible].width;
+          const shiftX = (texWidth - (endX - startX)) * 0.5 - startX;
+          if (Math.abs(shiftX) > 0.01) {
+            for (const g of currentLineGlyphs) {
+              g.x += shiftX;
+            }
+          }
+        }
+      }
+
+      for (const g of currentLineGlyphs) {
+        if (g.char === ' ') continue;
+        minLeft = Math.min(minLeft, g.x - 2 * scale);
+        minTop = Math.min(minTop, g.baselineY - g.fontSize * 0.84);
+        maxRight = Math.max(maxRight, g.x + g.width + 2 * scale);
+        maxBottom = Math.max(maxBottom, g.baselineY + g.fontSize * 0.24);
+      }
+
+      const snappedBaseline = Math.round(cursorY);
+      const top = snappedBaseline - currentMaxFont * 0.94;
+      const bottom = snappedBaseline + currentMaxFont * 0.34;
       const hadBrand = currentLineGlyphs.some((g) => g.isBrand);
       lines.push({
         index: lineIndex,
         top,
         bottom,
-        baselineY: cursorY,
+        baselineY: snappedBaseline,
         maxFontSize: currentMaxFont,
         glyphs: currentLineGlyphs,
       });
       lineIndex += 1;
-      cursorY += lineHeightPx + (hadBrand ? bodyPx * 0.16 : 0);
+      if (paraRole === 'heading') {
+        cursorY += currentMaxFont * 0.95;
+      } else if (paraRole === 'subheading') {
+        cursorY += currentMaxFont * 1.28;
+      } else {
+        cursorY += lineHeightPx + (hadBrand ? bodyPx * 0.14 : 0);
+      }
       currentLineGlyphs = [];
-      currentMaxFont = bodyPx;
-      penX = marginXPx;
+      currentMaxFont = paraRole === 'subheading' ? subheadingPx : bodyPx;
+      penX = paraStartX;
       pendingSpaceWidth = 0;
       pendingSpaceToken = null;
     };
@@ -1154,7 +1454,11 @@ export function measureParchmentLayout(
       if (token.isWhitespace) {
         const wsCount = splitGraphemes(token.text).length;
         if (currentLineGlyphs.length > 0) {
-          pendingSpaceWidth = token.isBrand ? spaceAdvBrand : spaceAdvBody;
+          pendingSpaceWidth = token.isBrand
+            ? spaceAdvBrand
+            : token.isSubheading
+              ? spaceAdvSub
+              : spaceAdvBody;
           pendingSpaceToken = token;
           pendingSpaceSrcIndex = paraSrcCursor;
         }
@@ -1162,23 +1466,31 @@ export function measureParchmentLayout(
         continue;
       }
 
-      const fontPx = token.isBrand ? brandPx : bodyPx;
-      const trackingPx = token.isBrand ? trackingBrandPx : trackingBodyPx;
+      const fontPx = token.isBrand ? brandPx : token.isSubheading ? subheadingPx : bodyPx;
+      const trackingPx = token.isBrand
+        ? trackingBrandPx
+        : token.isSubheading
+          ? trackingSubPx
+          : trackingBodyPx;
       const measured = measureWordAdvances(mctx, token.text, fontPx, fontFamily, trackingPx);
 
       const spaceBefore = currentLineGlyphs.length > 0 ? pendingSpaceWidth : 0;
       if (
         currentLineGlyphs.length > 0 &&
-        penX + spaceBefore + measured.totalWidth > marginXPx + maxLineWidth
+        penX + spaceBefore + measured.totalWidth > paraStartX + paraMaxW
       ) {
         flushLine();
       } else if (pendingSpaceToken && currentLineGlyphs.length > 0) {
         const spaceGlyph: BurnGlyph = {
           char: ' ',
           x: penX,
-          baselineY: cursorY,
+          baselineY: Math.round(cursorY),
           width: pendingSpaceWidth,
-          fontSize: pendingSpaceToken.isBrand ? brandPx : bodyPx,
+          fontSize: pendingSpaceToken.isBrand
+            ? brandPx
+            : pendingSpaceToken.isSubheading
+              ? subheadingPx
+              : bodyPx,
           isBrand: pendingSpaceToken.isBrand,
           paraIndex: pIdx,
           srcIndex: pendingSpaceSrcIndex,
@@ -1201,7 +1513,7 @@ export function measureParchmentLayout(
         const glyph: BurnGlyph = {
           char: ch,
           x: penX,
-          baselineY: cursorY,
+          baselineY: Math.round(cursorY),
           width: w,
           fontSize: fontPx,
           isBrand: token.isBrand,
@@ -1215,11 +1527,6 @@ export function measureParchmentLayout(
         globalIndex += 1;
         paraSrcCursor += 1;
 
-        minLeft = Math.min(minLeft, penX - 2.5 * scale);
-        minTop = Math.min(minTop, cursorY - fontPx * 0.9);
-        maxRight = Math.max(maxRight, penX + w + 2.5 * scale);
-        maxBottom = Math.max(maxBottom, cursorY + fontPx * 0.3);
-
         penX += w;
       }
     }
@@ -1228,7 +1535,13 @@ export function measureParchmentLayout(
     paraTotals[pIdx] = paraSrcCursor;
 
     if (pIdx < tokenizedParas.length - 1) {
-      cursorY += paragraphGapPx;
+      if (paraRole === 'heading') {
+        cursorY += 0;
+      } else if (paraRole === 'subheading') {
+        cursorY += lineHeightPx * 0.42;
+      } else {
+        cursorY += paragraphGapPx;
+      }
     }
   }
 
@@ -1239,15 +1552,49 @@ export function measureParchmentLayout(
     maxBottom = marginYPx + 260 * scale;
   }
 
-  const contentBottom = maxBottom + marginYPx;
-  const cssHeight = Math.max(260, Math.ceil(contentBottom / scale));
+  let cssHeight: number;
+  if (isBanner) {
+    const textBlockCssH = Math.max(60, (maxBottom - minTop) / scale);
+    // Compact ~11.5-12.5% top and bottom parchment safe-zone margins derived from text block height
+    const tightVertMarginCss = Math.max(28, Math.min(46, Math.round(textBlockCssH * 0.165)));
+    const contentCssH = Math.ceil(textBlockCssH + tightVertMarginCss * 2);
+    const minLandscapeCssH =
+      safeCssW >= 1024
+        ? Math.round(safeCssW / 3.22)
+        : safeCssW >= 768
+          ? Math.round(safeCssW / 2.48)
+          : 0;
+    cssHeight = Math.max(minLandscapeCssH, contentCssH);
+  } else {
+    const contentBottom = maxBottom + marginYPx;
+    cssHeight = Math.max(260, Math.ceil(contentBottom / scale));
+  }
+
   const texHeight = Math.round(cssHeight * scale);
+  const parchTexHeight = Math.round(cssHeight * parchScale);
+
+  if (isBanner) {
+    const actualTextH = maxBottom - minTop;
+    const shiftY = (texHeight - actualTextH) * 0.5 - minTop;
+    for (const line of lines) {
+      const nextBase = Math.round(line.baselineY + shiftY);
+      const delta = nextBase - line.baselineY;
+      line.top += delta;
+      line.bottom += delta;
+      line.baselineY = nextBase;
+      for (const g of line.glyphs) {
+        g.baselineY = nextBase;
+      }
+    }
+    minTop = Math.round(minTop + shiftY);
+    maxBottom = Math.round(maxBottom + shiftY);
+  }
 
   const textBoundsTex: TextBounds = {
     left: Math.max(marginXPx * 0.85, minLeft),
-    top: Math.max(marginYPx * 0.85, minTop),
+    top: Math.max(marginYPx * 0.65, minTop),
     right: Math.min(texWidth - marginXPx * 0.85, maxRight),
-    bottom: Math.min(texHeight - marginYPx * 0.85, maxBottom),
+    bottom: Math.min(texHeight - marginYPx * 0.65, maxBottom),
   };
 
   const textBoundsUv: [number, number, number, number] = [
@@ -1258,13 +1605,17 @@ export function measureParchmentLayout(
   ];
 
   return {
+    variant,
     cssWidth: safeCssW,
     cssHeight,
     texWidth,
     texHeight,
     scale,
+    parchTexWidth,
+    parchTexHeight,
+    parchScale,
     fontFamily,
-    safeClearPx: 14.5 * scale,
+    safeClearPx: (isBanner ? 11.5 : 14.5) * scale,
     textBoundsTex,
     textBoundsUv,
     lines,
@@ -1307,62 +1658,86 @@ function drawBurnProgressionGlyphs(
 
   const { scale, fontFamily } = layout;
   const sctx = scratchCanvas.getContext('2d');
-  const haloOffset = 0.9 * scale;
 
   for (let i = 0; i < glyphs.length; i++) {
     const g = glyphs[i];
     if (g.char === ' ') continue;
     const age = agesSec[i];
-    const localY = g.baselineY - offsetY;
+    const drawX = Math.round(g.x);
+    const drawY = Math.round(g.baselineY - offsetY);
     targetCtx.font = `400 ${g.fontSize.toFixed(2)}px ${fontFamily}`;
 
-    // Stage 1 (0.00 -> 0.038s): Ignition Flash (#F7EFE6 / #F5C84C + #F2A93C)
-    // Stage 2 (0.038 -> 0.095s): Molten Sear (#D8402C -> #7A220B)
-    // Stage 3 (0.095 -> 0.160s): Charred Settle (#7A220B -> pitch-soot / espresso)
-    // Zero shadowBlur: 2 crisp fast offset translucent fills eliminate software Gaussian blur stutter
-    if (age < 0.038) {
-      targetCtx.fillStyle = 'rgba(245, 200, 76, 0.28)';
-    } else if (age < 0.095) {
-      targetCtx.fillStyle = 'rgba(216, 64, 44, 0.24)';
-    } else {
-      targetCtx.fillStyle = g.isBrand ? 'rgba(110, 48, 12, 0.26)' : 'rgba(110, 48, 12, 0.20)';
+    // Fast path for all settled glyphs (zero halo shadows or offset double-strokes on crisp Rye ink)
+    if (age >= 0.16) {
+      if (g.isBrand) {
+        // Subtle warm dark-amber outer sear strictly registered behind extra-dark pitch-soot fill
+        targetCtx.save();
+        targetCtx.lineJoin = 'round';
+        targetCtx.strokeStyle = 'rgba(110, 42, 10, 0.28)';
+        targetCtx.lineWidth = Math.max(1, 1.05 * scale);
+        targetCtx.strokeText(g.char, drawX, drawY);
+        const pitchGrad = targetCtx.createLinearGradient(
+          0,
+          drawY - g.fontSize * 0.85,
+          0,
+          drawY + g.fontSize * 0.15,
+        );
+        pitchGrad.addColorStop(0, '#090201');
+        pitchGrad.addColorStop(1, '#140502');
+        targetCtx.fillStyle = pitchGrad;
+        targetCtx.fillText(g.char, drawX, drawY);
+        targetCtx.restore();
+      } else {
+        targetCtx.fillStyle = '#150702';
+        targetCtx.fillText(g.char, drawX, drawY);
+      }
+      continue;
     }
-    targetCtx.fillText(g.char, g.x - haloOffset, localY - haloOffset);
-    targetCtx.fillText(g.char, g.x + haloOffset, localY + haloOffset);
 
-    if (age >= 0.095) {
-      const settleT = Math.min(1, (age - 0.095) / 0.065);
-      const rimOffset = (g.isBrand ? 1.0 : 0.8) * scale;
-      targetCtx.fillStyle = g.isBrand
-        ? `rgba(249, 234, 208, ${(0.34 * settleT).toFixed(2)})`
-        : `rgba(249, 234, 208, ${(0.30 * settleT).toFixed(2)})`;
-      targetCtx.fillText(g.char, g.x + rimOffset, localY + rimOffset);
+    // Transient burn-in stages (0 -> 0.16s): Flash -> Molten Sear -> Crisp Ink
+    if (age < 0.038) {
+      targetCtx.fillStyle = 'rgba(245, 200, 76, 0.24)';
+      const r = 0.65 * scale;
+      targetCtx.fillText(g.char, drawX - r, drawY);
+      targetCtx.fillText(g.char, drawX + r, drawY);
+    } else if (age < 0.095) {
+      targetCtx.fillStyle = 'rgba(216, 64, 44, 0.2)';
+      const r = 0.55 * scale;
+      targetCtx.fillText(g.char, drawX - r, drawY);
+      targetCtx.fillText(g.char, drawX + r, drawY);
+    } else if (g.isBrand) {
+      targetCtx.save();
+      targetCtx.lineJoin = 'round';
+      targetCtx.strokeStyle = 'rgba(110, 42, 10, 0.24)';
+      targetCtx.lineWidth = Math.max(1, 1.0 * scale);
+      targetCtx.strokeText(g.char, drawX, drawY);
+      targetCtx.restore();
     }
 
     if (sctx) {
-      const gx = Math.max(0, Math.floor(g.x - 6 * scale));
+      const gx = Math.max(0, Math.floor(drawX - 6 * scale));
       const gw = Math.min(
         scratchCanvas.width - gx,
-        Math.ceil(g.width + (g.fontSize * 0.45 + 14 * scale)),
+        Math.ceil(g.width + g.fontSize * 0.45 + 14 * scale),
       );
       if (gw <= 0) continue;
 
-      const stripBaseY = g.fontSize * 1.15 + scratchOffsetY;
+      const baselineOffset = Math.round(g.fontSize * 1.15) + scratchOffsetY;
       sctx.clearRect(gx, 0, gw, scratchCanvas.height);
       sctx.save();
       sctx.font = `400 ${g.fontSize.toFixed(2)}px ${fontFamily}`;
       sctx.lineJoin = 'round';
       sctx.globalCompositeOperation = 'source-over';
       sctx.fillStyle = '#090201';
-      sctx.fillText(g.char, g.x, stripBaseY);
-      if (g.isBrand) {
-        sctx.strokeStyle = '#0B0301';
-        sctx.lineWidth = 0.65 * scale;
-        sctx.strokeText(g.char, g.x, stripBaseY);
-      }
+      sctx.fillText(g.char, drawX, baselineOffset);
 
       sctx.globalCompositeOperation = 'source-atop';
-      const grad = sctx.createLinearGradient(0, stripBaseY - g.fontSize * 0.95, 0, stripBaseY + g.fontSize * 0.2);
+      const grad = sctx.createLinearGradient(
+        0,
+        baselineOffset - g.fontSize * 0.95,
+        0,
+        baselineOffset + g.fontSize * 0.2,
+      );
       if (age < 0.038) {
         const flashMix = age / 0.038;
         grad.addColorStop(0, '#F7EFE6');
@@ -1376,25 +1751,19 @@ function drawBurnProgressionGlyphs(
       } else {
         const coolT = Math.min(1, (age - 0.095) / 0.065);
         if (g.isBrand) {
-          grad.addColorStop(0, coolT < 0.55 ? '#541507' : '#0B0301');
-          grad.addColorStop(1, coolT < 0.55 ? '#260903' : '#160602');
+          grad.addColorStop(0, coolT < 0.55 ? '#541507' : '#090201');
+          grad.addColorStop(1, coolT < 0.55 ? '#260903' : '#140502');
         } else {
-          grad.addColorStop(0, coolT < 0.55 ? '#7A220B' : '#220E06');
-          grad.addColorStop(1, coolT < 0.55 ? '#3E1409' : '#150703');
+          grad.addColorStop(0, coolT < 0.55 ? '#6B210B' : '#150702');
+          grad.addColorStop(1, coolT < 0.55 ? '#361107' : '#140602');
         }
       }
 
-      const bevelShift = age >= 0.095 ? 0.8 * scale : 0.2 * scale;
       sctx.fillStyle = grad;
-      sctx.fillText(g.char, g.x + bevelShift, stripBaseY + bevelShift);
-      if (g.isBrand) {
-        sctx.strokeStyle = grad;
-        sctx.lineWidth = 0.6 * scale;
-        sctx.strokeText(g.char, g.x + bevelShift, stripBaseY + bevelShift);
-      }
+      sctx.fillText(g.char, drawX, baselineOffset);
       sctx.restore();
 
-      const drawTop = Math.floor(localY - g.fontSize * 1.15 - scratchOffsetY);
+      const drawTop = drawY - baselineOffset;
       const srcY = drawTop < 0 ? -drawTop : 0;
       const destY = Math.max(0, drawTop);
       const copyH = Math.min(scratchCanvas.height - srcY, targetCtx.canvas.height - destY);
@@ -1473,7 +1842,7 @@ export function paintAbacusGlowMask(
     if (!g.isBrand || g.char === ' ') continue;
     if (g.paraIndex === 0 && g.srcIndex >= revealedPara0Count) continue;
     ctx.font = `400 ${g.fontSize.toFixed(2)}px ${layout.fontFamily}`;
-    ctx.fillText(g.char, g.x, g.baselineY);
+    ctx.fillText(g.char, Math.round(g.x), Math.round(g.baselineY));
   }
 }
 
@@ -1525,21 +1894,40 @@ export function renderTypingStrip(
   }
 }
 
-/** Allocates baked burnt parchment, lean single-line typing strip, and pyrography canvases. */
+/** Allocates lean cached burnt parchment + high-DPI typography canvases. */
 export function createPyrographyCanvasSet(
   layout: ParchmentLayout,
   renderFullImmediately = false,
 ): PyrographyCanvasSet {
-  const { texWidth: w, texHeight: h, scale, lines, textBoundsTex, safeClearPx } = layout;
-
-  const parchmentCanvas = createBurntParchmentCanvas(
-    w,
-    h,
+  const {
+    texWidth: w,
+    texHeight: h,
     scale,
+    parchTexWidth,
+    parchTexHeight,
+    parchScale,
+    lines,
     textBoundsTex,
     safeClearPx,
-    'right-desc',
-    202703,
+  } = layout;
+
+  const isBanner = layout.variant === 'banner';
+  const parchRatio = parchScale / Math.max(0.01, scale);
+  const parchBoundsTex: TextBounds = {
+    left: textBoundsTex.left * parchRatio,
+    top: textBoundsTex.top * parchRatio,
+    right: textBoundsTex.right * parchRatio,
+    bottom: textBoundsTex.bottom * parchRatio,
+  };
+
+  const parchmentCanvas = createBurntParchmentCanvas(
+    parchTexWidth,
+    parchTexHeight,
+    parchScale,
+    parchBoundsTex,
+    safeClearPx * parchRatio,
+    isBanner ? 'reach-banner' : 'right-desc',
+    isBanner ? 202709 : 202703,
   );
 
   const settledCanvas = document.createElement('canvas');
@@ -1553,12 +1941,15 @@ export function createPyrographyCanvasSet(
   const maxLineFont = lines.reduce((acc, l) => Math.max(acc, l.maxFontSize), 24 * scale);
   const approxLineH =
     lines.length >= 2 ? Math.abs(lines[1].baselineY - lines[0].baselineY) : maxLineFont * 1.82;
-  const stripHeight = Math.min(h, Math.max(76, Math.ceil(approxLineH * 2.5 + 16 * scale)));
+  const stripHeight = Math.min(
+    h,
+    Math.max(88, Math.ceil(Math.max(approxLineH * 2.5, maxLineFont * 1.85) + 18 * scale)),
+  );
   const stripCanvas = document.createElement('canvas');
   stripCanvas.width = w;
   stripCanvas.height = stripHeight;
 
-  // Pre-render ABACUS'27 glow mask once at setup so typing never uploads a second full-sheet texture
+  // Pre-render hero brand glow mask at crisp text resolution once at setup
   const abacusGlowCanvas = document.createElement('canvas');
   abacusGlowCanvas.width = w;
   abacusGlowCanvas.height = h;
@@ -1585,7 +1976,7 @@ export function createPyrographyCanvasSet(
     fallbackCanvas.height = h;
     const fctx = fallbackCanvas.getContext('2d');
     if (fctx) {
-      fctx.drawImage(parchmentCanvas, 0, 0);
+      fctx.drawImage(parchmentCanvas, 0, 0, w, h);
       fctx.drawImage(textCanvas, 0, 0);
     }
     fallbackUrl =
