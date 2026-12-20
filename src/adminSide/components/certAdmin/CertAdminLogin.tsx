@@ -51,21 +51,18 @@ export default function CertAdminLogin({
   };
 
   return (
-    <div className="max-w-xl w-full mx-auto font-inter">
-      <div className="aquatic-card rounded-3xl p-8 sm:p-10 border border-cyan-500/20 shadow-[0_10px_35px_rgba(0,10,30,0.6)] backdrop-blur-xl relative overflow-hidden">
-        {/* Top accent glow line */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
-
+    <div className="max-w-xl w-full mx-auto font-admin">
+      <div className="bg-black p-8 sm:p-10 border border-[#2e2e2e] border-t-2 border-t-white relative overflow-hidden">
         {/* Header Badge & Title */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-500/30 text-cyan-400 text-xs font-mono mb-3">
-            <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-black border border-[#404040] text-neutral-200 text-xs font-admin mb-3">
+            <ShieldCheck className="w-3.5 h-3.5 text-white" />
             <span>CERTIFICATE ADMIN ACCESS</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-outfit uppercase">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-admin uppercase">
             CERT ADMIN LOGIN
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400 mt-2">
+          <p className="text-xs sm:text-sm text-neutral-400 mt-2">
             Access winner management, rank assignments, and certificate
             authorization
           </p>
@@ -73,10 +70,10 @@ export default function CertAdminLogin({
 
         {error && (
           <div
-            className="p-4 rounded-2xl border text-xs font-mono flex items-center gap-2.5 mb-6 bg-rose-950/80 border-rose-400 text-rose-200 shadow-[0_0_20px_rgba(244,63,94,0.15)]"
+            className="p-4 border border-red-500/50 border-l-4 border-l-red-500 text-xs font-admin flex items-center gap-2.5 mb-6 bg-red-950/30 text-red-200"
             role="alert"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
             <span>{error}</span>
           </div>
         )}
@@ -85,12 +82,12 @@ export default function CertAdminLogin({
           <div className="space-y-1.5">
             <label
               htmlFor="username"
-              className="text-xs font-mono font-medium uppercase tracking-wider text-cyan-300/80 block"
+              className="text-xs font-admin font-medium uppercase tracking-wider text-neutral-300 block"
             >
               Admin Username
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <User className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="username"
                 type="text"
@@ -100,7 +97,7 @@ export default function CertAdminLogin({
                 disabled={loading}
                 autoComplete="username"
                 required
-                className="w-full pl-10 pr-3.5 py-3 text-xs sm:text-sm bg-[#020d20] border border-cyan-500/30 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 transition-all font-inter"
+                className="w-full pl-10 pr-3.5 py-3 text-base bg-[#0a0a0a] border border-[#404040] text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors font-admin"
               />
             </div>
           </div>
@@ -108,12 +105,12 @@ export default function CertAdminLogin({
           <div className="space-y-1.5">
             <label
               htmlFor="password"
-              className="text-xs font-mono font-medium uppercase tracking-wider text-cyan-300/80 block"
+              className="text-xs font-admin font-medium uppercase tracking-wider text-neutral-300 block"
             >
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Lock className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}
@@ -123,14 +120,14 @@ export default function CertAdminLogin({
                 disabled={loading}
                 autoComplete="current-password"
                 required
-                className="w-full pl-10 pr-11 py-3 text-xs sm:text-sm bg-[#020d20] border border-cyan-500/30 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 transition-all font-inter"
+                className="w-full pl-10 pr-11 py-3 text-base bg-[#0a0a0a] border border-[#404040] text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors font-admin"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 tabIndex={-1}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 transition-colors p-1"
+                className="absolute right-2 top-1/2 -translate-y-1/2 min-h-11 min-w-11 inline-flex items-center justify-center text-neutral-400 hover:text-white transition-colors p-1 cursor-pointer"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -144,11 +141,11 @@ export default function CertAdminLogin({
           <button
             type="submit"
             disabled={loading}
-            className="btn-pill-glow w-full py-3.5 rounded-2xl text-xs sm:text-sm font-outfit font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_25px_rgba(0,240,255,0.35)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full min-h-11 py-3.5 bg-white hover:bg-neutral-200 border border-white text-black text-xs sm:text-sm font-admin font-bold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:bg-neutral-800 disabled:border-neutral-700 disabled:text-neutral-500 disabled:cursor-not-allowed"
           >
             {loading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin text-cyan-300" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Verifying Credentials...</span>
               </>
             ) : (

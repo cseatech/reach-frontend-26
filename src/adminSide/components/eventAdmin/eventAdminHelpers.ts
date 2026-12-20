@@ -46,12 +46,12 @@ export function getPositionLabel(position: number): string {
 
 export function getPositionBadgeClass(position: number): string {
     if (position === 1) {
-        return 'bg-amber-500/20 border-amber-400/60 text-amber-300';
+        return 'bg-amber-400 border-amber-300 text-black';
     }
     if (position === 2) {
-        return 'bg-slate-400/20 border-slate-300/50 text-slate-200';
+        return 'bg-amber-500/25 border-amber-400/70 text-amber-200';
     }
-    return 'bg-orange-500/20 border-orange-400/60 text-orange-300';
+    return 'bg-amber-950/60 border-amber-500/50 text-amber-300';
 }
 
 export interface WinnerTeamGroup {

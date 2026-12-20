@@ -40,9 +40,9 @@ const AdminLoginPage: React.FC = () => {
 
   if (!isInitialized) {
     return (
-      <div className="flex-1 pt-32 pb-16 px-4 flex items-center justify-center font-inter">
-        <div className="aquatic-card rounded-2xl p-8 border border-cyan-500/30 flex items-center gap-3 text-cyan-300">
-          <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
+      <div className="flex-1 pt-32 pb-16 px-4 flex items-center justify-center font-admin">
+        <div className="bg-black p-8 border border-[#2e2e2e] flex items-center gap-3 text-neutral-200">
+          <Loader2 className="w-5 h-5 animate-spin text-white" />
           <span>Checking session...</span>
         </div>
       </div>
@@ -50,32 +50,29 @@ const AdminLoginPage: React.FC = () => {
   }
 
   return (
-    <div className="flex-1 pt-32 pb-16 px-4 sm:px-6 lg:px-8 max-w-xl w-full mx-auto font-inter flex flex-col justify-center">
-      <div className="aquatic-card rounded-3xl p-8 sm:p-10 border border-cyan-500/20 shadow-[0_10px_35px_rgba(0,10,30,0.6)] backdrop-blur-xl relative overflow-hidden">
-        {/* Top accent glow line */}
-        <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
-
+    <div className="flex-1 pt-32 pb-16 px-4 sm:px-6 lg:px-8 max-w-xl w-full mx-auto font-admin flex flex-col justify-center">
+      <div className="bg-black p-8 sm:p-10 border border-[#2e2e2e] border-t-2 border-t-white relative overflow-hidden">
         {/* Header Badge & Title */}
         <div className="text-center mb-8">
-          <p className="text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-1">
-            SYNC&apos;26
+          <p className="text-xs font-semibold tracking-widest text-neutral-400 uppercase mb-1">
+            REACH&apos;27
           </p>
-          <h1 className="font-outfit text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
+          <h1 className="font-admin text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
             ADMIN LOGIN
           </h1>
-          <p className="text-slate-400 text-xs sm:text-sm font-light mt-2">
+          <p className="text-neutral-400 text-xs sm:text-sm font-light mt-2">
             Enter your administrative credentials to continue.
           </p>
         </div>
 
         {auth.error && (
-          <div className="mb-6 bg-red-950/60 border border-red-500/40 text-red-200 text-xs px-4 py-3 rounded-xl flex items-center justify-between gap-2 shadow-[0_0_15px_rgba(239,68,68,0.2)]">
+          <div className="mb-6 bg-red-950/30 border border-red-500/50 border-l-4 border-l-red-500 text-red-200 text-xs px-4 py-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
               <span>{auth.error}</span>
             </div>
             <button
-              className="text-red-400 hover:text-red-200 text-base font-bold px-1 transition-colors cursor-pointer"
+              className="text-red-300 hover:text-white text-base font-bold px-1 transition-colors cursor-pointer"
               onClick={() => auth.clearError()}
               aria-label="Close error"
             >
@@ -85,12 +82,12 @@ const AdminLoginPage: React.FC = () => {
         )}
 
         {isLoggedIn && user && (
-          <div className="mb-6 bg-cyan-950/60 border border-cyan-500/40 text-cyan-200 text-xs px-4 py-3 rounded-xl flex items-center justify-between gap-2 shadow-[0_0_15px_rgba(0,240,255,0.2)]">
+          <div className="mb-6 bg-black border border-[#404040] text-neutral-200 text-xs px-4 py-3 flex items-center justify-between gap-2">
             <span>
               Logged in as: <strong className="text-white">{user.email}</strong>
             </span>
             <button
-              className="text-cyan-400 hover:text-cyan-200 underline font-semibold transition-colors cursor-pointer"
+              className="text-red-400 hover:text-red-300 underline font-semibold transition-colors cursor-pointer"
               onClick={() => auth.logout()}
             >
               Logout
@@ -102,9 +99,9 @@ const AdminLoginPage: React.FC = () => {
           <div className="space-y-1.5">
             <label
               htmlFor="email"
-              className="text-xs font-mono font-medium uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
+              className="text-xs font-admin font-medium uppercase tracking-wider text-neutral-300 flex items-center gap-1.5"
             >
-              <Mail className="w-3.5 h-3.5 text-cyan-400" /> Email Address
+              <Mail className="w-3.5 h-3.5 text-neutral-400" /> Email Address
             </label>
             <input
               id="email"
@@ -113,7 +110,7 @@ const AdminLoginPage: React.FC = () => {
               onChange={(e) => setEmail(e.target.value)}
               required
               placeholder="name@example.com"
-              className="w-full bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-inter shadow-inner"
+              className="w-full bg-[#0a0a0a] border border-[#404040] px-4 py-3 text-base text-white placeholder-neutral-500 focus:outline-none focus:border-white transition-colors font-admin"
             />
           </div>
 
@@ -121,9 +118,9 @@ const AdminLoginPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <label
                 htmlFor="password"
-                className="text-xs font-mono font-medium uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
+                className="text-xs font-admin font-medium uppercase tracking-wider text-neutral-300 flex items-center gap-1.5"
               >
-                <Lock className="w-3.5 h-3.5 text-cyan-400" /> Password
+                <Lock className="w-3.5 h-3.5 text-neutral-400" /> Password
               </label>
             </div>
             <PasswordInput
@@ -132,23 +129,24 @@ const AdminLoginPage: React.FC = () => {
               onChange={(e) => setPassword(e.target.value)}
               required
               placeholder="Enter your password"
+              className="w-full bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 pr-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all font-admin shadow-inner"
             />
           </div>
 
           <button
             type="submit"
             disabled={auth.isLoading}
-            className="btn-pill-glow w-full py-3.5 rounded-xl font-bold tracking-wider text-xs uppercase flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_20px_rgba(0,240,255,0.35)] hover:shadow-[0_0_30px_rgba(0,240,255,0.6)] disabled:opacity-50 disabled:cursor-not-allowed transition-all mt-2"
+            className="w-full min-h-11 py-3.5 bg-white hover:bg-neutral-200 border border-white text-black font-bold tracking-wider text-xs uppercase flex items-center justify-center gap-2 cursor-pointer disabled:bg-neutral-800 disabled:border-neutral-700 disabled:text-neutral-500 disabled:cursor-not-allowed transition-colors mt-2"
           >
             {auth.isLoading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin text-cyan-300" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 <span>LOGGING IN...</span>
               </>
             ) : (
               <>
                 <span>LOGIN</span>
-                <ArrowRight className="w-4 h-4 text-cyan-300" />
+                <ArrowRight className="w-4 h-4" />
               </>
             )}
           </button>

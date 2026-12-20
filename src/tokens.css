@@ -50,6 +50,7 @@
   --font-display: 'Metamorphous', sans-serif;
   --font-body: 'Average Sans', sans-serif;
   --font-mono: 'Space Mono', monospace;
+  --font-admin: 'Poppins', sans-serif;
 
   --fs-hero: clamp(3rem, 8vw, 7rem);
   --fs-h1: clamp(2rem, 4vw, 3rem);

@@ -21,26 +21,27 @@ export const MarkModal: React.FC<MarkModalProps> = ({
   if (teamNo === null) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-      <div className="aquatic-card border border-amber-500/40 rounded-2xl p-6 w-full max-w-sm mx-4 shadow-[0_0_40px_rgba(245,158,11,0.25)] space-y-5">
-        <div className="flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black p-4">
+      <div className="bg-black border border-neutral-500 p-6 w-full max-w-sm space-y-5">
+        <div className="flex items-center justify-between border-b border-[#262626] pb-3">
           <div>
-            <div className="text-[10px] font-mono text-amber-400 uppercase tracking-widest">
+            <div className="text-[10px] font-admin text-neutral-400 uppercase tracking-widest">
               TEAM #{teamNo}
             </div>
-            <h3 className="font-outfit font-extrabold text-white text-lg uppercase tracking-tight">
+            <h3 className="font-admin font-extrabold text-white text-lg uppercase tracking-tight">
               Add / Edit Mark
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-cyan-900/60 cursor-pointer transition-all"
+            aria-label="Close mark modal"
+            className="min-h-11 min-w-11 inline-flex items-center justify-center border border-red-500/40 bg-red-950/20 text-red-300 hover:border-red-400 hover:bg-red-600 hover:text-white cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="space-y-2">
-          <label className="text-xs font-mono text-slate-300 uppercase tracking-wider block">
+          <label className="text-xs font-admin text-neutral-300 uppercase tracking-wider block">
             Marks
           </label>
           <input
@@ -52,20 +53,20 @@ export const MarkModal: React.FC<MarkModalProps> = ({
             onKeyDown={(e) => e.key === 'Enter' && onSave()}
             placeholder="e.g. 85.50"
             autoFocus
-            className="w-full px-4 py-3 bg-[#020d20] border border-amber-500/40 rounded-xl text-sm font-mono text-white focus:border-amber-400 focus:outline-none placeholder:text-slate-500"
+            className="w-full px-4 py-3 bg-[#0a0a0a] border border-[#404040] text-sm font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500"
           />
         </div>
         <div className="flex gap-3 pt-1">
           <button
             onClick={onClose}
-            className="flex-1 px-4 py-2.5 rounded-xl text-xs font-outfit font-bold uppercase text-slate-300 border border-cyan-500/30 hover:border-cyan-400 hover:text-white transition-all cursor-pointer"
+            className="flex-1 min-h-11 px-4 py-2.5 text-xs font-admin font-bold uppercase tracking-wider text-red-300 bg-red-950/20 border border-red-500/40 hover:border-red-400 hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
           >
             CANCEL
           </button>
           <button
             onClick={onSave}
             disabled={markSaving || markInput.trim() === ''}
-            className="flex-1 px-4 py-2.5 rounded-xl text-xs font-outfit font-bold uppercase bg-amber-500 hover:bg-amber-400 text-black transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(245,158,11,0.4)] flex items-center justify-center gap-2"
+            className="flex-1 min-h-11 px-4 py-2.5 text-xs font-admin font-bold uppercase tracking-wider bg-white hover:bg-neutral-200 border border-white text-black transition-colors cursor-pointer disabled:bg-neutral-800 disabled:border-neutral-700 disabled:text-neutral-500 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             <Star className="w-3.5 h-3.5" />
             {markSaving ? 'SAVING...' : 'SAVE MARK'}
