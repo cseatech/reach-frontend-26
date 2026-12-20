@@ -12,6 +12,7 @@ import { fetchAllEvents } from "../../../services/eventsApi";
 import type { EventItem } from "../../../services/eventsApi";
 import { EventImage } from "./EventImage";
 import { BurntCardBackground } from "./BurntCardBackground";
+import './PublicEventView.css';
 import ScrollStack, { ScrollStackItem } from "./ScrollStack";
 import { IgnisRegisterButton } from "../general/Buttons";
 
@@ -207,10 +208,10 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
 
   return (
     <article
-      className="h-full p-4 sm:p-6 lg:p-8"
+      className="event-stack-card"
       style={{ fontFamily: "var(--font-body)" }}
     >
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-8 h-full items-stretch">
+        <div className="grid min-w-0 grid-cols-1 md:grid-cols-12 gap-5 lg:gap-8 h-full min-h-0 items-stretch">
         {/* Left Column: Large Clean Event Image (no text overlay) */}
         <div className="md:col-span-5 flex min-w-0">
           <motion.div
@@ -227,7 +228,7 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
             }}
           >
             <div
-              className="w-full h-56 sm:h-64 md:h-full md:min-h-[360px] rounded-none overflow-hidden"
+              className="w-full h-56 sm:h-64 md:h-full md:min-h-0 rounded-none overflow-hidden"
               style={{ backgroundColor: "var(--color-base)" }}
             >
               <EventImage
@@ -242,13 +243,13 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
         </div>
 
         {/* Right Column: Badges, Large Name, Stats, Description, Rounds, Contacts */}
-        <div className="md:col-span-7 flex flex-col justify-between gap-4 min-w-0 md:overflow-y-auto custom-scrollbar md:pr-1">
+        <div className="md:col-span-7 flex flex-col gap-4 min-w-0 min-h-0 md:overflow-y-auto custom-scrollbar">
           <div className="space-y-3">
             
 
             {/* Large Visible Event Name */}
             <div>
-              <div className="flex flex-row gap-2 items-center">
+              <div className="flex flex-wrap gap-2 items-center">
                 <h2
                   className="font-bold flex-1 tracking-tight leading-[1.08] break-words"
                   style={{
@@ -513,6 +514,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
         <ScrollStackItem
           itemClassName=" h-[75vh] sm:min-h-[56vh] !p-6 sm:!p-10 !rounded-none flex flex-col justify-center"
           >
+            <div className="p-6">
             
           <div className="text-center mb-8 sm:mb-10">
             <h1
@@ -543,20 +545,20 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
           <div className="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-2xl mx-auto w-full">
             {eventStats.map(({ label, value }) => (
               <div
-                key={label}
-                className="text-center rounded-none py-3 px-2 sm:py-4 sm:px-3"
-                style={{
-                  backgroundColor: "var(--color-base)",
-                  border: "1px solid var(--border-default)",
+              key={label}
+              className="text-center rounded-none py-3 px-2 sm:py-4 sm:px-3"
+              style={{
+                backgroundColor: "var(--color-base)",
+                border: "1px solid var(--border-default)",
                 }}
-              >
+                >
                 <p
                   className="text-xl sm:text-3xl font-bold"
                   style={{
                     fontFamily: "var(--font-display)",
                     color: "var(--color-accent)",
                   }}
-                >
+                  >
                   {value}
                 </p>
                 <p
@@ -565,11 +567,12 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
                     fontFamily: "var(--font-mono)",
                     color: "var(--text-accent)",
                   }}
-                >
+                  >
                   {label}
                 </p>
               </div>
             ))}
+            </div>
           </div>
           
         </ScrollStackItem>
@@ -623,7 +626,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
             stackEvents.map((ev, index) => (
               <ScrollStackItem
                 key={ev.event_id}
-                itemClassName="!h-auto md:!h-[75vh] !p-4 !rounded-none overflow-hidden"
+                itemClassName="event-stack-surface !h-auto md:!h-[75vh] !rounded-none"
               >
                 <EventStackCard ev={ev} index={index} />
               </ScrollStackItem>

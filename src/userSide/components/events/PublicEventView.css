@@ -1,0 +1,22 @@
+/* Keep content inside the opaque portion of each parchment image. */
+.event-stack-surface {
+  padding: var(--space-xl) 9%;
+}
+
+.event-stack-card {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-wrap: anywhere;
+  margin: 1%;
+}
+
+@media (min-width: 768px) {
+  .event-stack-surface {
+    padding: 4% 10%;
+  }
+
+  .event-stack-card {
+    overflow: hidden;
+  }
+}
