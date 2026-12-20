@@ -390,6 +390,11 @@ export interface SuperAdminStatsSummary {
     non_tech_teams: number;
 }
 
+export interface SuperAdminDemographics {
+    gender_distribution: Array<{ gender: string; count: number }>;
+    top_departments: Array<{ department: string; count: number }>;
+}
+
 export interface RoundSummary {
     total_rounds: number;
     events_by_round_count: Record<string, number>;
@@ -405,13 +410,14 @@ export interface RoundSummary {
 
 export interface SuperAdminStatsResponse {
     summary: SuperAdminStatsSummary;
+    demographics: SuperAdminDemographics;
     round_summary: RoundSummary;
     events: EventStatItem[];
 }
 
 /**
  * GET /api/v1/superadmin/stats
- * Returns aggregated statistics across all events, teams, participations, and rounds
+ * Returns aggregate event statistics and registered-user demographics
  */
 export async function fetchSuperAdminStats(): Promise<SuperAdminStatsResponse> {
     try {

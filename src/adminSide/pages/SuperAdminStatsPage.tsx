@@ -48,6 +48,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
   }, []);
 
   const summary = statsData?.summary;
+  const demographics = statsData?.demographics;
   const events = statsData?.events || [];
 
   // Filter & sort events
@@ -98,6 +99,18 @@ export const SuperAdminStatsPAge: React.FC = () => {
       ['Total Teams Formed', summary?.total_teams ?? 0],
       ['Total Events', summary?.total_events ?? 0],
       ['Total Rounds Scheduled', summary?.total_rounds ?? 0],
+      [],
+      ['REGISTERED USER GENDER DISTRIBUTION'],
+      ...(demographics?.gender_distribution ?? []).map(({ gender, count }) => [
+        gender,
+        count,
+      ]),
+      [],
+      ['TOP 5 DEPARTMENTS'],
+      ...(demographics?.top_departments ?? []).map(({ department, count }) => [
+        department,
+        count,
+      ]),
       [],
       ['EVENT-WISE STATISTICS'],
     ];
@@ -341,6 +354,87 @@ export const SuperAdminStatsPAge: React.FC = () => {
           <Shield className="w-5 h-5 text-amber-400" />
         </div>
       </div>
+
+      {/* ── Registered User Demographics ── */}
+      <section className="space-y-3" aria-labelledby="demographics-heading">
+        <h2
+          id="demographics-heading"
+          className="text-xs font-admin font-bold uppercase tracking-wider text-amber-300"
+        >
+          REGISTERED USER DEMOGRAPHICS
+        </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="bg-black border border-[#2e2e2e] border-t-2 border-t-cyan-400 p-5 space-y-3">
+            <h3 className="text-xs font-admin font-bold uppercase tracking-wider text-cyan-300">
+              GENDER DISTRIBUTION
+            </h3>
+            {loading ? (
+              <p className="text-xs font-admin text-neutral-400">Loading demographics...</p>
+            ) : demographics?.gender_distribution?.length ? (
+              <div className="space-y-2">
+                {demographics.gender_distribution.map(({ gender, count }) => {
+                  const percent = totalRegisteredUsers > 0
+                    ? Math.round((count / totalRegisteredUsers) * 100)
+                    : 0;
+                  return (
+                    <div key={gender} className="space-y-1">
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="font-admin text-neutral-200">{gender}</span>
+                        <span className="font-admin text-cyan-300">
+                          {count.toLocaleString()} ({percent}%)
+                        </span>
+                      </div>
+                      <div
+                        className="h-1.5 bg-[#262626]"
+                        role="progressbar"
+                        aria-label={`${gender} registered users`}
+                        aria-valuemin={0}
+                        aria-valuemax={totalRegisteredUsers}
+                        aria-valuenow={count}
+                      >
+                        <div
+                          className="h-full bg-cyan-400"
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs font-admin text-neutral-400">No registered user data.</p>
+            )}
+          </div>
+
+          <div className="bg-black border border-[#2e2e2e] border-t-2 border-t-violet-400 p-5 space-y-3">
+            <h3 className="text-xs font-admin font-bold uppercase tracking-wider text-violet-300">
+              TOP 5 DEPARTMENTS
+            </h3>
+            {loading ? (
+              <p className="text-xs font-admin text-neutral-400">Loading demographics...</p>
+            ) : demographics?.top_departments?.length ? (
+              <ol className="space-y-2">
+                {demographics.top_departments.map(({ department, count }, index) => (
+                  <li
+                    key={department}
+                    className="flex items-center justify-between gap-3 border-b border-[#262626] pb-2 last:border-b-0 last:pb-0"
+                  >
+                    <span className="min-w-0 text-xs font-admin text-neutral-200">
+                      <span className="mr-2 text-violet-300">{index + 1}.</span>
+                      {department}
+                    </span>
+                    <span className="shrink-0 text-xs font-admin font-bold text-violet-300">
+                      {count.toLocaleString()}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-xs font-admin text-neutral-400">No registered user data.</p>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* ── Toolbar & Actions ── */}
       <div className="bg-black p-4 sm:p-5 border border-[#2e2e2e] border-l-4 border-l-amber-400 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">

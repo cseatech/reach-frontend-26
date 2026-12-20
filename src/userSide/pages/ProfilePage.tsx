@@ -491,16 +491,22 @@ const ProfilePage: React.FC = () => {
                 <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
                   Your QR Pass
                 </h2>
+                
               </div>
               <motion.div
                 animate={{ rotate: showQrCode ? 180 : 0 }}
                 transition={{ duration: 0.2 }}
               >
+                
                 <ChevronDown className="w-4 h-4 text-cyan-400/60 group-hover:text-cyan-400 transition-colors" />
               </motion.div>
             </button>
 
             <AnimatePresence>
+              <span className=" text-l text-red-700 font-extrabold font-admin pr-2">NOTE : </span>
+              <span className="text-xs font-mono uppercase tracking-wider text-cyan-300 pl-2">
+                  Take a Screenshot , you need this to participate in the events
+                </span>
               {showQrCode && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
@@ -513,17 +519,17 @@ const ProfilePage: React.FC = () => {
                     {/* QR Card with glow */}
                     <div className="relative group">
                       {/* Outer glow ring */}
-                      <div className="absolute -inset-3 bg-gradient-to-r from-cyan-500/20 via-blue-500/20 to-purple-500/20 rounded-3xl blur-xl opacity-60 group-hover:opacity-100 transition-opacity duration-500" />
+                      <div className="absolute -inset-3 bg-linear-to-r from-cyan-500/20 via-blue-500/20 to-purple-500/20 rounded-3xl blur-xl opacity-60 group-hover:opacity-100 transition-opacity duration-500" />
 
                       {/* QR Container */}
-                      <div className="relative bg-gradient-to-br from-[#0a1628] to-[#061020] rounded-2xl p-6 border border-cyan-500/30 shadow-[0_0_30px_rgba(0,240,255,0.12)] group-hover:shadow-[0_0_50px_rgba(0,240,255,0.2)] transition-all duration-500">
+                      <div className="relative bg-linear-to-br from-[#0a1628] to-[#061020] rounded-2xl p-6 border border-cyan-500/30 shadow-[0_0_30px_rgba(0,240,255,0.12)] group-hover:shadow-[0_0_50px_rgba(0,240,255,0.2)] transition-all duration-500">
                         {/* Inner white box for QR */}
                         <div className="bg-white rounded-xl p-4 shadow-inner">
                           <QRCodeSVG
                             value={readOnlyData.csea_code}
                             size={180}
                             level="H"
-                            includeMargin={false}
+                            // includeMargin={false}
                             bgColor="#ffffff"
                             fgColor="#0a1628"
                           />
@@ -614,7 +620,7 @@ const ProfilePage: React.FC = () => {
                           initial={{ opacity: 0, y: 12 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.3, delay: idx * 0.05 }}
-                          className="group relative bg-gradient-to-br from-[#0a1628]/80 to-[#061020]/80 rounded-2xl p-4 border border-cyan-500/15 hover:border-cyan-400/40 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.1)] cursor-default"
+                          className="group relative bg-linear-to-br from-[#0a1628]/80 to-[#061020]/80 rounded-2xl p-4 border border-cyan-500/15 hover:border-cyan-400/40 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.1)] cursor-default"
                         >
                           <div className="flex justify-between w-full">
                             {/* Event name */}
@@ -712,7 +718,7 @@ const ProfilePage: React.FC = () => {
                           </div>
 
                           {/* Subtle shine effect on hover */}
-                          <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-transparent via-cyan-400/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                          <div className="absolute inset-0 rounded-2xl bg-linear-to-r from-transparent via-cyan-400/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                         </motion.div>
                       ))}
                     </div>
@@ -793,7 +799,7 @@ const ProfilePage: React.FC = () => {
                             initial={{ opacity: 0, x: -16 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ duration: 0.35, delay: idx * 0.08 }}
-                            className={`group relative rounded-2xl p-4 sm:p-5 border transition-all duration-300 cursor-default bg-gradient-to-r ${getPositionGradient(cert.position, cert.certificate_type)} ${getPositionBorder(cert.position, cert.certificate_type)} hover:shadow-lg`}
+                            className={`group relative rounded-2xl p-4 sm:p-5 border transition-all duration-300 cursor-default bg-linear-to-r ${getPositionGradient(cert.position, cert.certificate_type)} ${getPositionBorder(cert.position, cert.certificate_type)} hover:shadow-lg`}
                           >
                             <div className="flex items-center gap-4">
                               <div className="relative shrink-0">
@@ -858,7 +864,7 @@ const ProfilePage: React.FC = () => {
                                 className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
                                   isDownloading
                                     ? "bg-cyan-950/40 border border-cyan-500/20 text-cyan-400/50"
-                                    : "bg-gradient-to-r from-cyan-950/60 to-cyan-900/40 border border-cyan-500/30 text-cyan-300 hover:border-cyan-400/60 hover:text-white hover:shadow-[0_0_15px_rgba(0,240,255,0.2)] active:scale-95"
+                                    : "bg-linear-to-r from-cyan-950/60 to-cyan-900/40 border border-cyan-500/30 text-cyan-300 hover:border-cyan-400/60 hover:text-white hover:shadow-[0_0_15px_rgba(0,240,255,0.2)] active:scale-95"
                                 }`}
                               >
                                 {isDownloading ? (
@@ -874,7 +880,7 @@ const ProfilePage: React.FC = () => {
                               </button>
                             </div>
 
-                            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-transparent via-white/2 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+                            <div className="absolute inset-0 rounded-2xl bg-linear-to-r from-transparent via-white/2 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
                           </motion.div>
                         );
                       })}
