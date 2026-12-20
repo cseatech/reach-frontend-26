@@ -72,18 +72,6 @@ function categoryLabel(type: string): string {
   return type || "Event";
 }
 
-function getEventTypeBadgeStyle(type: string): React.CSSProperties {
-  const t = type.toLowerCase().trim();
-  if (t === "non-tech" || t === "non-technical") {
-    return {
-      color: "var(--color-accent)",
-    };
-  }
-  return {
-    color: "var(--color-secondary)",
-  };
-}
-
 interface EventScheduleBlockProps {
   ev: EventItem;
 }
@@ -256,10 +244,7 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
         {/* Right Column: Badges, Large Name, Stats, Description, Rounds, Contacts */}
         <div className="md:col-span-7 flex flex-col justify-between gap-4 min-w-0 md:overflow-y-auto custom-scrollbar md:pr-1">
           <div className="space-y-3">
-            {/* Meta Row (moved out of image) */}
-            <div className="flex items-center justify-between gap-3">
-              
-            </div>
+            
 
             {/* Large Visible Event Name */}
             <div>
@@ -277,7 +262,7 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
                 <span
                   className="rounded-none text-[14px] font-bold uppercase   tracking-wider"
                   style={{
-                    ...getEventTypeBadgeStyle(ev.event_type),
+                    color: 'var(--color-primary)',
                     fontFamily: "var(--font-mono)",
                   }}
                 >

@@ -15,6 +15,9 @@
 .font-body { font-family: var(--font-body); }
 .font-mono { font-family: var(--font-mono); }
 
+*, html, body{
+  cursor: url("/cursor-default.svg") 0 0, auto;
+}
 
 /* Custom Warm Scrollbar */
 /* * {

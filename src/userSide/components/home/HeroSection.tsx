@@ -15,12 +15,7 @@ export function HeroSection({ onOpenAuth }: HeroSectionProps) {
   const heroContentRef = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
   const [badgeText, setBadgeText] = useState(BADGE_TEXT);
-  const [countdown, setCountdown] = useState({
-    days: '13',
-    hours: '23',
-    mins: '56',
-    secs: '27',
-  });
+  
   const [wordmarkBounds, setWordmarkBounds] = useState<{
       left: number;
       width: number;
@@ -118,23 +113,6 @@ export function HeroSection({ onOpenAuth }: HeroSectionProps) {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('scroll', onScroll);
     };
-  }, []);
-
-  // Countdown timer
-  useEffect(() => {
-    const targetTime = Date.now() + 14 * 24 * 60 * 60 * 1000;
-    const tick = () => {
-      const diff = Math.max(0, targetTime - Date.now());
-      setCountdown({
-        days: String(Math.floor(diff / (1000 * 60 * 60 * 24))).padStart(2, '0'),
-        hours: String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0'),
-        mins: String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0'),
-        secs: String(Math.floor((diff / 1000) % 60)).padStart(2, '0'),
-      });
-    };
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
   }, []);
 
   return (

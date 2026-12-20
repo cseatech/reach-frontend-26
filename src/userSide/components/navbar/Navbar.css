@@ -133,7 +133,9 @@
   overflow-y: clip;
   background: transparent;
   border: none;
-  cursor: pointer;
+  cursor:
+    url("/cursor-default.svg") 0 0,
+    pointer;
   flex-shrink: 0;
 }
 
@@ -281,7 +283,8 @@
   overflow: visible;
   will-change: transform;
   backface-visibility: hidden;
-  animation: reach-logo-wave-float 2.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation: reach-logo-wave-float 2.6s cubic-bezier(0.45, 0.05, 0.55, 0.95)
+    infinite;
   animation-delay: calc(-2.6s + var(--char-index, 0) * 0.14s);
 }
 
@@ -351,7 +354,6 @@
     width: 26rem;
   }
 }
-
 
 @keyframes reach-logo-wave-float {
   0%,
@@ -423,7 +425,7 @@
   transform: translate3d(0, 0, 0) scaleX(0);
   opacity: 0;
   will-change: transform;
-  background: linear-gradient(90deg, #D8402C 0%, #F2A93C 68%, #F5C84C 100%);
+  background: linear-gradient(90deg, #d8402c 0%, #f2a93c 68%, #f5c84c 100%);
   transition: opacity 180ms ease;
 }
 
@@ -438,14 +440,16 @@
   background: transparent;
   border: none;
   border-radius: var(--radius-md);
-  cursor: pointer;
+  cursor:
+    url("/cursor-default.svg") 0 0,
+    pointer;
   font-family: var(--font-syne);
   font-weight: 600;
   font-size: 0.78rem;
   line-height: var(--lh-normal);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: color-mix(in srgb, #F7EFE6 78%, transparent);
+  color: color-mix(in srgb, #f7efe6 78%, transparent);
   white-space: nowrap;
   transition: color 180ms ease;
 }
@@ -513,7 +517,7 @@
 }
 
 .slot-text--idle {
-  color: color-mix(in srgb, #F7EFE6 78%, transparent);
+  color: color-mix(in srgb, #f7efe6 78%, transparent);
   opacity: 1;
   transform: translate3d(0, 0%, 0);
 }
@@ -546,7 +550,7 @@
   line-height: 1.25em;
   letter-spacing: inherit;
   text-align: center;
-  color: #F2A93C;
+  color: #f2a93c;
   text-shadow:
     0 0 10px rgba(242, 169, 60, 0.42),
     0 0 18px rgba(216, 64, 44, 0.22);
@@ -576,17 +580,19 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .reach-nav-link:hover:not(.is-active):not([aria-current="page"]) .slot-text--idle {
-    color: #F7EFE6;
+  .reach-nav-link:hover:not(.is-active):not([aria-current="page"])
+    .slot-text--idle {
+    color: #f7efe6;
   }
 }
 
-.reach-nav-link:active:not(.is-active):not([aria-current="page"]) .slot-text--idle {
-  color: #F7EFE6;
+.reach-nav-link:active:not(.is-active):not([aria-current="page"])
+  .slot-text--idle {
+  color: #f7efe6;
 }
 
 .reach-nav-link:focus-visible {
-  outline: 2px solid #F5C84C;
+  outline: 2px solid #f5c84c;
   outline-offset: 4px;
   border-radius: var(--radius-sm);
 }
@@ -690,37 +696,44 @@
 
 .reach-nav-link.is-active .slot-spark--1,
 .reach-nav-link[aria-current="page"] .slot-spark--1 {
-  animation: reach-spark-twinkle 1.45s cubic-bezier(0.22, 1, 0.36, 1) 40ms infinite;
+  animation: reach-spark-twinkle 1.45s cubic-bezier(0.22, 1, 0.36, 1) 40ms
+    infinite;
 }
 
 .reach-nav-link.is-active .slot-spark--2,
 .reach-nav-link[aria-current="page"] .slot-spark--2 {
-  animation: reach-spark-rise-a 1.65s cubic-bezier(0.22, 1, 0.36, 1) 240ms infinite;
+  animation: reach-spark-rise-a 1.65s cubic-bezier(0.22, 1, 0.36, 1) 240ms
+    infinite;
 }
 
 .reach-nav-link.is-active .slot-spark--3,
 .reach-nav-link[aria-current="page"] .slot-spark--3 {
-  animation: reach-spark-twinkle 1.7s cubic-bezier(0.22, 1, 0.36, 1) 440ms infinite;
+  animation: reach-spark-twinkle 1.7s cubic-bezier(0.22, 1, 0.36, 1) 440ms
+    infinite;
 }
 
 .reach-nav-link.is-active .slot-spark--4,
 .reach-nav-link[aria-current="page"] .slot-spark--4 {
-  animation: reach-spark-rise-b 1.5s cubic-bezier(0.22, 1, 0.36, 1) 140ms infinite;
+  animation: reach-spark-rise-b 1.5s cubic-bezier(0.22, 1, 0.36, 1) 140ms
+    infinite;
 }
 
 .reach-nav-link.is-active .slot-spark--5,
 .reach-nav-link[aria-current="page"] .slot-spark--5 {
-  animation: reach-spark-rise-a 1.85s cubic-bezier(0.22, 1, 0.36, 1) 620ms infinite;
+  animation: reach-spark-rise-a 1.85s cubic-bezier(0.22, 1, 0.36, 1) 620ms
+    infinite;
 }
 
 .reach-nav-link.is-active .slot-spark--6,
 .reach-nav-link[aria-current="page"] .slot-spark--6 {
-  animation: reach-spark-twinkle 1.35s cubic-bezier(0.22, 1, 0.36, 1) 340ms infinite;
+  animation: reach-spark-twinkle 1.35s cubic-bezier(0.22, 1, 0.36, 1) 340ms
+    infinite;
 }
 
 .reach-nav-link.is-active .slot-spark--7,
 .reach-nav-link[aria-current="page"] .slot-spark--7 {
-  animation: reach-spark-rise-b 1.55s cubic-bezier(0.22, 1, 0.36, 1) 740ms infinite;
+  animation: reach-spark-rise-b 1.55s cubic-bezier(0.22, 1, 0.36, 1) 740ms
+    infinite;
 }
 
 @keyframes reach-slot-float {
@@ -819,7 +832,9 @@
   font-weight: var(--fw-medium);
   font-size: var(--fs-small);
   line-height: 1;
-  cursor: pointer;
+  cursor:
+    url("/cursor-default.svg") 0 0,
+    pointer;
   white-space: nowrap;
   transition:
     background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -855,7 +870,9 @@
   border-radius: 10px;
   overflow: visible;
   isolation: isolate;
-  cursor: pointer;
+  cursor:
+    url("/cursor-default.svg") 0 0,
+    pointer;
   white-space: nowrap;
   text-decoration: none;
   font-family: var(--font-syne);
@@ -942,11 +959,13 @@
 }
 
 .reach-header[data-scroll-toggle="enter"] .ignis-btn__pulse {
-  animation: ignis-state-pulse-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ignis-state-pulse-enter 420ms cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
 }
 
 .reach-header[data-scroll-toggle="exit"] .ignis-btn__pulse {
-  animation: ignis-state-pulse-exit 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ignis-state-pulse-exit 420ms cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
 }
 
 .reach-header[data-scroll-toggle] .ignis-btn--register .ignis-btn__pulse {
@@ -988,7 +1007,12 @@
 }
 
 .ignis-btn--login .ignis-btn__label {
-  text-shadow: 0 1px 2px color-mix(in srgb, color-mix(in srgb, var(--color-base) 34%, black) 55%, transparent);
+  text-shadow: 0 1px 2px
+    color-mix(
+      in srgb,
+      color-mix(in srgb, var(--color-base) 34%, black) 55%,
+      transparent
+    );
 }
 
 /* Primary Register -> living molten surface + crisp scrolled elevation & contrast */
@@ -999,8 +1023,10 @@
   border-radius: inherit;
   overflow: hidden;
   pointer-events: none;
-  border: var(--border-width) solid color-mix(in srgb, var(--color-accent) 34%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-light) 22%, transparent);
+  border: var(--border-width) solid
+    color-mix(in srgb, var(--color-accent) 34%, transparent);
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--color-light) 22%, transparent);
 }
 
 .ignis-btn__flow,
@@ -1060,20 +1086,27 @@
   z-index: 1;
   border-radius: inherit;
   pointer-events: none;
-  border: var(--border-width) solid color-mix(in srgb, var(--color-accent) 72%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-light) 42%, transparent);
+  border: var(--border-width) solid
+    color-mix(in srgb, var(--color-accent) 72%, transparent);
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--color-light) 42%, transparent);
   opacity: 0;
   transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ignis-btn--register .ignis-btn__body::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 5px 16px color-mix(in srgb, color-mix(in srgb, var(--color-base) 34%, black) 55%, transparent);
+  box-shadow: 0 5px 16px
+    color-mix(
+      in srgb,
+      color-mix(in srgb, var(--color-base) 34%, black) 55%,
+      transparent
+    );
   opacity: 0;
   transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1142,13 +1175,18 @@
 }
 
 .ignis-btn--login .ignis-btn__body::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 4px 14px color-mix(in srgb, color-mix(in srgb, var(--color-base) 34%, black) 55%, transparent);
+  box-shadow: 0 4px 14px
+    color-mix(
+      in srgb,
+      color-mix(in srgb, var(--color-base) 34%, black) 55%,
+      transparent
+    );
   opacity: 0;
   transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1159,7 +1197,8 @@
   z-index: 1;
   border-radius: 8.5px;
   background-color: color-mix(in srgb, var(--color-base) 85%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-light) 14%, transparent);
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--color-light) 14%, transparent);
   overflow: hidden;
   pointer-events: none;
 }
@@ -1171,7 +1210,8 @@
   border-radius: inherit;
   pointer-events: none;
   background-color: color-mix(in srgb, var(--color-base) 98%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-accent) 32%, transparent);
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--color-accent) 32%, transparent);
   opacity: 0;
   transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1577,7 +1617,9 @@
   background: transparent;
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-md);
-  cursor: pointer;
+  cursor:
+    url("/cursor-default.svg") 0 0,
+    pointer;
   flex-shrink: 0;
   transition: border-color var(--duration-fast) var(--ease-default);
 }
@@ -1663,7 +1705,9 @@
   box-shadow: -10px 0 32px rgba(15, 8, 5, 0.45);
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
   .reach-nav__backdrop {
     background: rgba(43, 27, 20, 0.94);
   }
@@ -1692,7 +1736,9 @@
   background: transparent;
   border: none;
   border-bottom: var(--border-width) solid var(--border-default);
-  cursor: pointer;
+  cursor:
+    url("/cursor-default.svg") 0 0,
+    pointer;
   text-align: left;
   font-family: var(--font-syne);
   font-weight: 600;
@@ -1704,7 +1750,7 @@
 }
 
 .reach-drawer__link::before {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   top: 22%;
@@ -1731,12 +1777,16 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .reach-drawer__link:hover:not(.reach-drawer__link--active):not([aria-current="page"]) {
+  .reach-drawer__link:hover:not(.reach-drawer__link--active):not(
+      [aria-current="page"]
+    ) {
     color: var(--color-light);
   }
 }
 
-.reach-drawer__link:active:not(.reach-drawer__link--active):not([aria-current="page"]) {
+.reach-drawer__link:active:not(.reach-drawer__link--active):not(
+    [aria-current="page"]
+  ) {
   color: var(--color-light);
 }
 
