@@ -221,15 +221,10 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
               opacity: isMobile && isExpanded ? 0 : 1,
             }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
-            className="w-full overflow-hidden"
-            style={{
-              backgroundColor: "var(--color-base)",
-              border: "1px solid var(--border-default)",
-            }}
+            className="w-full overflow-hidden py-2"
           >
             <div
-              className="w-full h-56 sm:h-64 md:h-full md:min-h-0 rounded-none overflow-hidden"
-              style={{ backgroundColor: "var(--color-base)" }}
+              className="w-full h-56 sm:h-64 md:h-[95%] md:min-h-0 rounded-none overflow-hidden"
             >
               <EventImage
                 key={ev.event_name}
@@ -350,7 +345,7 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
             {/* Mobile concise preview (full description is inside More details accordion) */}
             <p
               className="md:hidden text-[15px] leading-tight"
-              style={{ color: "var(--text-secondary)" }}
+              style={{ color: "var(--color-base)" }}
             >
               {ev.description ||
                 "Detailed specifications will be available on-site."}

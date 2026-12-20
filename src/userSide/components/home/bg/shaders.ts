@@ -162,9 +162,9 @@ void main() {
     0.018 * sin(t * 0.31) + 0.01 * cos(t * 0.57),
     0.014 * cos(t * 0.38)
   );
-  float colDist = length((p - collisionCenter) * vec2(0.86, 1.08));
-  float colZone = exp(-colDist * colDist * 4.8);
-  float colWide = exp(-colDist * colDist * 1.9);
+  float colDist = length((p - collisionCenter) * vec2(0.95, 1.38));
+  float colZone = exp(-colDist * colDist * 6.0);
+  float colWide = exp(-colDist * colDist * 2.4);
 
   // --- Asymmetric Vortex Eddies (Kelvin-Helmholtz curls where streams collide) ---
   vec2 eddyOffset = vec2(0.0);
@@ -232,8 +232,8 @@ void main() {
   float yWarpR = pSwirl.y + wR1.y * 0.15 + wR2.y * 0.065;
 
   // Stream thickness expands dramatically near the collision center
-  float halfWidthL = mix(0.095, 0.27, colWide) + 0.03 * sin(p.x * 5.0 - t * 0.8);
-  float halfWidthR = mix(0.110, 0.29, colWide) + 0.035 * cos(p.x * 4.6 + t * 0.72);
+  float halfWidthL = mix(0.185, 0.205, colWide) + 0.025 * sin(p.x * 5.0 - t * 0.8);
+  float halfWidthR = mix(0.195, 0.215, colWide) + 0.028 * cos(p.x * 4.6 + t * 0.72);
 
   // Soft vertical envelopes
   float envYL = exp(-(yWarpL * yWarpL) / max(halfWidthL * halfWidthL, 0.001));
@@ -246,12 +246,12 @@ void main() {
   // Subtle ribbon core lines that wind through each stream
   float coreOffsetL = -0.025 * sin(p.x * 3.8 - t * 0.7);
   float coreOffsetR =  0.030 * sin(p.x * 3.3 + t * 0.65);
-  float coreL = exp(-pow((yWarpL - coreOffsetL) / (0.048 + colWide * 0.065), 2.0)) * smoothstep(0.24, -0.42, edgeX);
-  float coreR = exp(-pow((yWarpR - coreOffsetR) / (0.052 + colWide * 0.070), 2.0)) * smoothstep(-0.22, 0.44, edgeX);
+  float coreL = exp(-pow((yWarpL - coreOffsetL) / (0.072 + colWide * 0.028), 2.0)) * smoothstep(0.24, -0.32, edgeX);
+  float coreR = exp(-pow((yWarpR - coreOffsetR) / (0.076 + colWide * 0.030), 2.0)) * smoothstep(-0.22, 0.34, edgeX);
 
   // --- Combine Streams ---
-  float flameL = (pow(ridgeL, 1.45) * 0.82 + pow(bodyL, 1.25) * 0.52) * maskL + coreL * pow(ridgeL, 0.9) * 0.52;
-  float flameR = (pow(ridgeR, 1.42) * 0.82 + pow(bodyR, 1.25) * 0.52) * maskR + coreR * pow(ridgeR, 0.9) * 0.52;
+  float flameL = (pow(ridgeL, 1.45) * 0.78 + pow(bodyL, 1.25) * 0.48) * maskL + coreL * (0.28 + pow(ridgeL, 0.85) * 0.68);
+  float flameR = (pow(ridgeR, 1.42) * 0.78 + pow(bodyR, 1.25) * 0.48) * maskR + coreR * (0.28 + pow(ridgeR, 0.85) * 0.68);
 
   // --- Central Collision Interaction & White-Hot Core ---
   // Where both streams meet, turbulence multiplies nonlinearly
@@ -276,7 +276,7 @@ void main() {
   );
 
   // Total heat field
-  float heat = (flameL + flameR) * 0.88 + collisionEnergy * (0.85 * uIntensity) + outerWisps;
+  float heat = (flameL + flameR) * 0.90 + collisionEnergy * (0.70 * uIntensity) + outerWisps * 0.82;
 
   // Subtle smoky ember haze along the tilted flame corridor
   float corridorHaze = exp(-(p.y * p.y) / (0.048 + colWide * 0.12)) * (0.42 + 0.58 * bodyL);
@@ -293,7 +293,7 @@ void main() {
 
   // Add subtle warm volumetric bloom halo without washing out filament edges
   vec3 glowColor = mix(vec3(0.090, 0.088, 0.092), vec3(0.200, 0.184, 0.176), colZone); // dark greyish smoke
-  color += glowColor * hazeGlow * (0.1 + 0.1 * smoothstep(0.0, 0.1, contrastHeat));
+  color += glowColor * hazeGlow * (0.55 + 0.45 * smoothstep(0.0, 0.85, contrastHeat));
 
   // Extra crisp white-hot punch inside the very hottest collision veins
   float hotCore = smoothstep(0.95, 1.55, contrastHeat);
