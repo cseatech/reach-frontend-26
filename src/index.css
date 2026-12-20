@@ -6,7 +6,7 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5.5rem;
     font-family: var(--font-body);
-    background: url("/bg.jpeg") no-repeat fixed;
+    /* background: url("/bg.jpeg") no-repeat fixed; */
     color: var(--text-primary);
   }
 }
@@ -17,23 +17,22 @@
 
 
 /* Custom Warm Scrollbar */
-* {
+/* * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-primary) var(--color-base);
-}
+} */
 
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 3px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-base);
-}
-::-webkit-scrollbar-thumb {
   background: var(--color-support);
 }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, var(--color-support), var(--color-primary), var(--color-support));
+}
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primary);
+  background: linear-gradient(to bottom, var(--color-support), var(--color-accent), var(--color-support));
 }
 
 /* 

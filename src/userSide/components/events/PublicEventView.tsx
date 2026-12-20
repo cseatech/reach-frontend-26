@@ -11,7 +11,9 @@ import {
 import { fetchAllEvents } from "../../../services/eventsApi";
 import type { EventItem } from "../../../services/eventsApi";
 import { EventImage } from "./EventImage";
+import { BurntCardBackground } from "./BurntCardBackground";
 import ScrollStack, { ScrollStackItem } from "./ScrollStack";
+import { IgnisRegisterButton } from "../general/Buttons";
 
 function useIsMobile(breakpoint = 768): boolean {
   const [isMobile, setIsMobile] = useState(() =>
@@ -220,7 +222,7 @@ const EventStackCard: React.FC<EventStackCardProps> = ({ ev, index }) => {
       className="h-full p-4 sm:p-6 lg:p-8"
       style={{ fontFamily: "var(--font-body)" }}
     >
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-8 h-full items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-8 h-full items-stretch">
         {/* Left Column: Large Clean Event Image (no text overlay) */}
         <div className="md:col-span-5 flex min-w-0">
           <motion.div
@@ -517,14 +519,16 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
         baseScale={0.85}
         dimAmount={0.12}
         useWindowScroll={true}
-        holdDistance={80}
+        holdDistance={100}
         paused={!isMotionActive}
         className="[&>div]:px-0"
       >
         {/* Hero Header Card */}
+
+        <BurntCardBackground>
         <ScrollStackItem
-          itemClassName="reach-stack-card h-[75vh] sm:min-h-[56vh] !p-6 sm:!p-10 !rounded-none flex flex-col justify-center"
-        >
+          itemClassName=" h-[75vh] sm:min-h-[56vh] !p-6 sm:!p-10 !rounded-none flex flex-col justify-center"
+          >
           <div className="text-center mb-8 sm:mb-10">
             <h1
               className="font-bold tracking-tight uppercase mb-4"
@@ -542,7 +546,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
             />
             <p
               className="text-[15px] sm:text-base max-w-2xl mx-auto leading-relaxed"
-              style={{ color: "var(--text-secondary)" }}
+              style={{ color: "var(--color-secondary)" }}
             >
               Explore technical battles, non-technical showdowns, and flagship
               competitions. Compete with top minds, win cash prizes, and earn
@@ -565,7 +569,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
                   className="text-xl sm:text-3xl font-bold"
                   style={{
                     fontFamily: "var(--font-display)",
-                    color: "var(--color-secondary)",
+                    color: "var(--color-accent)",
                   }}
                 >
                   {value}
@@ -574,7 +578,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
                   className="text-[9px] sm:text-[10px] uppercase tracking-widest mt-1"
                   style={{
                     fontFamily: "var(--font-mono)",
-                    color: "var(--text-secondary)",
+                    color: "var(--text-accent)",
                   }}
                 >
                   {label}
@@ -583,6 +587,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
             ))}
           </div>
         </ScrollStackItem>
+          </BurntCardBackground>
 
         {/* 5 Event Detail Cards in ScrollStack */}
         <ScrollStack
@@ -594,19 +599,21 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
           dimAmount={0.2}
           rotationAmount={1.5}
           useWindowScroll={true}
-          holdDistance={120}
+          holdDistance={180}
           paused={!isMotionActive}
           className="[&>div]:px-0"
         >
           {loading ? (
+            <BurntCardBackground>
+              
             <ScrollStackItem
-              itemClassName="reach-stack-card min-h-[75vh] !p-8 !rounded-none flex items-center justify-center"
+              itemClassName=" min-h-[75vh] !p-8 !rounded-none flex items-center justify-center"
               style={{ boxShadow: undefined }}
             >
               <p
                 className="text-sm uppercase tracking-widest animate-pulse"
                 style={{
-                  fontSize: '1.2rem',
+                  fontSize: '0.8rem',
                   fontFamily: "var(--font-mono)",
                   color: "var(--color-secondary)",
                 }}
@@ -614,9 +621,12 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
                 Loading Events...
               </p>
             </ScrollStackItem>
+              </BurntCardBackground>
           ) : stackEvents.length === 0 ? (
+            <BurntCardBackground>
+
             <ScrollStackItem
-              itemClassName="reach-stack-card min-h-[75vh] !p-8 !rounded-none flex items-center justify-center"
+              itemClassName=" min-h-[75vh] !p-8 !rounded-none flex items-center justify-center"
               style={{ boxShadow: undefined }}
             >
               <p
@@ -624,21 +634,25 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
                 style={{
                   fontSize: '1rem',
                   fontFamily: "var(--font-mono)",
-                  color: "var(--text-secondary)",
+                  color: "var(--color-secondary)",
                 }}
               >
                 No events available right now. Please check back soon.
               </p>
             </ScrollStackItem>
+              </BurntCardBackground>
           ) : (
             stackEvents.map((ev, index) => (
+              <BurntCardBackground>
+
               <ScrollStackItem
                 key={ev.event_id}
-                itemClassName="reach-stack-card !h-auto md:!h-[75vh] !p-0 !rounded-none overflow-hidden"
+                itemClassName="!h-auto md:!h-[75vh] !p-4 !rounded-none overflow-hidden"
                 style={{ boxShadow: undefined }}
               >
                 <EventStackCard ev={ev} index={index} />
               </ScrollStackItem>
+              </BurntCardBackground>
             ))
           )}
         </ScrollStack>
@@ -647,11 +661,8 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
       {/* CTA for unauthenticated users */}
       {!isLoggedIn && (
         <div
-          className="reach-stack-card p-6 sm:p-10 rounded-none text-center space-y-4 relative overflow-hidden"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--color-support)",
-          }}
+          className=" p-6 sm:p-10 rounded-none text-center space-y-4 relative overflow-hidden"
+          
         >
           {/* <div
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-none text-xs uppercase"
@@ -673,7 +684,7 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
             className="text-2xl sm:text-4xl font-bold tracking-tight"
             style={{
               fontFamily: "var(--font-display)",
-              color: "var(--color-base)",
+              color: "var(--color-accent)",
             }}
           >
             Register now for exclusive tracks
@@ -688,20 +699,11 @@ export const PublicEventView: React.FC<PublicEventViewProps> = ({
           </p>
 
           <div className="pt-2 flex justify-center">
-            <button
-              type="button"
+            <IgnisRegisterButton
               onClick={() => navigate("/login")}
-              className="min-h-[44px] px-7 py-3 rounded-none font-bold text-xs tracking-wider uppercase inline-flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-95"
-              style={{
-                backgroundColor: "var(--color-primary)",
-                color: "var(--color-light)",
-                boxShadow: "var(--shadow-ember)",
-                fontFamily: "var(--font-display)",
-              }}
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Login to Register</span>
-            </button>
+              isCurrent={false}
+              buttonText={"Login"}
+            />
           </div>
         </div>
       )}
