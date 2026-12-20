@@ -109,8 +109,8 @@ export function TorchRibbonCursor() {
     const spawnFlame = (x: number, y: number, vxBias = 0, vyBias = 0, sizeScale = 1) => {
       if (flames.length > 160) return;
       flames.push({
-        x: x + (Math.random() - 0.5) * 8,
-        y: y + (Math.random() - 0.5) * 6,
+        x: x + (Math.random() - 0.5) * 8 + 27,
+        y: y + (Math.random() - 0.5) * 6 + 37,
         vx: vxBias + (Math.random() - 0.5) * 0.9,
         vy: vyBias - (Math.random() * 1.9 + 1.2),
         radius: (Math.random() * 13 + 11) * sizeScale,
@@ -125,8 +125,8 @@ export function TorchRibbonCursor() {
     const spawnEmber = (x: number, y: number, vxBias = 0, vyBias = 0) => {
       if (embers.length > 70) return;
       embers.push({
-        x: x + (Math.random() - 0.5) * 10,
-        y: y + (Math.random() - 0.5) * 8,
+        x: x + (Math.random() - 0.5) * 10 + 20,
+        y: y + (Math.random() - 0.5) * 8 + 20,
         vx: vxBias + (Math.random() - 0.5) * 1.6,
         vy: vyBias - (Math.random() * 2.6 + 1.5),
         size: Math.random() * 2.2 + 1.1,
@@ -143,7 +143,7 @@ export function TorchRibbonCursor() {
       // Keep a gentle flickering pilot flame while the cursor is inside the page
       if (inside) {
         if (Math.random() < 0.65) {
-          spawnFlame(targetX, targetY, 0, -0.4, 0.75);
+          //spawnFlame(targetX, targetY, 0, -0.4, 0.75);
         }
         if (Math.random() < 0.18) {
           spawnEmber(targetX, targetY, 0, -0.5);
@@ -151,13 +151,13 @@ export function TorchRibbonCursor() {
       }
 
       // 1. Warm torchlight aura follow
-      spotX += (targetX - spotX) * 0.18;
-      spotY += (targetY - spotY) * 0.18;
-      spotScale += (1 - spotScale) * 0.12;
-      spotlight.style.transform = `translate3d(${spotX.toFixed(1)}px, ${spotY.toFixed(1)}px, 0) translate(-50%, -50%) scale(${spotScale.toFixed(3)})`;
+      // spotX += (targetX - spotX) * 0.18;
+      // spotY += (targetY - spotY) * 0.18;
+      // spotScale += (1 - spotScale) * 0.12;
+      // spotlight.style.transform = `translate3d(${spotX.toFixed(1)}px, ${spotY.toFixed(1)}px, 0) translate(-50%, -50%) scale(${spotScale.toFixed(3)})`;
 
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
+      // ctx.save();
+      // ctx.globalCompositeOperation = 'lighter';
 
       // 2. Click flare waves
       for (let i = flares.length - 1; i >= 0; i--) {
@@ -188,10 +188,10 @@ export function TorchRibbonCursor() {
       for (let i = flames.length - 1; i >= 0; i--) {
         const f = flames[i];
         f.wobble += f.wobbleSpeed;
-        f.x += f.vx + Math.sin(f.wobble) * 0.85;
+        f.x += f.vx + Math.sin(f.wobble) * 0.5;
         f.y += f.vy;
         f.vy -= 0.055;
-        f.vx *= 0.95;
+        f.vx *= 0.5;
         f.life -= f.decay;
 
         if (f.life <= 0) {
@@ -199,7 +199,7 @@ export function TorchRibbonCursor() {
           continue;
         }
 
-        const r = Math.max(2, f.radius * (0.28 + 0.72 * f.life));
+        const r = Math.max(2, f.radius * (0.28 + 0.32 * f.life));
         const angle = Math.atan2(f.vy, f.vx) + Math.PI / 2;
 
         ctx.save();
@@ -281,10 +281,10 @@ export function TorchRibbonCursor() {
         const t = s / steps;
         const px = lastX + dx * t;
         const py = lastY + dy * t;
-        spawnFlame(px, py, dx * 0.05, dy * 0.05, 1.05);
-        if (Math.random() < 0.32) {
-          spawnEmber(px, py, dx * 0.04, dy * 0.04);
-        }
+       // spawnFlame(px, py, dx * 0.05, dy * 0.05, 1.05);
+        // if (Math.random() < 0.32) {
+        //   spawnEmber(px, py, dx * 0.04, dy * 0.04);
+        // }
       }
 
       lastX = clientX;
@@ -300,9 +300,9 @@ export function TorchRibbonCursor() {
       flares.push({
         x: e.clientX,
         y: e.clientY,
-        radius: 20,
-        maxRadius: 240,
-        life: 1,
+        radius: 0,
+        maxRadius: 0,
+        life: 0
       });
 
       spotScale = 1.5;
@@ -326,6 +326,7 @@ export function TorchRibbonCursor() {
     const onLeave = () => {
       inside = false;
       spotlight.style.opacity = '0';
+
       clearBorders();
     };
 
@@ -361,8 +362,8 @@ export function TorchRibbonCursor() {
           zIndex: 2147483646,
           opacity: 0,
           transition: 'opacity 0.25s ease',
-          background:
-            'radial-gradient(circle, rgba(245, 200, 76, 0.2) 0%, rgba(242, 169, 60, 0.11) 36%, rgba(216, 64, 44, 0.05) 62%, transparent 74%)',
+          // background:
+          //   'radial-gradient(circle, rgba(245, 200, 76, 0.2) 0%, rgba(242, 169, 60, 0.11) 36%, rgba(216, 64, 44, 0.05) 62%, transparent 74%)',
           mixBlendMode: 'screen',
           willChange: 'transform',
         }}

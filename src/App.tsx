@@ -14,6 +14,7 @@ import { allRoutes } from "./routes/index";
 import { adminRoutes } from "./routes/adminRoutes";
 import { AdminWrapper } from "./adminSide/components/AdminWrapper";
 import { IgnisCanvas } from "./userSide/components/home/IgnisCanvas";
+import FireCollisionEffect from './userSide/components/home/bg/FireCollisionEffect';
 
 // Ensure browser does not interfere with custom smooth scrolls
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
@@ -132,9 +133,22 @@ function MainLayout() {
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-between">
-      <IgnisCanvas />
+    <>
+    
 
+    <div className="relative min-h-screen flex flex-col justify-between">
+
+      <IgnisCanvas/>
+      <FireCollisionEffect
+              intensity={0.4}
+              brightness={0.45}
+              particleDensity={0.2}
+              speed={0.1}
+              glowIntensity={0.7}
+              quality="low"
+              enabled={true}
+              transparent={true}
+      />
       {!isAdminLayoutRoute && (
         <Navbar
           onOpenRegister={() => navigate("/register")}
@@ -143,8 +157,8 @@ function MainLayout() {
           onLogout={auth.logout}
           currentView={currentView}
           onNavigate={handleNavigate}
-        />
-      )}
+          />
+        )}
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -182,6 +196,7 @@ function MainLayout() {
         </motion.div>
       </AnimatePresence>
     </div>
+  </>
   );
 }
 

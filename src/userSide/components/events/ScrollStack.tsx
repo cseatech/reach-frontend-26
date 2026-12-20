@@ -65,18 +65,13 @@ const scrollsInside = (node: Element | null, stop: Element, delta: number) => {
   return false;
 };
 
-const CARD_SHADOW = [
-  '0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08))',
-  '0 -12px 40px -16px rgb(0 0 0 / 0.35)',
-  '0 24px 48px -24px rgb(0 0 0 / 0.4)'
-].join(', ');
 
 export const ScrollStackItem = ({ children, itemClassName = '', style }: ScrollStackItemProps) => (
   <div
-    className={`relative box-border h-80 w-full origin-top rounded-[28px] p-10  ${itemClassName}`.trim()}
-    style={{ boxShadow: CARD_SHADOW, ...style }}
+    className={`relative h-80 w-full origin-top p-10 bg-no-repeat bg-center bg-[length:100%_100%] bg-[url('/event-card-bg-portrait.png')] md:bg-[url('/event-card-bg-landscape.png')] ${itemClassName}`.trim()}
   >
-    {children}
+  {children}
+
     <span
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black opacity-[var(--scroll-stack-dim,0)]"

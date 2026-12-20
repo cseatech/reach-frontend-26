@@ -3,6 +3,7 @@ import './ReachHome.css';
 import '../navbar/Navbar.css';
 import { BrandBurnMorph } from '../navbar/BrandBurnMorph';
 import Galaxy from './Galaxy';
+import { FireCollisionEffect } from './bg/FireCollisionEffect';
 
 interface HeroSectionProps {
   onOpenAuth?: (mode: 'signin' | 'register') => void;
@@ -117,11 +118,13 @@ export function HeroSection({ onOpenAuth }: HeroSectionProps) {
 
   return (
     <section className="hero" id="hero">
-      <Galaxy />     
+      {/* <Galaxy />      */}
+      
+
       <div
         ref={heroContentRef}
         className={`container hero-content hero-ignite${entered ? ' is-visible' : ''}`}
-      >
+        >
         <div className="hero-badge hero-stagger" style={{ '--delay': '0.05s' } as React.CSSProperties}>
           
           <span className="hero-badge-text">{badgeText}</span>
@@ -134,14 +137,14 @@ export function HeroSection({ onOpenAuth }: HeroSectionProps) {
             wordmarkBounds={wordmarkBounds}
             onBoundsChange={handleBoundsChange}
             className="reach-brand-stage--hero"
-          />
+            />
         </div>
         
         {/* <div
           className="hero-tagline hero-stagger"
           style={{ '--delay': '0.34s' } as React.CSSProperties}
           aria-label="Ignis Pyra"
-        >
+          >
           <span className="hero-tagline__line hero-line-draw" aria-hidden="true" />
           <span className="hero-tagline__text">IGNIS · PYRA</span>
           <span className="hero-tagline__line hero-tagline__line--right hero-line-draw" aria-hidden="true" />

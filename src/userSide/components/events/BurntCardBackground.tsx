@@ -53,11 +53,11 @@ export const BurntCardBackground: React.FC<BurntCardBackgroundProps> = ({
       className="relative w-full h-full"
       style={{
         backgroundImage: `url(${bgUrl})`,
-        backgroundSize: 'cover',
+        backgroundSize: 'contain',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
       }}
-    >
+    >``
       {children}
     </div>
   );
