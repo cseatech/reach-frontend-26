@@ -51,7 +51,7 @@ export function Home() {
 
   return (
     <>
-      {/* <TorchRibbonCursor /> */}
+      <TorchRibbonCursor />
 
       {/* <div className="ignis-backdrop" aria-hidden="true">
         <img src="/bg.jpeg" alt="" className="ignis-bg-img" /> 
@@ -64,8 +64,8 @@ export function Home() {
         <div className="ignis-vignette" />
       </div> */}
 
-      <div className="w-full" style={{ position: 'relative', zIndex: 1 }}>
-        <ZoomStage scenes={scenes} scrollPerSceneVh={125} activeHash={location.hash} />
+      <div className="w-full " style={{ position: 'relative', zIndex: 1 }}>
+        <ZoomStage scenes={scenes} scrollPerSceneVh={100} activeHash={location.hash} />
       </div>
 
       {/* <footer className="footer w-full">

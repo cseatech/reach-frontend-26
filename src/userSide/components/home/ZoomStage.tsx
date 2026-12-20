@@ -15,7 +15,7 @@ export function ZoomStage({ scenes, scrollPerSceneVh = 125, activeHash }: ZoomSt
   const runwayRef = useRef<HTMLDivElement>(null);
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const scrollToSceneIndex = (targetIndex: number, smooth = true) => {
+  const scrollToSceneIndex = (targetIndex: number, smooth = false) => {
     const runway = runwayRef.current;
     if (!runway || targetIndex < 0 || targetIndex >= scenes.length) return false;
 

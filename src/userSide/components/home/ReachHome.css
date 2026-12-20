@@ -139,7 +139,7 @@
   border-radius: 999px;
   border: 1px solid transparent;
   cursor:
-    url("/cursor-pointer.svg") 0 0,
+    url("/cursor-default.svg") 0 0,
     pointer;
   text-decoration: none;
   transition:
@@ -201,7 +201,7 @@
   font-weight: 600;
   font-size: 0.9rem;
   cursor:
-    url("/cursor-pointer.svg") 0 0,
+    url("/cursor-default.svg") 0 0,
     pointer;
 }
 
@@ -352,7 +352,7 @@
   border: none;
   background: transparent;
   cursor:
-    url("/cursor-pointer.svg") 0 0,
+    url("/cursor-default.svg") 0 0,
     pointer;
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(216, 64, 44, 0.4);
@@ -626,7 +626,7 @@
   padding: 0.45rem 1rem;
   border-radius: 999px;
   cursor:
-    url("/cursor-pointer.svg") 0 0,
+    url("/cursor-default.svg") 0 0,
     pointer;
   transition:
     background-color 0.2s ease,
@@ -973,7 +973,7 @@
     border-color 0.3s ease;
   will-change: transform;
   cursor:
-    url("/cursor-pointer.svg") 0 0,
+    url("/cursor-default.svg") 0 0,
     pointer;
 }
 
@@ -1039,7 +1039,7 @@
   color: var(--warm-bone-muted, rgba(247, 239, 230, 0.74));
   font-size: 1.15rem;
   cursor:
-    url("/cursor-pointer.svg") 0 0,
+    url("/cursor-default.svg") 0 0,
     pointer;
 }
 
@@ -1073,7 +1073,7 @@
   padding: 0.5rem;
   border-radius: 999px;
   cursor:
-    url("/cursor-pointer.svg") 0 0,
+    url("/cursor-default.svg") 0 0,
     pointer;
 }
 

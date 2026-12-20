@@ -1,0 +1,27 @@
+.fire-collision-root {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.fire-collision-opaque {
+  background: radial-gradient(
+    ellipse 70% 60% at 50% 50%,
+    #130804 0%,
+    #080302 58%,
+    #020101 100%
+  );
+}
+
+.fire-collision-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
