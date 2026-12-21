@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, type RouteProps } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AdminLoginPage from './adminSide/pages/AdminLoginPage';
 import EventList from './adminSide/pages/EventListPage';
@@ -7,7 +8,6 @@ import { AdminEventPage } from './adminSide/pages/AdminEventPage';
 import SuperEventListPage from './adminSide/pages/SuperEventListPage';
 import { SuperAdminEventPage } from './adminSide/pages/SuperAdminEventPage';
 import { SuperAdminHome } from './adminSide/pages/SuperAdminHome';
-import type { Variants } from 'framer-motion';
 import { SuperAdminStatsPAge } from './adminSide/pages/SuperAdminStatsPage';
 import { Navbar, type AppView } from "./userSide/components/navbar/Navbar";
 import { allRoutes } from "./routes/index";
@@ -19,6 +19,7 @@ import { IgnisCanvas } from "./userSide/components/home/IgnisCanvas";
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
 }
+
 const pageVariants: Variants = {
   initial: { opacity: 0, y: 10 },
   animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
@@ -53,6 +54,18 @@ function MainLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const auth = useAuth();
+
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   let currentView: AppView = "home";
   if (
@@ -133,7 +146,21 @@ function MainLayout() {
 
   return (
     <div className="relative min-h-screen flex flex-col justify-between">
-      <IgnisCanvas />
+      {isMobile ? (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 0,
+            pointerEvents: 'none',
+            background:
+              'radial-gradient(circle at 50% 15%, rgba(216, 64, 44, 0.16), transparent 55%), radial-gradient(circle at 80% 80%, rgba(242, 169, 60, 0.1), transparent 50%), #0d0705',
+          }}
+        />
+      ) : (
+        <IgnisCanvas />
+      )}
 
       {!isAdminLayoutRoute && (
         <Navbar

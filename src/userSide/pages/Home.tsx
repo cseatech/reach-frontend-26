@@ -1,31 +1,40 @@
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { HeroSection } from '../components/home/HeroSection';
-import { AboutSection } from '../components/home/AboutSection';
 import { EventHighlightsSection } from '../components/home/EventHighlightsSection';
 import { SponsorsFaqSection } from '../components/home/SponsorsFaqSection';
 import { DevelopersSection } from '../components/home/DevelopersSection';
 import { ContactSection } from '../components/home/ContactSection';
-import { GlitterWarp } from '../components/home/GlitterWrap';
 import { ZoomStage } from '../components/home/ZoomStage';
 import { Footer } from '../components/home/Footer';
-import { TorchRibbonCursor } from '../components/home/TorchRibbonCursor';
 import '../components/home/ReachHome.css';
-
-const WARP_COLORS: [string, string, string, string] = ['#D8402C', '#F2A93C', '#F5C84C', '#F7EFE6'];
 
 export function Home() {
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const scrollToScene = (index: number, total: number) => {
-    const runway = document.querySelector<HTMLElement>('.zoom-stage-runway');
-    if (!runway) return;
-    const totalScrollable = runway.offsetHeight - window.innerHeight;
-    const targetY = runway.offsetTop + (index / (total - 1)) * totalScrollable;
-    window.scrollTo({ top: targetY, behavior: 'smooth' });
-  };
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!isMobile || !location.hash) return;
+    const id = location.hash.replace('#', '');
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [isMobile, location.hash]);
 
   const scenes = [
     {
@@ -36,7 +45,6 @@ export function Home() {
         />
       ),
     },
-    //{ id: 'about', content: <AboutSection /> },
     { id: 'events', content: <EventHighlightsSection onExploreEvents={() => navigate('/events')} /> },
     {
       id: 'sponsors',
@@ -52,23 +60,25 @@ export function Home() {
   ];
 
   return (
-    <>
-      {/* <TorchRibbonCursor /> */}
-
-      {/* <div className="ignis-backdrop" aria-hidden="true">
-        <img src="/bg.jpeg" alt="" className="ignis-bg-img" /> 
-        <GlitterWarp
-          colors={WARP_COLORS}
-          speed={1.2}
-          //starDensity={1.2}
-          className="w-full h-full opacity-90 mix-blend-screen"
-        />
-        <div className="ignis-vignette" />
-      </div> */}
-
-      <div className="w-full" style={{ position: 'relative', zIndex: 1 }}>
+    <div className="w-full" style={{ position: 'relative', zIndex: 1 }}>
+      {isMobile ? (
+        <div
+          className="flex flex-col w-full pt-20 pb-6 gap-12"
+          style={{ overflowX: 'clip' }}
+        >
+          {scenes.map((scene) => (
+            <div
+              key={scene.id}
+              id={scene.id}
+              className="w-full scroll-mt-20"
+            >
+              {scene.content}
+            </div>
+          ))}
+        </div>
+      ) : (
         <ZoomStage scenes={scenes} scrollPerSceneVh={125} activeHash={location.hash} />
-      </div>
-    </>
+      )}
+    </div>
   );
 }
