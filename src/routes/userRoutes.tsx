@@ -4,12 +4,26 @@ import { AboutPage } from "../userSide/pages/AboutPage";
 import { EventsPage } from "../userSide/pages/EventsPage";
 import { EventDetailPage } from "../userSide/pages/EventDetailPage";
 import { PageWrapper } from "../userSide/components/general/PageWrapper";
+import { useCallback, useState } from "react";
+import { Loader } from "../userSide/components/loader/Loader";
+
+let homeIntroCompleted = false;
 
 function HomeRoute() {
+  const [loading, setLoading] = useState(!homeIntroCompleted);
+  const complete = useCallback(() => {
+    homeIntroCompleted = true;
+    setLoading(false);
+  }, []);
   return (
-    <PageWrapper>
-      <Home />
-    </PageWrapper>
+    <>
+      <div inert={loading} style={{ display: 'contents' }}>
+        <PageWrapper>
+          <Home />
+        </PageWrapper>
+      </div>
+      {loading && <Loader onComplete={complete} />}
+    </>
   );
 }
 
