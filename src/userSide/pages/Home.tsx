@@ -8,6 +8,7 @@ import { DevelopersSection } from '../components/home/DevelopersSection';
 import { ContactSection } from '../components/home/ContactSection';
 import { GlitterWarp } from '../components/home/GlitterWrap';
 import { ZoomStage } from '../components/home/ZoomStage';
+import { Footer } from '../components/home/Footer';
 import { TorchRibbonCursor } from '../components/home/TorchRibbonCursor';
 import '../components/home/ReachHome.css';
 
@@ -47,6 +48,7 @@ export function Home() {
     },
     { id: 'developers', content: <DevelopersSection /> },
     { id: 'contact', content: <ContactSection /> },
+    { id: 'footer', content: <Footer /> },
   ];
 
   return (
@@ -67,26 +69,6 @@ export function Home() {
       <div className="w-full" style={{ position: 'relative', zIndex: 1 }}>
         <ZoomStage scenes={scenes} scrollPerSceneVh={125} activeHash={location.hash} />
       </div>
-
-      {/* <footer className="footer w-full">
-        <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ width: '84px' }} aria-hidden="true" />
-          <p style={{ fontSize: '0.85rem', color: 'var(--warm-bone-muted)', textAlign: 'center' }}>
-            &copy; 2026 CSEA-CEG. All Rights Reserved.
-          </p>
-          <div className="footer-links" style={{ gap: '1.1rem' }}>
-            <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram" style={{ display: 'inline-flex' }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
-            </a>
-            <a href="https://linkedin.com" target="_blank" rel="noreferrer" aria-label="LinkedIn" style={{ display: 'inline-flex' }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" /><rect width="4" height="12" x="2" y="9" /><circle cx="4" cy="4" r="2" /></svg>
-            </a>
-            <a href="mailto:chairman@abacus.org.in" aria-label="Email" style={{ display: 'inline-flex' }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
-            </a>
-          </div>
-        </div>
-      </footer> */}
     </>
   );
 }

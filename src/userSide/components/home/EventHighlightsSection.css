@@ -1,0 +1,416 @@
+.eh-vip-section {
+  padding-block: 1.5rem;
+  font-family: inherit;
+}
+
+.eh-vip-subtitle {
+  font-family: inherit;
+  font-size: 0.76rem;
+  letter-spacing: 0.18em;
+  color: var(--marigold, #F2A93C);
+  margin: 0;
+}
+
+.eh-vip-stage {
+  position: relative;
+  width: min(760px, 100%);
+  height: 280px;
+  margin: 2.25rem auto 1.25rem;
+}
+
+/* Ticket Card Container */
+.eh-vip-card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 73.5% 26.5%;
+  text-align: left;
+  transform-origin: 50% 0%;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 20px 36px rgba(0, 0, 0, 0.85));
+}
+
+/* SVG Notched Frame + Electric Perimeter */
+.eh-vip-svg-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+
+@keyframes eh-electric-pulse {
+  0%, 100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+.eh-electric-arc {
+  animation: eh-electric-pulse 2.2s ease-in-out infinite;
+}
+
+/* Left Main HUD Body */
+.eh-hud-main {
+  position: relative;
+  z-index: 2;
+  padding: 1.45rem 1.85rem 1.4rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* Top Telemetry Bar (no underline, matches reference) */
+.eh-hud-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: rgba(245, 200, 76, 0.78);
+  padding-inline: 0.35rem;
+}
+
+.eh-hud-coords {
+  color: rgba(245, 200, 76, 0.72);
+  letter-spacing: 0.1em;
+}
+
+/* Center Split: Hex Icon + Title & Timeline */
+.eh-hud-center {
+  display: flex;
+  align-items: center;
+  gap: 1.35rem;
+  padding-inline: 0.35rem;
+}
+
+/* Glowing Double-Hexagon Icon */
+.eh-hud-hex-wrap {
+  position: relative;
+  width: 84px;
+  height: 92px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #F5C84C;
+  filter: drop-shadow(0 0 14px rgba(242, 169, 60, 0.48));
+}
+
+.eh-hud-hex-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.eh-hud-hex-icon {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Copy + Timeline Track */
+.eh-hud-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.eh-hud-title {
+  font-family: inherit;
+  font-size: clamp(1.35rem, 2.6vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.12;
+  margin: 0;
+  color: #F7DFA4;
+  text-shadow: 0 0 16px rgba(242, 169, 60, 0.28);
+}
+
+.eh-hud-desc {
+  color: rgba(247, 239, 230, 0.8);
+  font-size: clamp(0.84rem, 1.2vw, 0.96rem);
+  font-style: italic;
+  line-height: 1.35;
+  margin: 0 0 0.55rem;
+}
+
+/* 3-Node Glowing Timeline Bar */
+.eh-hud-track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  background: rgba(242, 169, 60, 0.28);
+  border-radius: 999px;
+  margin-bottom: 0.45rem;
+}
+
+.eh-hud-track-fill {
+  position: absolute;
+  left: 0;
+  top: -0.5px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #E37B2C 0%, #F5B544 75%, #FFF1C9 100%);
+  box-shadow: 0 0 10px rgba(245, 200, 76, 0.75);
+}
+
+.eh-hud-track-start {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translate(-25%, -50%);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #F5B544;
+  box-shadow: 0 0 8px rgba(245, 200, 76, 0.9);
+}
+
+.eh-hud-track-mid {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #F5B544;
+  box-shadow: 0 0 12px rgba(245, 200, 76, 0.95);
+}
+
+.eh-hud-track-end {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translate(25%, -50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(242, 169, 60, 0.55);
+  background: #170E0A;
+}
+
+.eh-hud-metrics {
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  color: rgba(245, 200, 76, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Bottom Pills */
+.eh-hud-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding-inline: 0.35rem;
+}
+
+.eh-hud-pill {
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: rgba(247, 239, 230, 0.88);
+  padding: 0.28rem 0.82rem;
+  border-radius: 999px;
+  background: rgba(34, 21, 14, 0.85);
+  border: 1px solid rgba(242, 169, 60, 0.38);
+}
+
+/* Right Stub with Stat, Frameless QR Matrix & Vertical Serial */
+.eh-hud-stub {
+  position: relative;
+  z-index: 2;
+  padding: 1.45rem 2.2rem 1.45rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.eh-hud-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  line-height: 0.98;
+  margin-top: 0.15rem;
+}
+
+.eh-hud-stat-val {
+  font-family: inherit;
+  font-size: clamp(2.1rem, 3.6vw, 2.95rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #FFF7E2 0%, #F5C84C 54%, #E38A2E 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 12px rgba(242, 169, 60, 0.32));
+}
+
+.eh-hud-stat-label {
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #F5C84C;
+  margin-top: 0.28rem;
+}
+
+/* Frameless Glowing QR Matrix */
+.eh-hud-qr {
+  width: 78px;
+  height: 78px;
+  color: rgba(245, 200, 76, 0.88);
+  filter: drop-shadow(0 0 6px rgba(242, 169, 60, 0.32));
+}
+
+.eh-hud-serial {
+  position: absolute;
+  right: 1.05rem;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+  font-family: inherit;
+  font-size: 0.64rem;
+  letter-spacing: 0.22em;
+  color: rgba(245, 200, 76, 0.65);
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* Navigation Controls */
+.eh-vip-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.eh-vip-nav-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(140, 74, 47, 0.65);
+  background: rgba(24, 14, 10, 0.8);
+  color: #F7EFE6;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+
+.eh-vip-nav-btn:hover:not(:disabled) {
+  border-color: #F2A93C;
+  color: #F5C84C;
+}
+
+.eh-vip-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.eh-vip-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.eh-vip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(140, 74, 47, 0.55);
+  cursor: pointer;
+  padding: 0;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.eh-vip-dot.is-active {
+  width: 24px;
+  background: #F2A93C;
+}
+
+/* Responsive Mobile */
+@media (max-width: 680px) {
+  .eh-vip-stage {
+    height: 325px;
+  }
+
+  .eh-vip-card {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #241610, #130b07);
+    border: 1.5px solid rgba(245, 200, 76, 0.55);
+    box-shadow: 0 0 22px rgba(242, 169, 60, 0.25);
+  }
+
+  .eh-vip-svg-frame {
+    display: none;
+  }
+
+  .eh-hud-main {
+    padding: 1.15rem 1.2rem 0.9rem;
+  }
+
+  .eh-hud-coords {
+    display: none;
+  }
+
+  .eh-hud-hex-wrap {
+    width: 62px;
+    height: 68px;
+  }
+
+  .eh-hud-stub {
+    border-top: 1.5px dashed rgba(242, 169, 60, 0.38);
+    padding: 0.8rem 1.2rem;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .eh-hud-stat {
+    flex-direction: row;
+    gap: 0.45rem;
+    align-items: baseline;
+    margin-top: 0;
+  }
+
+  .eh-hud-stat-val {
+    font-size: 1.45rem;
+  }
+
+  .eh-hud-qr {
+    display: none;
+  }
+
+  .eh-hud-serial {
+    position: static;
+    transform: none;
+    writing-mode: horizontal-tb;
+  }
+}
