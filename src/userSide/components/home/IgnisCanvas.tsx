@@ -67,12 +67,12 @@ export function IgnisCanvas() {
       style={{ backgroundColor: 'var(--color-base, #2B1B14)' }}
       aria-hidden="true"
     >
-      <img
+      {/* <img 
         src="/bg.jpeg"
         alt=""
         className="w-full h-full object-cover object-center opacity-70"
         style={{ filter: 'saturate(1.12) contrast(1.05)' }}
-      />
+      /> */}
       <div
         className="absolute inset-0"
         style={{

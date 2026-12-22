@@ -13,7 +13,7 @@ import { Navbar, type AppView } from "./userSide/components/navbar/Navbar";
 import { allRoutes } from "./routes/index";
 import { adminRoutes } from "./routes/adminRoutes";
 import { AdminWrapper } from "./adminSide/components/AdminWrapper";
-import { IgnisCanvas } from "./userSide/components/home/IgnisCanvas";
+import FireCollisionEffect from "./userSide/components/home/bg/FireCollisionEffect";
 
 // Ensure browser does not interfere with custom smooth scrolls
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
@@ -159,7 +159,28 @@ function MainLayout() {
           }}
         />
       ) : (
-        <IgnisCanvas />
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 0,
+            pointerEvents: 'none',
+            isolation: 'isolate',
+            background: '#050202',
+          }}
+        >
+          <FireCollisionEffect
+            intensity={0.35}
+            brightness={0.6}
+            particleDensity={0}
+            speed={0.1}
+            glowIntensity={0.7}
+            quality="low"
+            enabled={true}
+            transparent={true}
+          />
+        </div>
       )}
 
       {!isAdminLayoutRoute && (
@@ -180,7 +201,8 @@ function MainLayout() {
           initial="initial"
           animate="animate"
           exit="exit"
-          className="flex-1 flex flex-col"
+          className="relative flex-1 flex flex-col"
+          style={{ zIndex: 1 }}
         >
           <Routes location={location}>
             {(allRoutes as unknown as Record<string, unknown>[]).map(
