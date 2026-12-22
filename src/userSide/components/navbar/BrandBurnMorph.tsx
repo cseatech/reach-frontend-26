@@ -76,6 +76,8 @@ interface BrandBurnMorphProps {
   wordmarkBounds: { left: number; width: number; right: number } | null;
   onBoundsChange: (bounds: { left: number; width: number; right: number }) => void;
   className?: string;
+  /** Play a one-shot letter-by-letter masked ignition reveal for REACH'27 on mount (use in hero only). */
+  revealLetters?: boolean;
 }
 
 /** Upgradeable burn constants (0 per-frame allocations, contained inside navbar bar) */
@@ -90,6 +92,14 @@ const POLY_STRIDE = 3; // 72 / 3 = 24 vertices for low-vertex ragged clip-path
 const SPARK_POOL_SIZE = 48;
 const ASH_POOL_SIZE = 14;
 const SMOKE_POOL_SIZE = 12;
+
+/** Letter-by-letter reveal tuning for "REACH'27" (sum = 1.0, ~0.67s total). */
+const REACH_LETTER_WEIGHTS = [0.135, 0.13, 0.145, 0.135, 0.14, 0.055, 0.13, 0.13] as const;
+const REVEAL_DELAY_SEC = 0.06;
+const REVEAL_CHAR_STAGGER_SEC = 0.05;
+const REVEAL_CHAR_DUR_SEC = 0.26;
+const REVEAL_FLASH_DUR_SEC = 0.2;
+const REVEAL_BOUNDS_WAIT_MS = 80;
 
 /** Staggered burn pockets across the logo: center-left -> right (~80ms) -> far-left (~155ms). */
 const BURN_POCKETS = [
@@ -139,6 +149,46 @@ interface SmokeParticle {
   useCopper: boolean;
 }
 
+type MaskedStyle = CSSStyleDeclaration & {
+  WebkitMaskImage?: string;
+  WebkitMaskSize?: string;
+  WebkitMaskPosition?: string;
+  WebkitMaskRepeat?: string;
+  WebkitMaskComposite?: string;
+};
+
+function clearRevealMask(el: HTMLElement) {
+  const s = el.style as MaskedStyle;
+  s.maskImage = '';
+  s.maskSize = '';
+  s.maskPosition = '';
+  s.maskRepeat = '';
+  s.maskComposite = '';
+  s.WebkitMaskImage = '';
+  s.WebkitMaskSize = '';
+  s.WebkitMaskPosition = '';
+  s.WebkitMaskRepeat = '';
+  s.WebkitMaskComposite = '';
+}
+
+function computeLetterEdges(
+  bounds: { left: number; width: number; right: number } | null,
+  stageW: number,
+): number[] {
+  const count = REACH_LETTER_WEIGHTS.length;
+  const start = bounds ? bounds.left : 0;
+  const span = bounds ? Math.max(1, bounds.width) : Math.max(1, stageW);
+  const edges = new Array<number>(count + 1);
+  edges[0] = 0;
+  let accum = 0;
+  for (let i = 0; i < count - 1; i += 1) {
+    accum += REACH_LETTER_WEIGHTS[i];
+    edges[i + 1] = Math.max(edges[i] + 1, Math.round(start + span * accum));
+  }
+  edges[count] = Math.max(edges[count - 1] + 1, Math.max(Math.ceil(start + span), stageW));
+  return edges;
+}
+
 function createRadialSprite(size: number, stops: Array<[number, string]>): HTMLCanvasElement {
   const sprite = document.createElement('canvas');
   sprite.width = size;
@@ -175,6 +225,7 @@ export function BrandBurnMorph({
   wordmarkBounds,
   onBoundsChange,
   className,
+  revealLetters = false,
 }: BrandBurnMorphProps) {
   const stageRef = useRef<HTMLSpanElement>(null);
   const burnCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -204,6 +255,27 @@ export function BrandBurnMorph({
     trail: 1,
     layersSettled: true,
   });
+
+  const letterRevealRef = useRef<{
+    active: boolean;
+    started: boolean;
+    done: boolean;
+    maskCleared: boolean;
+    mountTime: number;
+    startTime: number;
+    lastSpawnIdx: number;
+    flashTimes: Float64Array;
+  }>({
+    active: revealLetters && mode === 'reach' && !reduceMotion,
+    started: false,
+    done: !(revealLetters && mode === 'reach' && !reduceMotion),
+    maskCleared: !(revealLetters && mode === 'reach' && !reduceMotion),
+    mountTime: typeof performance !== 'undefined' ? performance.now() : 0,
+    startTime: 0,
+    lastSpawnIdx: -1,
+    flashTimes: new Float64Array(REACH_LETTER_WEIGHTS.length),
+  });
+
   const wakeRef = useRef<(startNew?: boolean) => void>(() => {});
 
   useEffect(() => {
@@ -220,9 +292,31 @@ export function BrandBurnMorph({
     return () => ro.disconnect();
   }, []);
 
+  // Prevent a single-frame flash of the full REACH'27 wordmark before the letter reveal starts.
+  useLayoutEffect(() => {
+    const lr = letterRevealRef.current;
+    const reachLayer = reachLayerRef.current;
+    const cseaLayer = cseaLayerRef.current;
+    if (lr.active && !lr.started && reachLayer && cseaLayer) {
+      reachLayer.style.opacity = '0';
+      reachLayer.style.zIndex = '2';
+      cseaLayer.style.opacity = '0';
+      cseaLayer.style.zIndex = '1';
+    }
+  }, []);
+
   useLayoutEffect(() => {
     const st = transitionRef.current;
     if (mode === st.toMode) return;
+
+    // Cancel any active hero letter reveal before switching modes.
+    const lr = letterRevealRef.current;
+    if (lr.active || !lr.maskCleared) {
+      lr.active = false;
+      lr.done = true;
+      lr.maskCleared = true;
+      if (reachLayerRef.current) clearRevealMask(reachLayerRef.current);
+    }
 
     if (st.burn >= 0.999) {
       st.fromMode = st.toMode;
@@ -246,6 +340,11 @@ export function BrandBurnMorph({
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
+
+    const isMobileCanvas =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(max-width: 768px)').matches
+        : false;
 
     const rootStyles = getComputedStyle(document.documentElement);
     const charredClay = rootStyles.getPropertyValue('--color-base').trim() || '#2B1B14';
@@ -378,6 +477,7 @@ export function BrandBurnMorph({
       const hiddenLayer = st.toMode === 'csea' ? reachLayer : cseaLayer;
 
       cancelReducedWaapi();
+      clearRevealMask(reachLayer);
       activeLayer.style.zIndex = '2';
       activeLayer.style.opacity = '1';
       activeLayer.style.clipPath = '';
@@ -390,6 +490,213 @@ export function BrandBurnMorph({
 
       st.layersSettled = true;
       setSettledMode(st.toMode);
+    };
+
+    const drawSparkPool = (timeSec: number, trailFade: number) => {
+      ctx.lineCap = 'butt';
+      for (let i = 0; i < sparks.length; i += 1) {
+        const sp = sparks[i];
+        if (!sp.active) continue;
+        const life = sp.age / sp.ttl;
+        const crackle = 0.55 + 0.45 * Math.sin(timeSec * 58 + sp.seed);
+        const alpha = Math.max(0, (1 - Math.pow(life, 1.35)) * crackle * trailFade);
+        if (alpha <= 0.01) continue;
+
+        const tailX = sp.x - sp.vx * sp.len;
+        const tailY = sp.y - sp.vy * sp.len;
+        const midX = (tailX + sp.x) * 0.5;
+        const midY = (tailY + sp.y) * 0.5;
+
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.strokeStyle = life < 0.48 ? turmeric : marigold;
+        ctx.lineWidth = Math.max(0.7, sp.width * (1 - life * 0.35));
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(midX, midY);
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = warmBone;
+        ctx.lineWidth = Math.max(0.65, sp.width * (1 - life * 0.2));
+        ctx.beginPath();
+        ctx.moveTo(midX, midY);
+        ctx.lineTo(sp.x, sp.y);
+        ctx.stroke();
+      }
+    };
+
+    const spawnLetterSparks = (centerX: number, centerY: number, count: number) => {
+      let spawned = 0;
+      for (let i = 0; i < sparks.length && spawned < count; i += 1) {
+        const sp = sparks[i];
+        if (sp.active) continue;
+        sp.active = true;
+        sp.x = CANVAS_PAD_X + centerX + (Math.random() - 0.5) * 14;
+        sp.y = Math.max(4, Math.min(ch - 4, CANVAS_PAD_Y + centerY + (Math.random() - 0.5) * 10));
+        sp.vx = (Math.random() - 0.5) * 44;
+        sp.vy = -24 - Math.random() * 42;
+        sp.age = 0;
+        sp.ttl = 0.22 + Math.random() * 0.24;
+        sp.width = 0.9 + Math.random() * 1.1;
+        sp.len = 0.03 + Math.random() * 0.03;
+        sp.curlPhase = Math.random() * Math.PI * 2;
+        sp.seed = Math.random() * Math.PI * 2;
+        spawned += 1;
+      }
+    };
+
+    const drawLetterReveal = (now: number, dt: number, timeSec: number): boolean => {
+      const lr = letterRevealRef.current;
+
+      if (!lr.started) {
+        cseaLayer.style.opacity = '0';
+        cseaLayer.style.zIndex = '1';
+        reachLayer.style.opacity = '0';
+        reachLayer.style.zIndex = '2';
+
+        if (!boundsRef.current && now - lr.mountTime < REVEAL_BOUNDS_WAIT_MS) {
+          return true;
+        }
+        lr.started = true;
+        lr.startTime = now;
+      }
+
+      const elapsed = (now - lr.startTime) / 1000;
+      const edges = computeLetterEdges(boundsRef.current, w);
+      const count = REACH_LETTER_WEIGHTS.length;
+      const totalDur = REVEAL_DELAY_SEC + (count - 1) * REVEAL_CHAR_STAGGER_SEC + REVEAL_CHAR_DUR_SEC;
+      const allLettersFinished = elapsed >= totalDur;
+
+      if (!allLettersFinished) {
+        const feather = Math.max(12, Math.round(h * 0.16));
+        const tileH = h + feather + 24;
+        const grad = `linear-gradient(to bottom, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 1) ${feather}px, rgba(0, 0, 0, 1) 100%)`;
+
+        const images: string[] = [];
+        const sizes: string[] = [];
+        const positions: string[] = [];
+        const repeats: string[] = [];
+
+        for (let i = 0; i < count; i += 1) {
+          const triggerAt = REVEAL_DELAY_SEC + i * REVEAL_CHAR_STAGGER_SEC;
+          const raw = (elapsed - triggerAt) / REVEAL_CHAR_DUR_SEC;
+          const lp = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
+          if (lp <= 0) continue;
+
+          const eased = 1 - Math.pow(1 - lp, 3);
+          const posY = Math.round(h + 4 - eased * (h + feather + 8));
+          const sliceW = Math.max(1, edges[i + 1] - edges[i]);
+
+          images.push(grad);
+          sizes.push(`${sliceW}px ${tileH}px`);
+          positions.push(`${edges[i]}px ${posY}px`);
+          repeats.push('no-repeat');
+        }
+
+        if (images.length === 0) {
+          reachLayer.style.opacity = '0';
+        } else {
+          const s = reachLayer.style as MaskedStyle;
+          const imgVal = images.join(', ');
+          const sizeVal = sizes.join(', ');
+          const posVal = positions.join(', ');
+          const repVal = repeats.join(', ');
+          s.maskImage = imgVal;
+          s.maskSize = sizeVal;
+          s.maskPosition = posVal;
+          s.maskRepeat = repVal;
+          s.maskComposite = 'add';
+          s.WebkitMaskImage = imgVal;
+          s.WebkitMaskSize = sizeVal;
+          s.WebkitMaskPosition = posVal;
+          s.WebkitMaskRepeat = repVal;
+          s.WebkitMaskComposite = 'source-over';
+          reachLayer.style.opacity = '1';
+        }
+        reachLayer.style.zIndex = '2';
+        reachLayer.style.clipPath = '';
+        cseaLayer.style.opacity = '0';
+        cseaLayer.style.zIndex = '1';
+      } else if (!lr.maskCleared) {
+        clearRevealMask(reachLayer);
+        lr.maskCleared = true;
+        reachLayer.style.opacity = '1';
+        reachLayer.style.zIndex = '2';
+        cseaLayer.style.opacity = '0';
+        cseaLayer.style.zIndex = '1';
+      }
+
+      // Subtle per-letter ignition flash and sparks (desktop only)
+      let hasActiveFx = false;
+      if (!isMobileCanvas) {
+        const cy = h * 0.56;
+        for (let i = 0; i < count; i += 1) {
+          const triggerAt = REVEAL_DELAY_SEC + i * REVEAL_CHAR_STAGGER_SEC;
+          if (elapsed >= triggerAt && i > lr.lastSpawnIdx) {
+            lr.lastSpawnIdx = i;
+            lr.flashTimes[i] = now;
+            spawnLetterSparks((edges[i] + edges[i + 1]) * 0.5, cy, 3);
+          }
+        }
+
+        for (let i = 0; i < sparks.length; i += 1) {
+          const sp = sparks[i];
+          if (!sp.active) continue;
+          sp.age += dt;
+          sp.vx = sp.vx * Math.pow(0.45, dt) + Math.sin(timeSec * 14 + sp.curlPhase) * 55 * dt;
+          sp.vy = sp.vy * Math.pow(0.55, dt) - 48 * dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          if (sp.age >= sp.ttl || sp.y < 1 || sp.y > ch - 1) {
+            sp.active = false;
+            continue;
+          }
+          hasActiveFx = true;
+        }
+
+        for (let i = 0; i < count; i += 1) {
+          const ft = lr.flashTimes[i];
+          if (ft <= 0) continue;
+          const age = (now - ft) / 1000;
+          if (age >= 0 && age < REVEAL_FLASH_DUR_SEC) {
+            hasActiveFx = true;
+          }
+        }
+
+        if (hasActiveFx) {
+          canvas.style.visibility = 'visible';
+          canvas.style.opacity = '1';
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, cw, ch);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+
+          const baseFlashR = Math.min(34, Math.max(14, h * 0.34));
+          for (let i = 0; i < count; i += 1) {
+            const ft = lr.flashTimes[i];
+            if (ft <= 0) continue;
+            const age = (now - ft) / 1000;
+            if (age < 0 || age >= REVEAL_FLASH_DUR_SEC) continue;
+            const phase = age / REVEAL_FLASH_DUR_SEC;
+            const alpha = Math.sin(phase * Math.PI) * 0.58;
+            const rad = baseFlashR * (0.65 + phase * 0.65);
+            const fx = CANVAS_PAD_X + (edges[i] + edges[i + 1]) * 0.5;
+            const fy = CANVAS_PAD_Y + cy;
+            ctx.globalAlpha = alpha;
+            ctx.drawImage(flashSprite, fx - rad, fy - rad * 0.72, rad * 2, rad * 1.44);
+          }
+
+          drawSparkPool(timeSec, 1);
+          ctx.restore();
+        } else {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.style.opacity = '0';
+          canvas.style.visibility = 'hidden';
+        }
+      }
+
+      return !allLettersFinished || hasActiveFx;
     };
 
     const computeMergedHull = (
@@ -447,13 +754,11 @@ export function BrandBurnMorph({
         const cs = cosTable[i];
         const sn = sinTable[i];
 
-        // Multi-frequency ~2x amplitude harmonic flame waves with faster vertical velocity
         const hWave =
           Math.sin(theta * 5 + timeSec * 13.5) * 0.46 +
           Math.cos(theta * 9 - timeSec * 19.5 + 1.4) * 0.34 +
           Math.sin(theta * 15 + timeSec * 27.0 + 0.7) * 0.2;
 
-        // Union distance of staggered pockets around logo center
         const proj0 = ox0 * cs + oy0 * sn;
         const ell0 = (rx0 * ry0) / Math.max(1, Math.hypot(ry0 * cs, rx0 * sn));
         let dist = Math.max(2, proj0 + ell0);
@@ -461,7 +766,6 @@ export function BrandBurnMorph({
         if (rx1 > 1) {
           const proj1 = ox1 * cs + oy1 * sn;
           const ell1 = (rx1 * ry1) / Math.max(1, Math.hypot(ry1 * cs, rx1 * sn));
-          // Ramp lobe contribution smoothly as right pocket opens and merges
           const w1 = Math.min(1, p1u * 2.4);
           const candidate1 = Math.max(0, (proj1 + ell1) * w1);
           if (candidate1 > dist) dist = candidate1;
@@ -553,7 +857,6 @@ export function BrandBurnMorph({
       cx: number,
       cy: number,
     ) => {
-      // Spawn intense sparks at jagged crests (contained cleanly inside bar height)
       let sparkBudget = Math.min(4, Math.ceil(dt * 110));
       for (let i = 0; i < sparks.length && sparkBudget > 0; i += 1) {
         const sp = sparks[i];
@@ -584,7 +887,6 @@ export function BrandBurnMorph({
         sparkBudget -= 1;
       }
 
-      // Spawn drifting charred ash flakes inside bar bounds
       if (Math.random() < dt * 26) {
         for (let i = 0; i < ashFlakes.length; i += 1) {
           const ash = ashFlakes[i];
@@ -606,7 +908,6 @@ export function BrandBurnMorph({
         }
       }
 
-      // Spawn soft smoke wisps along active burn front inside bar height
       if (Math.random() < dt * 22) {
         for (let i = 0; i < smokePuffs.length; i += 1) {
           const sm = smokePuffs[i];
@@ -651,7 +952,6 @@ export function BrandBurnMorph({
           computeMergedHull(lagP, timeSec - 0.12, cx, cy, visW, crustX, crustY, 0.72);
         }
 
-        // Update ~24-vertex ragged clip-paths on outLayer and inLayer (0 mask-image updates)
         const outLayer = st.fromMode === 'csea' ? cseaLayer : reachLayer;
         const inLayer = st.toMode === 'csea' ? cseaLayer : reachLayer;
         outLayer.style.zIndex = '1';
@@ -676,7 +976,6 @@ export function BrandBurnMorph({
         spawnCrestParticles(dt, timeSec, cx, cy);
       }
 
-      // Advance particle pools (clamped softly within bar vertical bounds)
       let hasActiveParticles = false;
       for (let i = 0; i < sparks.length; i += 1) {
         const sp = sparks[i];
@@ -739,7 +1038,6 @@ export function BrandBurnMorph({
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
-      // 1a. Rising smoke puffs behind char & fire
       for (let i = 0; i < smokePuffs.length; i += 1) {
         const sm = smokePuffs[i];
         if (!sm.active) continue;
@@ -759,7 +1057,6 @@ export function BrandBurnMorph({
         const p = st.burn;
         const charEnv = Math.sin(p * Math.PI) * (p > 0.84 ? Math.max(0, 1 - (p - 0.84) / 0.16) : 1);
 
-        // 1b. Secondary early-pocket char bands before full merge
         for (let k = 1; k < BURN_POCKETS.length; k += 1) {
           const u = Math.max(
             0,
@@ -781,7 +1078,6 @@ export function BrandBurnMorph({
           }
         }
 
-        // 1c. Thick jagged Charred Clay scorched front edged with Rust Copper ash
         ctx.globalAlpha = 0.88 * charEnv;
         ctx.strokeStyle = charredClay;
         ctx.lineWidth = 14;
@@ -793,7 +1089,6 @@ export function BrandBurnMorph({
         strokeBufferPath(hullX, hullY, 1.04, cx, cy, 1.5);
       }
 
-      // 1d. Drifting charred ash flakes
       for (let i = 0; i < ashFlakes.length; i += 1) {
         const ash = ashFlakes[i];
         if (!ash.active) continue;
@@ -821,7 +1116,6 @@ export function BrandBurnMorph({
           Math.sin(p * Math.PI) *
           (p > 0.82 ? Math.max(0, 1 - (p - 0.82) / 0.18) : 1);
 
-        // 2a. Punchy initial ignition flare at t = 0.05..0.22 on first burn seed
         if (p >= 0.03 && p <= 0.24) {
           const flashPhase = Math.max(0, Math.min(1, (p - 0.03) / 0.21));
           const flashAlpha = Math.sin(flashPhase * Math.PI);
@@ -838,7 +1132,6 @@ export function BrandBurnMorph({
           );
         }
 
-        // Secondary staggered ignition bursts as Pockets 1 & 2 pop open
         for (let k = 1; k < BURN_POCKETS.length; k += 1) {
           const u = Math.max(
             0,
@@ -864,7 +1157,6 @@ export function BrandBurnMorph({
           }
         }
 
-        // 2b. Wide additive fire bloom strokes (zero ctx.shadowBlur)
         ctx.globalAlpha = 0.28 * flameEnv;
         ctx.strokeStyle = emberRed;
         ctx.lineWidth = 16;
@@ -875,7 +1167,6 @@ export function BrandBurnMorph({
         ctx.lineWidth = 10.5;
         strokeBufferPath(hullX, hullY, 1.0, cx, cy, 2.5);
 
-        // 2c. Intense upward-licking sharp inner flame contours
         ctx.globalAlpha = 0.78 * flameEnv;
         ctx.strokeStyle = emberRed;
         ctx.lineWidth = 7.5;
@@ -896,7 +1187,6 @@ export function BrandBurnMorph({
         ctx.lineWidth = 1.4;
         strokeBufferPath(hullX, hullY, 0.986, cx, cy, 1);
 
-        // 2d. Smoldering ~180ms cooling ember crust trailing behind fire peak
         const lagP = Math.max(0, p - CRUST_LAG_NORM);
         if (lagP > 0.01) {
           const crustEnv = Math.sin(lagP * Math.PI) * 0.62;
@@ -912,38 +1202,7 @@ export function BrandBurnMorph({
         }
       }
 
-      // 2e. Velocity-streaked flickering sparks (#F2A93C/#F5C84C tail -> #F7EFE6 head)
-      ctx.lineCap = 'butt';
-      for (let i = 0; i < sparks.length; i += 1) {
-        const sp = sparks[i];
-        if (!sp.active) continue;
-        const life = sp.age / sp.ttl;
-        const crackle = 0.55 + 0.45 * Math.sin(timeSec * 58 + sp.seed);
-        const alpha = Math.max(0, (1 - Math.pow(life, 1.35)) * crackle * trailFade);
-        if (alpha <= 0.01) continue;
-
-        const tailX = sp.x - sp.vx * sp.len;
-        const tailY = sp.y - sp.vy * sp.len;
-        const midX = (tailX + sp.x) * 0.5;
-        const midY = (tailY + sp.y) * 0.5;
-
-        ctx.globalAlpha = alpha * 0.85;
-        ctx.strokeStyle = life < 0.48 ? turmeric : marigold;
-        ctx.lineWidth = Math.max(0.7, sp.width * (1 - life * 0.35));
-        ctx.beginPath();
-        ctx.moveTo(tailX, tailY);
-        ctx.lineTo(midX, midY);
-        ctx.stroke();
-
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = warmBone;
-        ctx.lineWidth = Math.max(0.65, sp.width * (1 - life * 0.2));
-        ctx.beginPath();
-        ctx.moveTo(midX, midY);
-        ctx.lineTo(sp.x, sp.y);
-        ctx.stroke();
-      }
-
+      drawSparkPool(timeSec, trailFade);
       ctx.restore();
     };
 
@@ -977,12 +1236,33 @@ export function BrandBurnMorph({
       last = now;
       const timeSec = now / 1000;
       const st = transitionRef.current;
+      const lr = letterRevealRef.current;
 
       if (reduceMotion) {
+        lr.active = false;
+        lr.done = true;
+        lr.maskCleared = true;
         st.burn = 1;
         st.trail = 1;
         settleLogoLayers();
         shutdownCanvas();
+        return;
+      }
+
+      if (lr.active) {
+        const keepGoing = drawLetterReveal(now, dt, timeSec);
+        if (keepGoing) {
+          raf = requestAnimationFrame(step);
+        } else {
+          lr.active = false;
+          lr.done = true;
+          if (!lr.maskCleared) {
+            clearRevealMask(reachLayer);
+            lr.maskCleared = true;
+          }
+          settleLogoLayers();
+          shutdownCanvas();
+        }
         return;
       }
 
@@ -1013,7 +1293,13 @@ export function BrandBurnMorph({
     const wake = (startNew = false) => {
       if (!alive) return;
       const st = transitionRef.current;
+      const lr = letterRevealRef.current;
+
       if (reduceMotion) {
+        lr.active = false;
+        lr.done = true;
+        lr.maskCleared = true;
+        clearRevealMask(reachLayer);
         if (startNew || st.burn < 1) startReducedCrossfade();
         if (!raf && st.burn < 1) {
           last = performance.now();
@@ -1021,6 +1307,15 @@ export function BrandBurnMorph({
         }
         return;
       }
+
+      if (lr.active && !lr.done) {
+        if (!raf) {
+          last = performance.now();
+          raf = requestAnimationFrame(step);
+        }
+        return;
+      }
+
       drawFrame(0.016, performance.now() / 1000);
       if (!raf && (st.burn < 1 || st.trail < 1)) {
         last = performance.now();
@@ -1030,7 +1325,16 @@ export function BrandBurnMorph({
     wakeRef.current = wake;
 
     const st = transitionRef.current;
-    if (st.burn >= 1 && st.trail >= 1) {
+    const lr = letterRevealRef.current;
+
+    if (lr.active && !lr.done && !reduceMotion) {
+      wake(false);
+    } else if (st.burn >= 1 && st.trail >= 1) {
+      if (reduceMotion && lr.active) {
+        lr.active = false;
+        lr.done = true;
+        lr.maskCleared = true;
+      }
       settleLogoLayers();
       shutdownCanvas();
     } else {
@@ -1045,7 +1349,7 @@ export function BrandBurnMorph({
       shutdownCanvas();
       wakeRef.current = () => {};
     };
-  }, [reduceMotion, stageSize]);
+  }, [reduceMotion, stageSize, revealLetters]);
 
   const tightBrandWidth = wordmarkBounds ? `${Math.ceil(wordmarkBounds.right + 1)}px` : undefined;
 
@@ -1059,7 +1363,7 @@ export function BrandBurnMorph({
   return (
     <span
       ref={stageRef}
-      className={`reach-brand-stage ${className || ""}`}
+      className={`reach-brand-stage ${className || ''}`}
       style={tightBrandWidth ? { width: tightBrandWidth } : undefined}
       data-target-mode={mode}
     >

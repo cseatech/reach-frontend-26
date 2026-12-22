@@ -15,7 +15,7 @@ export interface FireCollisionEffectProps {
   glowIntensity?: number;
   /** Rendering quality tier ('auto' adapts to device & frame time) */
   quality?: FireQuality;
-  /** Enable or pause continuous animation (default: true) */
+  /** Enable and mount the WebGL effect (default: true; false unmounts and frees GPU memory) */
   enabled?: boolean;
   /** Keep canvas background transparent so parent background shows through (default: true) */
   transparent?: boolean;
@@ -45,8 +45,9 @@ export const FireCollisionEffect: React.FC<FireCollisionEffectProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<FireCollisionEngine | null>(null);
 
-  // Initialize WebGL engine once (safe under React Strict Mode)
+  // Initialize WebGL engine only while enabled (safe under React Strict Mode)
   useEffect(() => {
+    if (!enabled) return;
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas || !container) return;
@@ -121,12 +122,13 @@ export const FireCollisionEffect: React.FC<FireCollisionEffectProps> = ({
       engine.dispose();
       engineRef.current = null;
     };
-    // Intentionally mount/unmount once; live prop changes flow through the ref effect below.
+    // Intentionally mount/unmount when enabled toggles; other live prop changes flow below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [enabled]);
 
   // Push prop updates directly into the engine without remounting WebGL
   useEffect(() => {
+    if (!enabled) return;
     engineRef.current?.updateOptions({
       intensity,
       brightness,
@@ -138,6 +140,8 @@ export const FireCollisionEffect: React.FC<FireCollisionEffectProps> = ({
       transparent,
     });
   }, [intensity, brightness, particleDensity, speed, glowIntensity, quality, enabled, transparent]);
+
+  if (!enabled) return null;
 
   return (
     <div
