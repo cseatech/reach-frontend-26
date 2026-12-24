@@ -37,13 +37,13 @@ export default function AdminNav<T extends string = string>({
   const isSuperAdmin = user?.privileged === true;
   const theme = isSuperAdmin
     ? {
-        active: 'bg-white text-black border border-white',
+        active: 'text-black border border-white',
         inactive: 'text-neutral-300 border border-[#262626] hover:text-white hover:border-neutral-500 hover:bg-[#1f1f1f]',
         group: 'border-[#333333] bg-black',
         back: 'border-[#404040] bg-[#141414] text-neutral-200 hover:border-white hover:bg-[#1f1f1f] hover:text-white',
       }
     : {
-        active: 'bg-white text-black border border-white',
+        active: 'text-black border border-white',
         inactive: 'text-neutral-300 border border-[#262626] hover:text-white hover:border-neutral-500 hover:bg-[#1f1f1f]',
         group: 'border-[#333333] bg-black',
         back: 'border-[#404040] bg-[#141414] text-neutral-200 hover:border-white hover:bg-[#1f1f1f] hover:text-white',
@@ -150,7 +150,7 @@ export default function AdminNav<T extends string = string>({
 
   return (
     <>
-      <nav className="sticky top-0 z-50 -mx-4 border-b border-[#262626] bg-[#0a0a0a] px-4 py-2.5 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <nav className="max-w-screen sticky top-0 z-50 -mx-4 border-b border-[#262626] bg-[#0a0a0a] px-4 py-2.5 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex items-center justify-between gap-2">
 
           <div className="hidden flex-1 flex-wrap items-center justify-between gap-2 md:flex">

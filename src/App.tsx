@@ -136,28 +136,30 @@ function MainLayout() {
     <>
     
 
-    <div className="relative min-h-screen flex flex-col justify-between">
+    <div className="relative min-h-screen flex flex-col justify-between bg-black">
 
-      <IgnisCanvas/>
-      <FireCollisionEffect
-              intensity={0.35}
-              brightness={0.6}
-              particleDensity={0.2}
-              speed={0.1}
-              glowIntensity={0.7}
-              quality="low"
-              enabled={true}
-              transparent={true}
-      />
       {!isAdminLayoutRoute && (
+        <>
+        <IgnisCanvas/>
+        <FireCollisionEffect
+                intensity={0.35}
+                brightness={0.6}
+                particleDensity={0.2}
+                speed={0.1}
+                glowIntensity={0.7}
+                quality="low"
+                enabled={true}
+                transparent={true}
+        />
         <Navbar
-          onOpenRegister={() => navigate("/register")}
-          onOpenLogin={() => navigate("/login")}
-          currentUser={currentUser}
-          onLogout={auth.logout}
-          currentView={currentView}
-          onNavigate={handleNavigate}
-          />
+        onOpenRegister={() => navigate("/register")}
+        onOpenLogin={() => navigate("/login")}
+        currentUser={currentUser}
+        onLogout={auth.logout}
+        currentView={currentView}
+        onNavigate={handleNavigate}
+        />
+        </>
         )}
 
       <AnimatePresence mode="wait">
