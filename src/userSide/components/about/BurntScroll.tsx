@@ -93,8 +93,7 @@ const BODY_TYPE_SEC = 2.4;
 
 const DEFAULT_PARAGRAPHS: ParchmentParagraphSpec[] = [
   {
-    brandPrefix: "ABACUS'27 ",
-    text: "is the conglomeration of the brightest minds enhancing the participant's knowledge and creative potentials. The 3-day annual symposium showcases 15+ events and flagship contests of crystal gazing technology. Abacus's coverage and deliberations of earlier symposia have been a grand success with insatiable thirst for technological development rejuvenating the technology with innovation. This year, Abacus is back offline on a grander scale with an innovative edge to all the events.",
+    text: "Abacus'27 is the conglomeration of the brightest minds enhancing the participant's knowledge and creative potentials. The 3-day annual symposium showcases 15+ events and flagship contests of crystal gazing technology. Abacus's coverage and deliberations of earlier symposia have been a grand success with insatiable thirst for technological development rejuvenating the technology with innovation. This year, Abacus is back offline on a grander scale with an innovative edge to all the events.",
   },
   {
     text: 'Join us for competitions, workshops, and panel discussions that bridge academia and industry. Expect hands-on sessions, live demonstrations, and networking opportunities designed to expand horizons and spark new collaborations.',
@@ -354,12 +353,12 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       paragraphsProp && paragraphsProp.length > 0
         ? paragraphsProp.map((item) =>
             typeof item === 'string'
-              ? { text: item, align: isBanner ? 'center' : 'left', role: 'body' }
-              : { align: isBanner ? 'center' : 'left', role: 'body', ...item },
+              ? { text: item, align: 'left', role: 'body' }
+              : { align: 'left', role: 'body', ...item },
           )
         : isBanner
           ? []
-          : extractedParagraphs,
+          : extractedParagraphs.map((item) => ({ align: 'left', role: 'body', ...item })),
     [paragraphsProp, isBanner, extractedParagraphs],
   );
 
@@ -369,20 +368,20 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       specs.push({
         brandPrefix: heading,
         text: '',
-        align: isBanner ? 'center' : 'left',
+        align: 'center',
         role: 'heading',
       });
     }
     if (subheading) {
       specs.push({
         text: subheading,
-        align: isBanner ? 'center' : 'left',
+        align: 'center',
         role: 'subheading',
       });
     }
     specs.push(...bodySpecs);
     return specs;
-  }, [heading, subheading, isBanner, bodySpecs]);
+  }, [heading, subheading, bodySpecs]);
 
   const layoutKey = `${variant}:${headingScale ?? ''}:${paragraphs
     .map((para) => `${para.role ?? ''}:${para.align ?? ''}:${para.brandPrefix ?? ''}\u0000${para.text}`)

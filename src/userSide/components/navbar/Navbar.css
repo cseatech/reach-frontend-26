@@ -1864,6 +1864,22 @@
   }
 }
 
+/* Mobile-only (< 768px) CSEA left alignment matching hamburger menu edge inset — desktop >= 768px unchanged */
+@media (max-width: 767px) {
+  .reach-header__inner {
+    padding: 0 0.75rem;
+  }
+
+  .reach-brand {
+    margin-left: 0;
+  }
+
+  .reach-brand-layer--csea {
+    justify-content: flex-start;
+    padding-left: 0 !important;
+  }
+}
+
 /* Breakpoint: >= 768px (tablet & up: inline desktop nav) */
 @media (min-width: 768px) {
   .reach-header {

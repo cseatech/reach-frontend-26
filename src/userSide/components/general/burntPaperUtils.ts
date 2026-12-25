@@ -1216,7 +1216,6 @@ export function measureParchmentLayout(
   const variant = options?.variant ?? 'card';
   const isBanner = variant === 'banner';
   const safeCssW = Math.max(280, Math.round(cssWidth));
-  const isCompact = safeCssW < 640;
 
   let marginXCss: number;
   let marginYCss: number;
@@ -1248,26 +1247,22 @@ export function measureParchmentLayout(
     }
     paragraphGapCss = bodyCssSize * 0.85;
   } else {
-    marginXCss = isCompact
-      ? Math.min(38, Math.max(32, Math.round(safeCssW * 0.095)))
-      : Math.min(64, Math.max(54, Math.round(safeCssW * 0.092)));
-    marginYCss = isCompact
-      ? Math.min(38, Math.max(32, Math.round(safeCssW * 0.095)))
-      : Math.min(62, Math.max(52, Math.round(safeCssW * 0.088)));
+    marginXCss = Math.min(68, Math.max(32, Math.round(safeCssW * 0.105)));
+    marginYCss = Math.min(58, Math.max(36, Math.round(safeCssW * 0.088)));
 
     if (safeCssW >= 500) {
-      bodyCssSize = Math.min(17.6, Math.max(15.4, safeCssW * 0.0265));
+      bodyCssSize = Math.min(16.8, Math.max(15.0, safeCssW * 0.0268));
     } else if (safeCssW >= 420) {
       bodyCssSize = Math.max(13.6, safeCssW * 0.0305);
     } else {
       bodyCssSize = Math.max(12.2, Math.min(14.0, safeCssW * 0.035));
     }
-    lineHeightCss = bodyCssSize * 1.76;
+    lineHeightCss = bodyCssSize * 1.68;
     letterSpacingCss = Math.max(0.24, bodyCssSize * 0.02);
-    paragraphGapCss = bodyCssSize * 1.08;
+    paragraphGapCss = bodyCssSize * 0.96;
   }
 
-  const resolvedHeadingScale = options?.headingScale ?? (isBanner ? 2.05 : 1.45);
+  const resolvedHeadingScale = options?.headingScale ?? (isBanner ? 2.05 : 1.85);
   const brandCssSize = bodyCssSize * resolvedHeadingScale;
   const subheadingCssSize = isBanner
     ? bodyCssSize * (safeCssW >= 640 ? 1.14 : 1.1)
@@ -1289,7 +1284,7 @@ export function measureParchmentLayout(
   const trackingBodyPx = letterSpacingCss * scale;
   const trackingBrandPx = isBanner
     ? Math.max(bodyCssSize * 0.075, 1.2) * scale
-    : Math.max(letterSpacingCss * 1.25, 0.35) * scale;
+    : Math.max(bodyCssSize * 0.07, 1.05) * scale;
   const trackingSubPx = Math.max(letterSpacingCss * 1.2, 0.32) * scale;
   const marginXPx = marginXCss * scale;
   const marginYPx = marginYCss * scale;
@@ -1371,9 +1366,10 @@ export function measureParchmentLayout(
     const tokens = tokenizedParas[pIdx];
     const spec = paragraphs[pIdx];
     const paraRole = spec?.role ?? 'body';
-    const isCentered = spec?.align === 'center' || isBanner;
+    const isCentered =
+      spec?.align === 'center' || paraRole === 'heading' || paraRole === 'subheading';
     const paraMaxW = paraRole === 'body' ? bodyMaxLineWidth : availableLineWidth;
-    const paraStartX = isCentered ? (texWidth - paraMaxW) * 0.5 : marginXPx;
+    const paraStartX = Math.round(isCentered ? (texWidth - paraMaxW) * 0.5 : marginXPx);
 
     let penX = paraStartX;
     let currentLineGlyphs: BurnGlyph[] = [];
@@ -1437,7 +1433,7 @@ export function measureParchmentLayout(
       });
       lineIndex += 1;
       if (paraRole === 'heading') {
-        cursorY += currentMaxFont * 0.95;
+        cursorY += currentMaxFont * (isBanner ? 0.95 : 1.04);
       } else if (paraRole === 'subheading') {
         cursorY += currentMaxFont * 1.28;
       } else {
@@ -1553,8 +1549,8 @@ export function measureParchmentLayout(
   }
 
   let cssHeight: number;
+  const textBlockCssH = Math.max(60, (maxBottom - minTop) / scale);
   if (isBanner) {
-    const textBlockCssH = Math.max(60, (maxBottom - minTop) / scale);
     // Compact ~11.5-12.5% top and bottom parchment safe-zone margins derived from text block height
     const tightVertMarginCss = Math.max(28, Math.min(46, Math.round(textBlockCssH * 0.165)));
     const contentCssH = Math.ceil(textBlockCssH + tightVertMarginCss * 2);
@@ -1566,35 +1562,34 @@ export function measureParchmentLayout(
           : 0;
     cssHeight = Math.max(minLandscapeCssH, contentCssH);
   } else {
-    const contentBottom = maxBottom + marginYPx;
-    cssHeight = Math.max(260, Math.ceil(contentBottom / scale));
+    // Card safe-zone margins (~10%-12% top/bottom) sized dynamically so bottom corners stay uncrowded
+    const cardVertMarginCss = Math.max(36, Math.min(62, Math.round(textBlockCssH * 0.135)));
+    cssHeight = Math.max(280, Math.ceil(textBlockCssH + cardVertMarginCss * 2));
   }
 
   const texHeight = Math.round(cssHeight * scale);
   const parchTexHeight = Math.round(cssHeight * parchScale);
 
-  if (isBanner) {
-    const actualTextH = maxBottom - minTop;
-    const shiftY = (texHeight - actualTextH) * 0.5 - minTop;
-    for (const line of lines) {
-      const nextBase = Math.round(line.baselineY + shiftY);
-      const delta = nextBase - line.baselineY;
-      line.top += delta;
-      line.bottom += delta;
-      line.baselineY = nextBase;
-      for (const g of line.glyphs) {
-        g.baselineY = nextBase;
-      }
+  const actualTextH = maxBottom - minTop;
+  const shiftY = (texHeight - actualTextH) * 0.5 - minTop;
+  for (const line of lines) {
+    const nextBase = Math.round(line.baselineY + shiftY);
+    const delta = nextBase - line.baselineY;
+    line.top += delta;
+    line.bottom += delta;
+    line.baselineY = nextBase;
+    for (const g of line.glyphs) {
+      g.baselineY = nextBase;
     }
-    minTop = Math.round(minTop + shiftY);
-    maxBottom = Math.round(maxBottom + shiftY);
   }
+  minTop = Math.round(minTop + shiftY);
+  maxBottom = Math.round(maxBottom + shiftY);
 
   const textBoundsTex: TextBounds = {
     left: Math.max(marginXPx * 0.85, minLeft),
-    top: Math.max(marginYPx * 0.65, minTop),
+    top: Math.max(marginYPx * (isBanner ? 0.65 : 0.72), minTop),
     right: Math.min(texWidth - marginXPx * 0.85, maxRight),
-    bottom: Math.min(texHeight - marginYPx * 0.65, maxBottom),
+    bottom: Math.min(texHeight - marginYPx * (isBanner ? 0.65 : 0.72), maxBottom),
   };
 
   const textBoundsUv: [number, number, number, number] = [
@@ -1615,7 +1610,7 @@ export function measureParchmentLayout(
     parchTexHeight,
     parchScale,
     fontFamily,
-    safeClearPx: (isBanner ? 11.5 : 14.5) * scale,
+    safeClearPx: (isBanner ? 11.5 : 13.5) * scale,
     textBoundsTex,
     textBoundsUv,
     lines,

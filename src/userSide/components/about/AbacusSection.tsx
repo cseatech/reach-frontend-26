@@ -9,9 +9,10 @@ import './AbacusSection.css';
 
 const SUBTITLE_TEXT = 'The premier technical symposium celebrating innovation and excellence';
 
-const PARAGRAPH_1_PREFIX = "ABACUS'27 ";
+const ABACUS_CARD_HEADING = "ABACUS'27";
+
 const PARAGRAPH_1_TEXT =
-  "is the conglomeration of the brightest minds enhancing the participant's knowledge and creative potentials. The 3-day annual symposium showcases 15+ events and flagship contests of crystal gazing technology. Abacus's coverage and deliberations of earlier symposia have been a grand success with insatiable thirst for technological development rejuvenating the technology with innovation. This year, Abacus is back offline on a grander scale with an innovative edge to all the events.";
+  "Abacus'27 is the conglomeration of the brightest minds enhancing the participant's knowledge and creative potentials. The 3-day annual symposium showcases 15+ events and flagship contests of crystal gazing technology. Abacus's coverage and deliberations of earlier symposia have been a grand success with insatiable thirst for technological development rejuvenating the technology with innovation. This year, Abacus is back offline on a grander scale with an innovative edge to all the events.";
 
 const PARAGRAPH_2_TEXT =
   'Join us for competitions, workshops, and panel discussions that bridge academia and industry. Expect hands-on sessions, live demonstrations, and networking opportunities designed to expand horizons and spark new collaborations.';
@@ -209,16 +210,16 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
               }`}
             >
               <BurntScroll
+                variant="card"
+                heading={ABACUS_CARD_HEADING}
+                headingScale={1.85}
                 canInit={scrollCanInit}
                 revealed={isRevealed}
                 active={activeMotion}
                 startTyping={isRevealed}
                 rotation={0.6}
                 reduceMotion={Boolean(prefersReducedMotion)}
-                paragraphs={[
-                  { brandPrefix: PARAGRAPH_1_PREFIX, text: PARAGRAPH_1_TEXT },
-                  { text: PARAGRAPH_2_TEXT },
-                ]}
+                paragraphs={[PARAGRAPH_1_TEXT, PARAGRAPH_2_TEXT]}
               />
             </div>
           </div>
