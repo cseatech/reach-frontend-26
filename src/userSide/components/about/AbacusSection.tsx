@@ -52,6 +52,12 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
   const [isCompactViewport, setIsCompactViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false,
   );
+  const [isDesktopLg, setIsDesktopLg] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true,
+  );
+  const [isDesktopXl, setIsDesktopXl] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1200px)').matches : true,
+  );
   const sectionRef = useRef<HTMLElement>(null);
   const paperStageRef = useRef<HTMLDivElement>(null);
   const effectiveStage = prefersReducedMotion ? 1 : stage;
@@ -71,6 +77,9 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
   const activeMotion = Boolean(prefersReducedMotion) || isMotionActive;
   const isFloating = activeMotion;
   const HeadingTag = headingAs;
+
+  // Shrunken Abacus logo scene height matched cleanly to wide landscape description sheet
+  const sceneHeight = isCompactViewport ? 295 : isDesktopXl ? 370 : isDesktopLg ? 350 : 330;
 
   useEffect(() => {
     if (prefersReducedMotion || isParentCoordinated) return undefined;
@@ -95,10 +104,20 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
-    const media = window.matchMedia('(max-width: 639px)');
-    const handleChange = () => setIsCompactViewport(media.matches);
-    media.addEventListener('change', handleChange);
-    return () => media.removeEventListener('change', handleChange);
+    const compactMedia = window.matchMedia('(max-width: 639px)');
+    const lgMedia = window.matchMedia('(min-width: 1024px)');
+    const xlMedia = window.matchMedia('(min-width: 1200px)');
+    const handleCompactChange = () => setIsCompactViewport(compactMedia.matches);
+    const handleLgChange = () => setIsDesktopLg(lgMedia.matches);
+    const handleXlChange = () => setIsDesktopXl(xlMedia.matches);
+    compactMedia.addEventListener('change', handleCompactChange);
+    lgMedia.addEventListener('change', handleLgChange);
+    xlMedia.addEventListener('change', handleXlChange);
+    return () => {
+      compactMedia.removeEventListener('change', handleCompactChange);
+      lgMedia.removeEventListener('change', handleLgChange);
+      xlMedia.removeEventListener('change', handleXlChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -116,7 +135,7 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
 
   return (
     <section ref={sectionRef} className="abacus-section" aria-labelledby="abacus-27-heading">
-      <div className="abacus-section__inner">
+      <div className="abacus-section__inner abacus-section__inner--wide">
         <HeadingTag id="abacus-27-heading" className="abacus-sr-only">
           About Abacus&apos;27
         </HeadingTag>
@@ -153,8 +172,8 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
           </div>
         </header>
 
-        <div className="abacus-section__grid">
-          <div className="about-paper-wrap">
+        <div className="abacus-section__grid abacus-section__grid--wide">
+          <div className="about-paper-wrap about-paper-wrap--abacus">
             <div
               className={`w-full overflow-visible transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] motion-reduce:transform-none motion-reduce:duration-200 ${
                 isRevealed
@@ -177,7 +196,7 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
                   alt="Abacus'27 Official Logo"
                   width={320}
                   height={320}
-                  sceneHeight={isCompactViewport ? 350 : 420}
+                  sceneHeight={sceneHeight}
                   rotation={-2.5}
                   flagWave
                   flagGustDuration={2.6}
@@ -201,7 +220,7 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
             />
           </div>
 
-          <div className="abacus-copy">
+          <div className="abacus-copy abacus-copy--wide">
             <div
               className={`w-full overflow-visible transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] motion-reduce:transform-none motion-reduce:duration-200 ${
                 isRevealed
@@ -212,12 +231,14 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
               <BurntScroll
                 variant="card"
                 heading={ABACUS_CARD_HEADING}
-                headingScale={1.85}
+                headingScale={1.78}
+                minAspectRatio={isDesktopXl ? 1.85 : isDesktopLg ? 1.48 : undefined}
+                maxAspectRatio={isDesktopXl ? 2.0 : undefined}
                 canInit={scrollCanInit}
                 revealed={isRevealed}
                 active={activeMotion}
                 startTyping={isRevealed}
-                rotation={0.6}
+                rotation={0.45}
                 reduceMotion={Boolean(prefersReducedMotion)}
                 paragraphs={[PARAGRAPH_1_TEXT, PARAGRAPH_2_TEXT]}
               />

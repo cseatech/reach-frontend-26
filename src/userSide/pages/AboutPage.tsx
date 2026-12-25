@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import AboutBurnTransition from '../components/about/AboutBurnTransition';
+import AboutSectionDivider from '../components/about/AboutSectionDivider';
 import { AbacusSection } from '../components/about/AbacusSection';
 import { BurntScroll } from '../components/about/BurntScroll';
 import { CseaSection } from '../components/about/CseaSection';
@@ -25,6 +26,7 @@ export const AboutPage: React.FC = () => {
   const [scrollCanInit, setScrollCanInit] = useState(() => prefersReducedMotion);
   const [isRevealed, setIsRevealed] = useState(() => prefersReducedMotion);
   const [isMotionActive, setIsMotionActive] = useState(() => prefersReducedMotion);
+  const [cseaEntered, setCseaEntered] = useState(() => prefersReducedMotion);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -78,11 +80,16 @@ export const AboutPage: React.FC = () => {
     setIsMotionActive(true);
   }, []);
 
+  const handleCseaEntered = useCallback(() => {
+    setCseaEntered(true);
+  }, []);
+
   const effectiveBannerCanInit = prefersReducedMotion || bannerCanInit;
   const effectiveLogoCanInit = prefersReducedMotion || logoCanInit;
   const effectiveScrollCanInit = prefersReducedMotion || scrollCanInit;
   const effectiveIsRevealed = prefersReducedMotion || isRevealed || isMotionActive;
   const effectiveMotionActive = prefersReducedMotion || isMotionActive;
+  const effectiveCseaEntered = prefersReducedMotion || (effectiveMotionActive && cseaEntered);
   const effectiveShowBurnTransition = !prefersReducedMotion && showBurnTransition;
 
   return (
@@ -122,8 +129,15 @@ export const AboutPage: React.FC = () => {
           </section>
         </div>
 
-        {/* Bottom Section: Existing Abacus Showcase (Unchanged) */}
-        <div className="abacus-page__abacus-band mt-6 lg:mt-8 w-full">
+        {/* Divider 1: Forged Ember Separator between REACH '27 & ABACUS'27 */}
+        <AboutSectionDivider
+          active={effectiveMotionActive}
+          phaseOffsetSec={0}
+          revealed={effectiveIsRevealed}
+        />
+
+        {/* Middle Section: Abacus'27 Showcase */}
+        <div className="abacus-page__abacus-band w-full">
           <AbacusSection
             headingAs="h2"
             isMotionActive={effectiveMotionActive}
@@ -133,9 +147,19 @@ export const AboutPage: React.FC = () => {
           />
         </div>
 
+        {/* Divider 2: Forged Ember Separator between ABACUS'27 & CSEA (staggered phase offset) */}
+        <AboutSectionDivider
+          active={effectiveMotionActive}
+          phaseOffsetSec={1.8}
+          revealed={effectiveCseaEntered}
+        />
+
         {/* Third Band: Mirrored CSEA Showcase (Desktop: Left Desc, Right Logo) */}
-        <div className="abacus-page__csea-band mt-10 lg:mt-14 w-full">
-          <CseaSection isMotionActive={effectiveMotionActive} />
+        <div className="abacus-page__csea-band w-full">
+          <CseaSection
+            isMotionActive={effectiveMotionActive}
+            onEntered={handleCseaEntered}
+          />
         </div>
 
         {effectiveShowBurnTransition && (

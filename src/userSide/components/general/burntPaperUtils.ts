@@ -58,6 +58,10 @@ export interface ParchmentLayoutOptions {
   heading?: string;
   subheading?: string;
   headingScale?: number;
+  /** Optional minimum width/height aspect ratio so wide cards maintain landscape proportions. */
+  minAspectRatio?: number;
+  /** Optional maximum width/height aspect ratio so text cards remain balanced vertically. */
+  maxAspectRatio?: number;
 }
 
 export interface PyrographyCanvasSet {
@@ -882,6 +886,22 @@ function recolorBrandLogoToParchmentInk(
   }
 }
 
+/** Strips any bottom-right generator watermark outside the CSEA cloud emblem on the isolated logo canvas. */
+function clearCseaWatermarkCorner(
+  ctx: CanvasRenderingContext2D,
+  drawX: number,
+  drawY: number,
+  drawW: number,
+  drawH: number,
+): void {
+  ctx.clearRect(
+    Math.floor(drawX + drawW * 0.82),
+    Math.floor(drawY + drawH * 0.82),
+    Math.ceil(drawW * 0.19),
+    Math.ceil(drawH * 0.19),
+  );
+}
+
 /** Composites full-color or parchment-inked brand logos onto a cached power-of-two texture + burnt parchment. */
 export function createLeftLogoPaperSet(
   image: HTMLImageElement,
@@ -985,6 +1005,9 @@ export function createLeftLogoPaperSet(
           prepCtx.imageSmoothingEnabled = true;
           prepCtx.imageSmoothingQuality = 'high';
           prepCtx.drawImage(image, drawX, drawY, drawW, drawH);
+          if (enableVolcano) {
+            clearCseaWatermarkCorner(prepCtx, drawX, drawY, drawW, drawH);
+          }
           recolorBrandLogoToParchmentInk(preparedCanvas, enableVolcano);
 
           const shadowCanvas = document.createElement('canvas');
@@ -1019,6 +1042,9 @@ export function createLeftLogoPaperSet(
           sctx.imageSmoothingEnabled = true;
           sctx.imageSmoothingQuality = 'high';
           sctx.drawImage(image, drawX, drawY, drawW, drawH);
+          if (enableVolcano) {
+            clearCseaWatermarkCorner(sctx, drawX, drawY, drawW, drawH);
+          }
           sctx.globalCompositeOperation = 'source-in';
           sctx.fillStyle = 'rgba(34, 11, 5, 0.24)';
           sctx.fillRect(0, 0, logoRes, logoRes);
@@ -1029,6 +1055,9 @@ export function createLeftLogoPaperSet(
 
         // Draw full-color logo artwork cleanly without any monochrome tinting or white-keying
         ictx.drawImage(image, drawX, drawY, drawW, drawH);
+        if (enableVolcano) {
+          clearCseaWatermarkCorner(ictx, drawX, drawY, drawW, drawH);
+        }
         towerMetrics = enableVolcano
           ? { centerUv: [0.5, 0.5], logoScale: drawW / logoRes }
           : computeAbacusTowerMetrics(ictx, logoRes, logoRes, drawX, drawY, drawW, drawH, true);
@@ -1392,7 +1421,17 @@ function measureWordAdvances(
   return { graphemes, advances, totalWidth };
 }
 
-/** Measures paragraphs with oversized 1.45x ABACUS'27 first so parchment burns never touch copy. */
+/** Returns unified readable CSS body size across REACH '27, ABACUS'27, and CSEA sheets. */
+function getUnifiedBodyCssSize(): number {
+  const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  if (viewportW >= 1200) return 16.8;
+  if (viewportW >= 1024) return 16.5;
+  if (viewportW >= 768) return 15.8;
+  if (viewportW >= 480) return 15.4;
+  return 15.0;
+}
+
+/** Measures paragraphs with unified typography, generous Rye line spacing & zero-overflow safe-zone auto-fit. */
 export function measureParchmentLayout(
   cssWidth: number,
   paragraphs: ParchmentParagraphSpec[],
@@ -1403,96 +1442,40 @@ export function measureParchmentLayout(
   const isBanner = variant === 'banner';
   const safeCssW = Math.max(280, Math.round(cssWidth));
 
-  let marginXCss: number;
-  let marginYCss: number;
-  let bodyCssSize: number;
-  let lineHeightCss: number;
-  let letterSpacingCss: number;
-  let paragraphGapCss: number;
+  // Crisp 7.5%-8.5% H and 8.5%-9.5% V safe-zone insets (maximizes line width while clearing corner burns)
+  const marginXFrac = isBanner ? 0.078 : safeCssW >= 600 ? 0.076 : 0.082;
+  const marginYFrac = 0.088;
+  const marginXCss = Math.round(safeCssW * marginXFrac);
+  const resolvedHeadingScale = options?.headingScale ?? (isBanner ? 2.05 : 1.8);
 
-  if (isBanner) {
-    if (safeCssW >= 1024) {
-      // Compact horizontal safe zone: ~84% interior width (~8% left/right margin)
-      marginXCss = Math.min(86, Math.max(72, Math.round(safeCssW * 0.08)));
-      marginYCss = 36;
-      bodyCssSize = Math.min(18.0, Math.max(17.0, safeCssW * 0.0165));
-      lineHeightCss = bodyCssSize * 1.48;
-      letterSpacingCss = 0.28;
-    } else if (safeCssW >= 768) {
-      marginXCss = Math.min(72, Math.max(54, Math.round(safeCssW * 0.086)));
-      marginYCss = 34;
-      bodyCssSize = Math.min(16.6, Math.max(14.8, safeCssW * 0.019));
-      lineHeightCss = bodyCssSize * 1.48;
-      letterSpacingCss = 0.28;
-    } else {
-      marginXCss = Math.min(40, Math.max(28, Math.round(safeCssW * 0.088)));
-      marginYCss = 32;
-      bodyCssSize = Math.min(14.6, Math.max(13.2, safeCssW * 0.036));
-      lineHeightCss = bodyCssSize * 1.52;
-      letterSpacingCss = 0.22;
-    }
-    paragraphGapCss = bodyCssSize * 0.85;
-  } else {
-    marginXCss = Math.min(68, Math.max(32, Math.round(safeCssW * 0.105)));
-    marginYCss = Math.min(58, Math.max(36, Math.round(safeCssW * 0.088)));
-
-    if (safeCssW >= 500) {
-      bodyCssSize = Math.min(16.8, Math.max(15.0, safeCssW * 0.0268));
-    } else if (safeCssW >= 420) {
-      bodyCssSize = Math.max(13.6, safeCssW * 0.0305);
-    } else {
-      bodyCssSize = Math.max(12.2, Math.min(14.0, safeCssW * 0.035));
-    }
-    lineHeightCss = bodyCssSize * 1.68;
-    letterSpacingCss = Math.max(0.24, bodyCssSize * 0.02);
-    paragraphGapCss = bodyCssSize * 0.96;
-  }
-
-  const resolvedHeadingScale = options?.headingScale ?? (isBanner ? 2.05 : 1.85);
-  const brandCssSize = bodyCssSize * resolvedHeadingScale;
-  const subheadingCssSize = isBanner
-    ? bodyCssSize * (safeCssW >= 640 ? 1.14 : 1.1)
-    : bodyCssSize;
-
-  // Decoupled high-DPI text canvas (up to 1800px wide) vs lean cached parchment (up to 768px wide)
+  // Decoupled high-DPI text canvas (up to 1.85x DPR) vs lean cached parchment canvas (up to 768px)
   const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1.5;
-  const textDpr = Math.min(rawDpr, 1.75);
+  const textDpr = Math.min(rawDpr, 1.85);
   const texWidth = Math.min(1800, Math.max(768, Math.round(safeCssW * textDpr)));
   const scale = texWidth / safeCssW;
 
   const parchTexWidth = Math.min(768, safeCssW);
   const parchScale = parchTexWidth / safeCssW;
 
-  const bodyPx = bodyCssSize * scale;
-  const brandPx = brandCssSize * scale;
-  const subheadingPx = subheadingCssSize * scale;
-  const lineHeightPx = lineHeightCss * scale;
-  const trackingBodyPx = letterSpacingCss * scale;
-  const trackingBrandPx = isBanner
-    ? Math.max(bodyCssSize * 0.075, 1.2) * scale
-    : Math.max(bodyCssSize * 0.07, 1.05) * scale;
-  const trackingSubPx = Math.max(letterSpacingCss * 1.2, 0.32) * scale;
-  const marginXPx = marginXCss * scale;
-  const marginYPx = marginYCss * scale;
-  const paragraphGapPx = paragraphGapCss * scale;
-  const availableLineWidth = Math.max(120, texWidth - marginXPx * 2);
-  const bodyMaxLineWidth = availableLineWidth;
+  const marginXPx = Math.round(marginXCss * scale);
+  const safeLeftPx = marginXPx;
+  const safeRightPx = texWidth - marginXPx;
+  const availableLineWidth = Math.max(120, safeRightPx - safeLeftPx);
 
   const measureCanvas = document.createElement('canvas');
   measureCanvas.width = 16;
   measureCanvas.height = 16;
   const mctx = measureCanvas.getContext('2d');
 
-  const lines: BurnLine[] = [];
-  const allGlyphs: BurnGlyph[] = [];
-  const paraTotals: number[] = paragraphs.map(() => 0);
-
   if (!mctx) {
     const cssHeight = isBanner && safeCssW >= 768
       ? Math.round(safeCssW / (safeCssW >= 1024 ? 3.15 : 2.4))
-      : Math.max(380, Math.round(safeCssW * 0.78));
+      : options?.minAspectRatio
+        ? Math.round(safeCssW / options.minAspectRatio)
+        : Math.max(360, Math.round(safeCssW * 0.62));
     const texHeight = Math.round(cssHeight * scale);
     const parchTexHeight = Math.round(cssHeight * parchScale);
+    const fallbackMarginYPx = Math.round(texHeight * marginYFrac);
     return {
       variant,
       cssWidth: safeCssW,
@@ -1504,241 +1487,337 @@ export function measureParchmentLayout(
       parchTexHeight,
       parchScale,
       fontFamily,
-      safeClearPx: 13 * scale,
+      safeClearPx: (isBanner ? 11.5 : 12.5) * scale,
       textBoundsTex: {
-        left: marginXPx,
-        top: marginYPx,
-        right: texWidth - marginXPx,
-        bottom: texHeight - marginYPx,
+        left: safeLeftPx,
+        top: fallbackMarginYPx,
+        right: safeRightPx,
+        bottom: texHeight - fallbackMarginYPx,
       },
       textBoundsUv: [
-        marginXPx / texWidth,
-        marginYPx / texHeight,
-        1 - marginXPx / texWidth,
-        1 - marginYPx / texHeight,
+        safeLeftPx / texWidth,
+        fallbackMarginYPx / texHeight,
+        1 - safeLeftPx / texWidth,
+        1 - fallbackMarginYPx / texHeight,
       ],
-      lines,
-      allGlyphs,
-      paraTotals,
+      lines: [],
+      allGlyphs: [],
+      paraTotals: paragraphs.map(() => 0),
     };
   }
 
-  mctx.font = `400 ${bodyPx.toFixed(2)}px ${fontFamily}`;
-  const spaceAdvBody = mctx.measureText(' ').width + trackingBodyPx * 0.85;
-  mctx.font = `400 ${brandPx.toFixed(2)}px ${fontFamily}`;
-  const spaceAdvBrand = mctx.measureText(' ').width + trackingBrandPx * 0.85;
-  mctx.font = `400 ${subheadingPx.toFixed(2)}px ${fontFamily}`;
-  const spaceAdvSub = mctx.measureText(' ').width + trackingSubPx * 0.85;
-
   const tokenizedParas = tokenizeParagraphs(paragraphs);
-  const firstRole = paragraphs[0]?.role ?? 'body';
-  const firstHasBrand = Boolean(paragraphs[0]?.brandPrefix);
-  let cursorY =
-    marginYPx +
-    (firstHasBrand || firstRole === 'heading'
-      ? brandPx * 0.92
-      : firstRole === 'subheading'
-        ? subheadingPx * 0.92
-        : bodyPx * 0.94);
-  let globalIndex = 0;
-  let lineIndex = 0;
+  const initialBodyCss = getUnifiedBodyCssSize();
+  const minBodyCss = Math.max(12.5, initialBodyCss - 2.8);
 
-  let minLeft = texWidth;
-  let minTop = Number.POSITIVE_INFINITY;
-  let maxRight = 0;
-  let maxBottom = 0;
+  const runLayoutPass = (bodyCssSize: number) => {
+    const brandCssSize = bodyCssSize * resolvedHeadingScale;
+    const subheadingCssSize = isBanner
+      ? bodyCssSize * (safeCssW >= 640 ? 1.12 : 1.08)
+      : bodyCssSize;
 
-  for (let pIdx = 0; pIdx < tokenizedParas.length; pIdx++) {
-    const tokens = tokenizedParas[pIdx];
-    const spec = paragraphs[pIdx];
-    const paraRole = spec?.role ?? 'body';
-    const isCentered =
-      spec?.align === 'center' || paraRole === 'heading' || paraRole === 'subheading';
-    const paraMaxW = paraRole === 'body' ? bodyMaxLineWidth : availableLineWidth;
-    const paraStartX = Math.round(isCentered ? (texWidth - paraMaxW) * 0.5 : marginXPx);
+    const bodyPx = bodyCssSize * scale;
+    const brandPx = brandCssSize * scale;
+    const subheadingPx = subheadingCssSize * scale;
+    // Generous 1.54x line-height for effortless Rye legibility + crisp +0.40px tracking
+    const lineHeightPx = bodyPx * 1.54;
+    const trackingBodyPx = 0.4 * scale;
+    const trackingBrandPx = isBanner
+      ? Math.max(bodyCssSize * 0.075, 1.2) * scale
+      : Math.max(bodyCssSize * 0.068, 1.05) * scale;
+    const trackingSubPx = Math.max(0.45, bodyCssSize * 0.028) * scale;
+    // Extra advance beyond lineHeightPx yields ~0.88x body line height visual gap between paragraphs
+    const extraParaGapPx = lineHeightPx * 0.44;
 
-    let penX = paraStartX;
-    let currentLineGlyphs: BurnGlyph[] = [];
-    let currentMaxFont =
-      spec?.brandPrefix || paraRole === 'heading'
-        ? brandPx
-        : paraRole === 'subheading'
-          ? subheadingPx
-          : bodyPx;
-    let pendingSpaceWidth = 0;
-    let pendingSpaceToken: TextToken | null = null;
-    let pendingSpaceSrcIndex = 0;
-    let paraSrcCursor = 0;
+    mctx.font = `400 ${bodyPx.toFixed(2)}px ${fontFamily}`;
+    const spaceAdvBody = mctx.measureText(' ').width + trackingBodyPx * 0.85;
+    mctx.font = `400 ${brandPx.toFixed(2)}px ${fontFamily}`;
+    const spaceAdvBrand = mctx.measureText(' ').width + trackingBrandPx * 0.85;
+    mctx.font = `400 ${subheadingPx.toFixed(2)}px ${fontFamily}`;
+    const spaceAdvSub = mctx.measureText(' ').width + trackingSubPx * 0.85;
 
-    const flushLine = () => {
-      if (currentLineGlyphs.length === 0) return;
+    const lines: BurnLine[] = [];
+    const allGlyphs: BurnGlyph[] = [];
+    const paraTotals: number[] = paragraphs.map(() => 0);
 
-      if (isCentered) {
-        let firstVisible = 0;
-        while (
-          firstVisible < currentLineGlyphs.length &&
-          currentLineGlyphs[firstVisible].char === ' '
-        ) {
-          firstVisible += 1;
-        }
-        let lastVisible = currentLineGlyphs.length - 1;
-        while (lastVisible >= firstVisible && currentLineGlyphs[lastVisible].char === ' ') {
-          lastVisible -= 1;
-        }
-        if (lastVisible >= firstVisible) {
-          const startX = currentLineGlyphs[firstVisible].x;
-          const endX = currentLineGlyphs[lastVisible].x + currentLineGlyphs[lastVisible].width;
-          const shiftX = (texWidth - (endX - startX)) * 0.5 - startX;
-          if (Math.abs(shiftX) > 0.01) {
-            for (const g of currentLineGlyphs) {
-              g.x += shiftX;
+    const firstRole = paragraphs[0]?.role ?? 'body';
+    const firstHasBrand = Boolean(paragraphs[0]?.brandPrefix);
+    let cursorY =
+      firstHasBrand || firstRole === 'heading'
+        ? brandPx * 0.92
+        : firstRole === 'subheading'
+          ? subheadingPx * 0.92
+          : bodyPx * 0.94;
+    let globalIndex = 0;
+    let lineIndex = 0;
+
+    let minLeft = texWidth;
+    let minTop = Number.POSITIVE_INFINITY;
+    let maxRight = 0;
+    let maxBottom = 0;
+
+    for (let pIdx = 0; pIdx < tokenizedParas.length; pIdx++) {
+      const tokens = tokenizedParas[pIdx];
+      const spec = paragraphs[pIdx];
+      const paraRole = spec?.role ?? 'body';
+      const isCentered =
+        spec?.align === 'center' || paraRole === 'heading' || paraRole === 'subheading';
+      const paraStartX = safeLeftPx;
+      const nextPara = paragraphs[pIdx + 1];
+      const nextRole = nextPara?.role ?? 'body';
+      const nextBaseFontPx =
+        nextRole === 'subheading' ? subheadingPx : nextRole === 'heading' ? brandPx : bodyPx;
+
+      let penX = paraStartX;
+      let currentLineGlyphs: BurnGlyph[] = [];
+      let currentMaxFont =
+        spec?.brandPrefix || paraRole === 'heading'
+          ? brandPx
+          : paraRole === 'subheading'
+            ? subheadingPx
+            : bodyPx;
+      let pendingSpaceWidth = 0;
+      let pendingSpaceToken: TextToken | null = null;
+      let pendingSpaceSrcIndex = 0;
+      let paraSrcCursor = 0;
+
+      const flushLine = () => {
+        if (currentLineGlyphs.length === 0) return;
+
+        if (isCentered) {
+          let firstVisible = 0;
+          while (
+            firstVisible < currentLineGlyphs.length &&
+            currentLineGlyphs[firstVisible].char === ' '
+          ) {
+            firstVisible += 1;
+          }
+          let lastVisible = currentLineGlyphs.length - 1;
+          while (lastVisible >= firstVisible && currentLineGlyphs[lastVisible].char === ' ') {
+            lastVisible -= 1;
+          }
+          if (lastVisible >= firstVisible) {
+            const startX = currentLineGlyphs[firstVisible].x;
+            const endX = currentLineGlyphs[lastVisible].x + currentLineGlyphs[lastVisible].width;
+            const rawShift = (texWidth - (endX - startX)) * 0.5 - startX;
+            const minShift = safeLeftPx - startX;
+            const maxShift = safeRightPx - endX;
+            const clampedShift = Math.max(minShift, Math.min(maxShift, rawShift));
+            if (Math.abs(clampedShift) > 0.01) {
+              for (const g of currentLineGlyphs) {
+                g.x += clampedShift;
+              }
             }
           }
         }
-      }
 
-      for (const g of currentLineGlyphs) {
-        if (g.char === ' ') continue;
-        minLeft = Math.min(minLeft, g.x - 2 * scale);
-        minTop = Math.min(minTop, g.baselineY - g.fontSize * 0.84);
-        maxRight = Math.max(maxRight, g.x + g.width + 2 * scale);
-        maxBottom = Math.max(maxBottom, g.baselineY + g.fontSize * 0.24);
-      }
-
-      const snappedBaseline = Math.round(cursorY);
-      const top = snappedBaseline - currentMaxFont * 0.94;
-      const bottom = snappedBaseline + currentMaxFont * 0.34;
-      const hadBrand = currentLineGlyphs.some((g) => g.isBrand);
-      lines.push({
-        index: lineIndex,
-        top,
-        bottom,
-        baselineY: snappedBaseline,
-        maxFontSize: currentMaxFont,
-        glyphs: currentLineGlyphs,
-      });
-      lineIndex += 1;
-      if (paraRole === 'heading') {
-        cursorY += currentMaxFont * (isBanner ? 0.95 : 1.04);
-      } else if (paraRole === 'subheading') {
-        cursorY += currentMaxFont * 1.28;
-      } else {
-        cursorY += lineHeightPx + (hadBrand ? bodyPx * 0.14 : 0);
-      }
-      currentLineGlyphs = [];
-      currentMaxFont = paraRole === 'subheading' ? subheadingPx : bodyPx;
-      penX = paraStartX;
-      pendingSpaceWidth = 0;
-      pendingSpaceToken = null;
-    };
-
-    for (const token of tokens) {
-      if (token.isWhitespace) {
-        const wsCount = splitGraphemes(token.text).length;
-        if (currentLineGlyphs.length > 0) {
-          pendingSpaceWidth = token.isBrand
-            ? spaceAdvBrand
-            : token.isSubheading
-              ? spaceAdvSub
-              : spaceAdvBody;
-          pendingSpaceToken = token;
-          pendingSpaceSrcIndex = paraSrcCursor;
+        const snappedBaseline = Math.round(cursorY);
+        for (const g of currentLineGlyphs) {
+          g.x = Math.round(g.x);
+          g.baselineY = snappedBaseline;
+          if (g.char === ' ') continue;
+          minLeft = Math.min(minLeft, g.x - 1.5 * scale);
+          minTop = Math.min(minTop, snappedBaseline - g.fontSize * 0.86);
+          maxRight = Math.max(maxRight, g.x + g.width + 1.5 * scale);
+          maxBottom = Math.max(maxBottom, snappedBaseline + g.fontSize * 0.24);
         }
-        paraSrcCursor += wsCount;
-        continue;
-      }
 
-      const fontPx = token.isBrand ? brandPx : token.isSubheading ? subheadingPx : bodyPx;
-      const trackingPx = token.isBrand
-        ? trackingBrandPx
-        : token.isSubheading
-          ? trackingSubPx
-          : trackingBodyPx;
-      const measured = measureWordAdvances(mctx, token.text, fontPx, fontFamily, trackingPx);
+        const top = snappedBaseline - currentMaxFont * 0.94;
+        const bottom = snappedBaseline + currentMaxFont * 0.34;
+        const hadBrand = currentLineGlyphs.some((g) => g.isBrand);
+        lines.push({
+          index: lineIndex,
+          top,
+          bottom,
+          baselineY: snappedBaseline,
+          maxFontSize: currentMaxFont,
+          glyphs: currentLineGlyphs,
+        });
+        lineIndex += 1;
 
-      const spaceBefore = currentLineGlyphs.length > 0 ? pendingSpaceWidth : 0;
-      if (
-        currentLineGlyphs.length > 0 &&
-        penX + spaceBefore + measured.totalWidth > paraStartX + paraMaxW
-      ) {
-        flushLine();
-      } else if (pendingSpaceToken && currentLineGlyphs.length > 0) {
-        const spaceGlyph: BurnGlyph = {
-          char: ' ',
-          x: penX,
-          baselineY: Math.round(cursorY),
-          width: pendingSpaceWidth,
-          fontSize: pendingSpaceToken.isBrand
-            ? brandPx
-            : pendingSpaceToken.isSubheading
-              ? subheadingPx
-              : bodyPx,
-          isBrand: pendingSpaceToken.isBrand,
-          paraIndex: pIdx,
-          srcIndex: pendingSpaceSrcIndex,
-          globalIndex,
-          lineIndex,
-        };
-        currentLineGlyphs.push(spaceGlyph);
-        allGlyphs.push(spaceGlyph);
-        globalIndex += 1;
-        penX += pendingSpaceWidth;
-      }
+        if (paraRole === 'heading') {
+          // ~0.68x heading visual gap below card titles, slightly tighter above banner subheadings
+          const visualGapFactor = nextRole === 'subheading' ? 0.54 : 0.68;
+          cursorY = snappedBaseline + currentMaxFont * (0.14 + visualGapFactor) + nextBaseFontPx * 0.72;
+        } else if (paraRole === 'subheading') {
+          cursorY = snappedBaseline + currentMaxFont * (0.2 + 0.62) + nextBaseFontPx * 0.72;
+        } else {
+          cursorY += lineHeightPx + (hadBrand ? bodyPx * 0.14 : 0);
+        }
 
-      pendingSpaceWidth = 0;
-      pendingSpaceToken = null;
-      currentMaxFont = Math.max(currentMaxFont, fontPx);
+        currentLineGlyphs = [];
+        currentMaxFont = paraRole === 'subheading' ? subheadingPx : bodyPx;
+        penX = paraStartX;
+        pendingSpaceWidth = 0;
+        pendingSpaceToken = null;
+      };
 
-      for (let c = 0; c < measured.graphemes.length; c++) {
-        const ch = measured.graphemes[c];
-        const w = measured.advances[c];
+      const pushBrokenChar = (
+        ch: string,
+        w: number,
+        fontPx: number,
+        isBrand: boolean,
+        srcIdx: number,
+      ) => {
+        if (currentLineGlyphs.length > 0 && penX + w > safeRightPx) {
+          flushLine();
+        }
         const glyph: BurnGlyph = {
           char: ch,
           x: penX,
           baselineY: Math.round(cursorY),
           width: w,
           fontSize: fontPx,
-          isBrand: token.isBrand,
+          isBrand,
           paraIndex: pIdx,
-          srcIndex: paraSrcCursor,
+          srcIndex: srcIdx,
           globalIndex,
           lineIndex,
         };
         currentLineGlyphs.push(glyph);
         allGlyphs.push(glyph);
         globalIndex += 1;
-        paraSrcCursor += 1;
-
         penX += w;
+      };
+
+      for (const token of tokens) {
+        if (token.isWhitespace) {
+          const wsCount = splitGraphemes(token.text).length;
+          if (currentLineGlyphs.length > 0) {
+            pendingSpaceWidth = token.isBrand
+              ? spaceAdvBrand
+              : token.isSubheading
+                ? spaceAdvSub
+                : spaceAdvBody;
+            pendingSpaceToken = token;
+            pendingSpaceSrcIndex = paraSrcCursor;
+          }
+          paraSrcCursor += wsCount;
+          continue;
+        }
+
+        const fontPx = token.isBrand ? brandPx : token.isSubheading ? subheadingPx : bodyPx;
+        const trackingPx = token.isBrand
+          ? trackingBrandPx
+          : token.isSubheading
+            ? trackingSubPx
+            : trackingBodyPx;
+        const measured = measureWordAdvances(mctx, token.text, fontPx, fontFamily, trackingPx);
+
+        const spaceBefore = currentLineGlyphs.length > 0 ? pendingSpaceWidth : 0;
+        if (
+          currentLineGlyphs.length > 0 &&
+          penX + spaceBefore + measured.totalWidth > safeRightPx
+        ) {
+          flushLine();
+        } else if (pendingSpaceToken && currentLineGlyphs.length > 0) {
+          const spaceGlyph: BurnGlyph = {
+            char: ' ',
+            x: penX,
+            baselineY: Math.round(cursorY),
+            width: pendingSpaceWidth,
+            fontSize: pendingSpaceToken.isBrand
+              ? brandPx
+              : pendingSpaceToken.isSubheading
+                ? subheadingPx
+                : bodyPx,
+            isBrand: pendingSpaceToken.isBrand,
+            paraIndex: pIdx,
+            srcIndex: pendingSpaceSrcIndex,
+            globalIndex,
+            lineIndex,
+          };
+          currentLineGlyphs.push(spaceGlyph);
+          allGlyphs.push(spaceGlyph);
+          globalIndex += 1;
+          penX += pendingSpaceWidth;
+        }
+
+        pendingSpaceWidth = 0;
+        pendingSpaceToken = null;
+        currentMaxFont = Math.max(currentMaxFont, fontPx);
+
+        if (measured.totalWidth > availableLineWidth) {
+          for (let c = 0; c < measured.graphemes.length; c++) {
+            pushBrokenChar(
+              measured.graphemes[c],
+              measured.advances[c],
+              fontPx,
+              token.isBrand,
+              paraSrcCursor,
+            );
+            paraSrcCursor += 1;
+          }
+        } else {
+          for (let c = 0; c < measured.graphemes.length; c++) {
+            const ch = measured.graphemes[c];
+            const w = measured.advances[c];
+            const glyph: BurnGlyph = {
+              char: ch,
+              x: penX,
+              baselineY: Math.round(cursorY),
+              width: w,
+              fontSize: fontPx,
+              isBrand: token.isBrand,
+              paraIndex: pIdx,
+              srcIndex: paraSrcCursor,
+              globalIndex,
+              lineIndex,
+            };
+            currentLineGlyphs.push(glyph);
+            allGlyphs.push(glyph);
+            globalIndex += 1;
+            paraSrcCursor += 1;
+            penX += w;
+          }
+        }
+      }
+
+      flushLine();
+      paraTotals[pIdx] = paraSrcCursor;
+
+      if (pIdx < tokenizedParas.length - 1 && paraRole === 'body') {
+        cursorY += extraParaGapPx;
       }
     }
 
-    flushLine();
-    paraTotals[pIdx] = paraSrcCursor;
-
-    if (pIdx < tokenizedParas.length - 1) {
-      if (paraRole === 'heading') {
-        cursorY += 0;
-      } else if (paraRole === 'subheading') {
-        cursorY += lineHeightPx * 0.42;
-      } else {
-        cursorY += paragraphGapPx;
-      }
+    if (lines.length === 0) {
+      minLeft = safeLeftPx;
+      minTop = 0;
+      maxRight = safeRightPx;
+      maxBottom = 220 * scale;
     }
-  }
 
-  if (lines.length === 0) {
-    minLeft = marginXPx;
-    minTop = marginYPx;
-    maxRight = texWidth - marginXPx;
-    maxBottom = marginYPx + 260 * scale;
+    return {
+      lines,
+      allGlyphs,
+      paraTotals,
+      minLeft,
+      minTop,
+      maxRight,
+      maxBottom,
+      totalHeightPx: Math.max(1, maxBottom - minTop),
+    };
+  };
+
+  let activeBodyCss = initialBodyCss;
+  let pass = runLayoutPass(activeBodyCss);
+
+  // When an aspect target is provided (wide desktop Abacus card), fit deterministically inside availH without over-shrinking
+  const maxHeightTargetCss =
+    !isBanner && options?.minAspectRatio ? Math.round(safeCssW / options.minAspectRatio) : 0;
+  if (maxHeightTargetCss > 0) {
+    const availCssH = maxHeightTargetCss * (1 - 2 * marginYFrac);
+    while (pass.totalHeightPx / scale > availCssH - 6 && activeBodyCss > minBodyCss) {
+      activeBodyCss = Math.max(minBodyCss, activeBodyCss - 0.5);
+      pass = runLayoutPass(activeBodyCss);
+    }
   }
 
   let cssHeight: number;
-  const textBlockCssH = Math.max(60, (maxBottom - minTop) / scale);
+  const textBlockCssH = Math.max(60, pass.totalHeightPx / scale);
   if (isBanner) {
-    // Compact ~11.5-12.5% top and bottom parchment safe-zone margins derived from text block height
-    const tightVertMarginCss = Math.max(28, Math.min(46, Math.round(textBlockCssH * 0.165)));
+    const tightVertMarginCss = Math.max(28, Math.min(46, Math.round(textBlockCssH * 0.145)));
     const contentCssH = Math.ceil(textBlockCssH + tightVertMarginCss * 2);
     const minLandscapeCssH =
       safeCssW >= 1024
@@ -1748,17 +1827,20 @@ export function measureParchmentLayout(
           : 0;
     cssHeight = Math.max(minLandscapeCssH, contentCssH);
   } else {
-    // Card safe-zone margins (~10%-12% top/bottom) sized dynamically so both single- and multi-paragraph cards fit cleanly
-    const cardVertMarginCss = Math.max(28, Math.min(60, Math.round(textBlockCssH * 0.14)));
-    cssHeight = Math.max(220, Math.ceil(textBlockCssH + cardVertMarginCss * 2));
+    const contentWithMarginsCss = Math.ceil(textBlockCssH / (1 - 2 * marginYFrac));
+    const minAspectHeightCss = options?.maxAspectRatio
+      ? Math.round(safeCssW / options.maxAspectRatio)
+      : 0;
+    cssHeight = Math.max(230, minAspectHeightCss, contentWithMarginsCss);
   }
 
   const texHeight = Math.round(cssHeight * scale);
   const parchTexHeight = Math.round(cssHeight * parchScale);
+  const marginYPx = Math.round(texHeight * marginYFrac);
 
-  const actualTextH = maxBottom - minTop;
-  const shiftY = (texHeight - actualTextH) * 0.5 - minTop;
-  for (const line of lines) {
+  const actualTextH = pass.maxBottom - pass.minTop;
+  const shiftY = (texHeight - actualTextH) * 0.5 - pass.minTop;
+  for (const line of pass.lines) {
     const nextBase = Math.round(line.baselineY + shiftY);
     const delta = nextBase - line.baselineY;
     line.top += delta;
@@ -1768,14 +1850,17 @@ export function measureParchmentLayout(
       g.baselineY = nextBase;
     }
   }
-  minTop = Math.round(minTop + shiftY);
-  maxBottom = Math.round(maxBottom + shiftY);
+  const finalMinTop = Math.round(pass.minTop + shiftY);
+  const finalMaxBottom = Math.round(pass.maxBottom + shiftY);
 
   const textBoundsTex: TextBounds = {
-    left: Math.max(marginXPx * 0.85, minLeft),
-    top: Math.max(marginYPx * (isBanner ? 0.65 : 0.72), minTop),
-    right: Math.min(texWidth - marginXPx * 0.85, maxRight),
-    bottom: Math.min(texHeight - marginYPx * (isBanner ? 0.65 : 0.72), maxBottom),
+    left: Math.max(safeLeftPx * 0.88, pass.minLeft),
+    top: Math.max(marginYPx * (isBanner ? 0.72 : 0.82), Math.min(marginYPx, finalMinTop)),
+    right: Math.min(texWidth - safeLeftPx * 0.88, pass.maxRight),
+    bottom: Math.min(
+      texHeight - marginYPx * (isBanner ? 0.72 : 0.82),
+      Math.max(texHeight - marginYPx * 1.04, finalMaxBottom),
+    ),
   };
 
   const textBoundsUv: [number, number, number, number] = [
@@ -1796,12 +1881,12 @@ export function measureParchmentLayout(
     parchTexHeight,
     parchScale,
     fontFamily,
-    safeClearPx: (isBanner ? 11.5 : 13.5) * scale,
+    safeClearPx: (isBanner ? 11.5 : 12.5) * scale,
     textBoundsTex,
     textBoundsUv,
-    lines,
-    allGlyphs,
-    paraTotals,
+    lines: pass.lines,
+    allGlyphs: pass.allGlyphs,
+    paraTotals: pass.paraTotals,
   };
 }
 

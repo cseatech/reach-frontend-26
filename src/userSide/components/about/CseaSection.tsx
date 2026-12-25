@@ -15,10 +15,12 @@ const CSEA_COPY = {
 export interface CseaSectionProps {
   /** True only after AboutBurnTransition (~1.0s) finishes/unmounts (or immediately under reduced motion). */
   isMotionActive?: boolean;
+  /** Optional one-shot callback invoked when CSEA enters/reveals so adjacent dividers sync cleanly. */
+  onEntered?: () => void;
 }
 
 /** Mirrored CSEA section mounted gently after AboutBurnTransition so all 3 bands stay locked at 60 FPS. */
-export const CseaSection: FC<CseaSectionProps> = ({ isMotionActive = true }) => {
+export const CseaSection: FC<CseaSectionProps> = ({ isMotionActive = true, onEntered }) => {
   const prefersReducedMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const logoStageRef = useRef<HTMLDivElement>(null);
@@ -94,6 +96,12 @@ export const CseaSection: FC<CseaSectionProps> = ({ isMotionActive = true }) => 
   const effectiveLogoCanInit = Boolean(prefersReducedMotion) || (isMotionActive && logoCanInit);
   const effectiveEntered = Boolean(prefersReducedMotion) || (isMotionActive && cseaEntered);
   const isFloating = effectiveEntered;
+
+  useEffect(() => {
+    if (effectiveEntered) {
+      onEntered?.();
+    }
+  }, [effectiveEntered, onEntered]);
 
   return (
     <section

@@ -1,0 +1,319 @@
+.about-divider {
+  contain: layout style;
+}
+
+.about-divider__aura {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 220px;
+  height: 36px;
+  transform: translate3d(-50%, -50%, 0);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(242, 169, 60, 0.24) 0%,
+    rgba(216, 64, 44, 0.14) 42%,
+    rgba(43, 27, 20, 0) 76%
+  );
+  pointer-events: none;
+}
+
+/* Forged tapered horizontal rails flanking the centerpiece */
+.about-divider__rail {
+  position: absolute;
+  top: 50%;
+  height: 2px;
+  width: calc(50% - 82px);
+  overflow: hidden;
+  transform: translate3d(0, -50%, 0);
+  border-radius: 999px;
+}
+
+@media (min-width: 640px) {
+  .about-divider__rail {
+    width: calc(50% - 102px);
+  }
+}
+
+.about-divider__rail--left {
+  left: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(140, 74, 47, 0) 0%,
+    rgba(140, 74, 47, 0.55) 36%,
+    rgba(216, 64, 44, 0.85) 78%,
+    rgba(242, 169, 60, 0.95) 100%
+  );
+}
+
+.about-divider__rail--right {
+  right: 0;
+  background: linear-gradient(
+    270deg,
+    rgba(140, 74, 47, 0) 0%,
+    rgba(140, 74, 47, 0.55) 36%,
+    rgba(216, 64, 44, 0.85) 78%,
+    rgba(242, 169, 60, 0.95) 100%
+  );
+}
+
+/* Molten light wave gliding symmetrically outward from the centerpiece */
+.about-divider__pulse {
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  will-change: transform, opacity;
+}
+
+.about-divider__pulse--left {
+  right: 0;
+  background: linear-gradient(
+    270deg,
+    rgba(247, 239, 230, 0) 0%,
+    rgba(245, 200, 76, 0.95) 45%,
+    rgba(216, 64, 44, 0.8) 78%,
+    rgba(216, 64, 44, 0) 100%
+  );
+  animation: about-divider-surge-left 4.2s cubic-bezier(0.25, 0.7, 0.3, 1) infinite;
+  animation-delay: var(--divider-phase, 0s);
+}
+
+.about-divider__pulse--right {
+  left: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(247, 239, 230, 0) 0%,
+    rgba(245, 200, 76, 0.95) 45%,
+    rgba(216, 64, 44, 0.8) 78%,
+    rgba(216, 64, 44, 0) 100%
+  );
+  animation: about-divider-surge-right 4.2s cubic-bezier(0.25, 0.7, 0.3, 1) infinite;
+  animation-delay: var(--divider-phase, 0s);
+}
+
+/* Central ember diamond breathing pulse */
+.about-divider__core-halo,
+.about-divider__core-gem,
+.about-divider__core-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.about-divider__core-halo {
+  animation: about-divider-halo-breathe 4.2s ease-in-out infinite;
+  animation-delay: var(--divider-phase, 0s);
+}
+
+.about-divider__core-gem {
+  animation: about-divider-gem-breathe 4.2s ease-in-out infinite;
+  animation-delay: var(--divider-phase, 0s);
+}
+
+.about-divider__core-spark {
+  animation: about-divider-spark-twinkle 4.2s ease-in-out infinite;
+  animation-delay: var(--divider-phase, 0s);
+}
+
+/* Tiny rising embers drifting upward off the centerpiece */
+.about-divider__ember {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.about-divider__ember--1 {
+  width: 3px;
+  height: 3px;
+  background: #F5C84C;
+  animation: about-divider-ember-l1 3.6s ease-out infinite;
+  animation-delay: calc(var(--divider-phase, 0s) - 0.3s);
+}
+
+.about-divider__ember--2 {
+  width: 2.5px;
+  height: 2.5px;
+  background: #F2A93C;
+  animation: about-divider-ember-r1 4.1s ease-out infinite;
+  animation-delay: calc(var(--divider-phase, 0s) - 1.4s);
+}
+
+.about-divider__ember--3 {
+  width: 2px;
+  height: 2px;
+  background: #F7EFE6;
+  animation: about-divider-ember-l2 3.3s ease-out infinite;
+  animation-delay: calc(var(--divider-phase, 0s) - 2.2s);
+}
+
+.about-divider__ember--4 {
+  width: 3px;
+  height: 3px;
+  background: #D8402C;
+  animation: about-divider-ember-r2 3.9s ease-out infinite;
+  animation-delay: calc(var(--divider-phase, 0s) - 0.9s);
+}
+
+/* Pause all continuous animations cleanly when off-screen or during burn transition */
+.about-divider--paused .about-divider__pulse,
+.about-divider--paused .about-divider__core-halo,
+.about-divider--paused .about-divider__core-gem,
+.about-divider--paused .about-divider__core-spark,
+.about-divider--paused .about-divider__ember {
+  animation-play-state: paused;
+}
+
+@keyframes about-divider-surge-left {
+  0% {
+    transform: translate3d(100%, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  58% {
+    transform: translate3d(-250%, 0, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(-250%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes about-divider-surge-right {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  58% {
+    transform: translate3d(250%, 0, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(250%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes about-divider-halo-breathe {
+  0%, 100% {
+    transform: scale(0.84);
+    opacity: 0.52;
+  }
+  20% {
+    transform: scale(1.18);
+    opacity: 0.96;
+  }
+  55% {
+    transform: scale(0.94);
+    opacity: 0.68;
+  }
+}
+
+@keyframes about-divider-gem-breathe {
+  0%, 100% {
+    transform: scale(0.94);
+    opacity: 0.88;
+  }
+  20% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  55% {
+    transform: scale(0.98);
+    opacity: 0.92;
+  }
+}
+
+@keyframes about-divider-spark-twinkle {
+  0%, 100% {
+    transform: scale(0.82);
+    opacity: 0.62;
+  }
+  20% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.9);
+    opacity: 0.72;
+  }
+}
+
+@keyframes about-divider-ember-l1 {
+  0% {
+    transform: translate3d(-6px, 0, 0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-26px, -22px, 0) scale(0.25);
+    opacity: 0;
+  }
+}
+
+@keyframes about-divider-ember-r1 {
+  0% {
+    transform: translate3d(6px, 0, 0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.88;
+  }
+  100% {
+    transform: translate3d(28px, -20px, 0) scale(0.25);
+    opacity: 0;
+  }
+}
+
+@keyframes about-divider-ember-l2 {
+  0% {
+    transform: translate3d(-14px, 2px, 0) scale(0.55);
+    opacity: 0;
+  }
+  24% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-34px, -16px, 0) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes about-divider-ember-r2 {
+  0% {
+    transform: translate3d(14px, 2px, 0) scale(0.55);
+    opacity: 0;
+  }
+  24% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(34px, -17px, 0) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-divider__pulse,
+  .about-divider__core-halo,
+  .about-divider__core-gem,
+  .about-divider__core-spark,
+  .about-divider__ember {
+    animation: none;
+  }
+
+  .about-divider__pulse,
+  .about-divider__ember {
+    opacity: 0;
+  }
+}

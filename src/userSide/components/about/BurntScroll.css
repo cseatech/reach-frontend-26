@@ -129,6 +129,13 @@
   margin: -8px auto 0;
 }
 
+.burnt-scroll-wrap--wide .burnt-scroll-shadow {
+  width: 74%;
+  max-width: 660px;
+  height: 30px;
+  margin: -10px auto 0;
+}
+
 .burnt-scroll-shadow--floating {
   will-change: transform, opacity;
   animation: burnt-scroll-shadow-float 4.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;

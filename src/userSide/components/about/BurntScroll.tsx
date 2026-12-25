@@ -55,6 +55,10 @@ export interface BurntScrollProps {
   subheading?: string;
   paragraphs?: Array<ParchmentParagraphSpec | string>;
   headingScale?: number;
+  /** Minimum width/height aspect ratio for wide desktop landscape cards. */
+  minAspectRatio?: number;
+  /** Maximum width/height aspect ratio floor for balanced card proportions. */
+  maxAspectRatio?: number;
   typingDurationSec?: number;
   canInit?: boolean;
   revealed?: boolean;
@@ -282,6 +286,8 @@ export const BurntScroll: FC<BurntScrollProps> = ({
   subheading,
   paragraphs: paragraphsProp,
   headingScale,
+  minAspectRatio,
+  maxAspectRatio,
   typingDurationSec,
   canInit = true,
   revealed,
@@ -385,7 +391,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     return specs;
   }, [heading, subheading, bodySpecs]);
 
-  const layoutKey = `${variant}:${headingScale ?? ''}:${paragraphs
+  const layoutKey = `${variant}:${headingScale ?? ''}:${minAspectRatio ?? ''}:${maxAspectRatio ?? ''}:${paragraphs
     .map((para) => `${para.role ?? ''}:${para.align ?? ''}:${para.brandPrefix ?? ''}\u0000${para.text}`)
     .join('\u0001')}`;
   const paragraphsRef = useRef(paragraphs);
@@ -445,7 +451,13 @@ export const BurntScroll: FC<BurntScrollProps> = ({
 
   const [fallbackUrl, setFallbackUrl] = useState('');
   const [measuredCssHeight, setMeasuredCssHeight] = useState<number>(
-    isBanner ? 320 : bodySpecs.length <= 1 ? 245 : 440,
+    isBanner
+      ? 320
+      : minAspectRatio
+        ? 416
+        : bodySpecs.length <= 1
+          ? 280
+          : 440,
   );
 
   // Build static fallback only after staggered initialization turns on & font preload settles
@@ -461,6 +473,8 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       const layout = measureParchmentLayout(targetW, paragraphsRef.current, BRANDED_FONT_FAMILY, {
         variant,
         headingScale,
+        minAspectRatio,
+        maxAspectRatio,
       });
       const set = createPyrographyCanvasSet(layout, true);
       setMeasuredCssHeight(layout.cssHeight);
@@ -470,7 +484,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [canInit, effectiveFallback, sheetWidth, layoutKey, variant, headingScale]);
+  }, [canInit, effectiveFallback, sheetWidth, layoutKey, variant, headingScale, minAspectRatio, maxAspectRatio]);
 
   const initialCssHeight = measuredCssHeight;
 
@@ -1057,6 +1071,8 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       const layout = measureParchmentLayout(liveW, paragraphsRef.current, BRANDED_FONT_FAMILY, {
         variant,
         headingScale,
+        minAspectRatio,
+        maxAspectRatio,
       });
       const pyroSet = createPyrographyCanvasSet(layout, false);
       sheetEl.style.height = `${layout.cssHeight}px`;
@@ -1156,6 +1172,8 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     layoutKey,
     variant,
     headingScale,
+    minAspectRatio,
+    maxAspectRatio,
     typingDurationSec,
     gridX,
     gridY,
@@ -1167,7 +1185,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
   return (
     <div
       ref={wrapRef}
-      className={`burnt-scroll-wrap ${isBanner ? 'burnt-scroll-wrap--banner' : ''} ${className}`.trim()}
+      className={`burnt-scroll-wrap ${isBanner ? 'burnt-scroll-wrap--banner' : minAspectRatio || maxAspectRatio ? 'burnt-scroll-wrap--wide' : ''} ${className}`.trim()}
     >
       <div
         className={[
