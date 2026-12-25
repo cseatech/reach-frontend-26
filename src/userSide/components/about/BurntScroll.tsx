@@ -55,6 +55,7 @@ export interface BurntScrollProps {
   subheading?: string;
   paragraphs?: Array<ParchmentParagraphSpec | string>;
   headingScale?: number;
+  typingDurationSec?: number;
   canInit?: boolean;
   revealed?: boolean;
   active?: boolean;
@@ -281,6 +282,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
   subheading,
   paragraphs: paragraphsProp,
   headingScale,
+  typingDurationSec,
   canInit = true,
   revealed,
   active = true,
@@ -442,7 +444,9 @@ export const BurntScroll: FC<BurntScrollProps> = ({
   }, []);
 
   const [fallbackUrl, setFallbackUrl] = useState('');
-  const [measuredCssHeight, setMeasuredCssHeight] = useState<number>(isBanner ? 320 : 440);
+  const [measuredCssHeight, setMeasuredCssHeight] = useState<number>(
+    isBanner ? 320 : bodySpecs.length <= 1 ? 245 : 440,
+  );
 
   // Build static fallback only after staggered initialization turns on & font preload settles
   useEffect(() => {
@@ -673,17 +677,20 @@ export const BurntScroll: FC<BurntScrollProps> = ({
       typingClockSec += dt;
       typingElapsedRef.current = typingClockSec;
 
-      // Strictly monotonic linear elapsed timer: <= 2.65s typing + 0.16s final cool = ~2.81s total
+      // Strictly monotonic linear elapsed timer (configurable ceiling, <= 2.6s for CSEA, <= 3.0s default)
+      const totalTypingBudget = typingDurationSec ?? BRAND_TYPE_SEC + BODY_TYPE_SEC;
+      const brandBudgetSec =
+        brandEndGlyphIndex > 0 ? Math.min(BRAND_TYPE_SEC, totalTypingBudget * 0.14) : 0;
+      const bodyBudgetSec = Math.max(0.25, totalTypingBudget - brandBudgetSec);
+
       let targetRevealed = revealedCount;
-      if (brandEndGlyphIndex > 0 && typingClockSec <= BRAND_TYPE_SEC) {
+      if (brandEndGlyphIndex > 0 && typingClockSec <= brandBudgetSec) {
         targetRevealed = Math.min(
           brandEndGlyphIndex,
-          Math.max(1, Math.floor((typingClockSec / BRAND_TYPE_SEC) * brandEndGlyphIndex)),
+          Math.max(1, Math.floor((typingClockSec / brandBudgetSec) * brandEndGlyphIndex)),
         );
       } else {
-        const bodyStartSec = brandEndGlyphIndex > 0 ? BRAND_TYPE_SEC : 0;
-        const bodyBudgetSec =
-          brandEndGlyphIndex > 0 ? BODY_TYPE_SEC : BRAND_TYPE_SEC + BODY_TYPE_SEC;
+        const bodyStartSec = brandEndGlyphIndex > 0 ? brandBudgetSec : 0;
         const bodyProgress = Math.min(1, Math.max(0, typingClockSec - bodyStartSec) / bodyBudgetSec);
         const bodyTotal = Math.max(0, totalGlyphs - brandEndGlyphIndex);
         targetRevealed =
@@ -1149,6 +1156,7 @@ export const BurntScroll: FC<BurntScrollProps> = ({
     layoutKey,
     variant,
     headingScale,
+    typingDurationSec,
     gridX,
     gridY,
     canvasBleedPx,

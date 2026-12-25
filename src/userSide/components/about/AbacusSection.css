@@ -62,6 +62,32 @@
 
 .abacus-page__abacus-band .abacus-section {
   padding-top: 0;
+  padding-bottom: 0;
+}
+
+.abacus-page__csea-band {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+}
+
+.csea-section {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  background: transparent;
+  padding: 0 var(--space-md) var(--space-3xl);
+}
+
+.csea-paper-wrap {
+  min-height: 330px;
+}
+
+.csea-copy {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: left;
 }
 
 /* Fixed strictly below Navbar height so tall multi-section About pages stay locked at 60 FPS */
@@ -272,6 +298,10 @@
   .about-paper-wrap {
     min-height: 436px;
   }
+
+  .csea-paper-wrap {
+    min-height: 380px;
+  }
 }
 
 @media (min-width: 768px) {
@@ -288,12 +318,17 @@
     padding: var(--space-2xl) var(--space-lg) var(--space-3xl);
   }
 
+  .csea-section {
+    padding: 0 var(--space-lg) var(--space-3xl);
+  }
+
   .abacus-section__grid {
     grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
     gap: clamp(2rem, 4vw, 3.75rem);
   }
 
-  .abacus-copy {
+  .abacus-copy,
+  .csea-copy {
     margin: 0;
     max-width: 100%;
   }
@@ -302,6 +337,10 @@
 @media (min-width: 1024px) {
   .abacus-section {
     padding: 4.5rem var(--space-xl) 6.5rem;
+  }
+
+  .csea-section {
+    padding: 0 var(--space-xl) 5.5rem;
   }
 }
 

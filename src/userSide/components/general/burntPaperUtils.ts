@@ -78,6 +78,15 @@ export interface TowerSignalMetrics {
   logoScale: number;
 }
 
+export type PaperLogoMode = 'full-color' | 'parchment-brand';
+
+export interface VolcanoMetrics {
+  /** Crater rim center in paper UV space (0..1, 0..1) */
+  craterUv: [number, number];
+  /** Normalized logo width relative to paper canvas */
+  logoScale: number;
+}
+
 export interface LeftLogoPaperSet {
   width: number;
   height: number;
@@ -87,6 +96,7 @@ export interface LeftLogoPaperSet {
   safeBoundsUv: [number, number, number, number];
   safeClearUv: number;
   towerMetrics: TowerSignalMetrics;
+  volcanoMetrics: VolcanoMetrics;
   fallbackUrl: string;
 }
 
@@ -748,17 +758,143 @@ export function computeAbacusTowerMetrics(
   };
 }
 
-/** Composites full-color ab.png onto a cached power-of-two texture + warm ember-backed burnt parchment. */
+/**
+ * Calibrated crater coordinates for the CSEA volcano logo inside (drawX, drawY, drawW, drawH).
+ * Set `flipY = true` when WebGL vUv.y = 1.0 is at the top of the sheet.
+ */
+export function computeCseaVolcanoMetrics(
+  canvasW: number,
+  canvasH: number,
+  drawX: number,
+  drawY: number,
+  drawW: number,
+  drawH: number,
+  flipY: boolean,
+): VolcanoMetrics {
+  // Exact crater apex above the three-bar 'E' inside the cloud arch
+  const craterX = drawX + drawW * 0.582;
+  const craterY = drawY + drawH * 0.422;
+
+  const u = craterX / Math.max(1, canvasW);
+  const vTopDown = craterY / Math.max(1, canvasH);
+
+  return {
+    craterUv: [u, flipY ? 1.0 - vTopDown : vTopDown],
+    logoScale: drawW / Math.max(1, canvasW),
+  };
+}
+
+/** Converts white/light CSEA artwork to #1C0C06 espresso ink and replaces green triangle with charred volcano cone if present. */
+function recolorBrandLogoToParchmentInk(
+  canvas: HTMLCanvasElement,
+  convertGreenToVolcano = false,
+): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const { width: w, height: h } = canvas;
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const { data } = imgData;
+
+  const hasOpaqueWhiteBg = data[3] > 240 && data[0] > 235 && data[1] > 235 && data[2] > 235;
+  let minGx = w;
+  let maxGx = -1;
+  let minGy = h;
+  let maxGy = -1;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    const a = data[i + 3];
+    if (a <= 24) {
+      data[i + 3] = 0;
+      continue;
+    }
+
+    // Green upward triangle detection
+    if (g > r + 18 && g > b + 12) {
+      if (convertGreenToVolcano) {
+        const pIdx = i / 4;
+        const px = pIdx % w;
+        const py = (pIdx - px) / w;
+        if (px < minGx) minGx = px;
+        if (px > maxGx) maxGx = px;
+        if (py < minGy) minGy = py;
+        if (py > maxGy) maxGy = py;
+        data[i + 3] = 0;
+      } else {
+        data[i] = 21;
+        data[i + 1] = 122;
+        data[i + 2] = 50;
+        data[i + 3] = a;
+      }
+      continue;
+    }
+
+    const spread = Math.max(r, g, b) - Math.min(r, g, b);
+    if (hasOpaqueWhiteBg) {
+      if (r > 175 && g > 175 && b > 175 && spread < 42) {
+        data[i + 3] = 0;
+      } else {
+        const lum = (r + g + b) / 3;
+        data[i] = 28;
+        data[i + 1] = 12;
+        data[i + 2] = 6;
+        data[i + 3] = spread < 42 ? Math.round((1 - lum / 255) * a) : a;
+      }
+      continue;
+    }
+
+    // Convert bright white/near-white strokes to deep charred espresso-ink (#1C0C06), keeping AA alpha
+    if (r > 175 && g > 175 && b > 175 && spread < 42) {
+      data[i] = 28;
+      data[i + 1] = 12;
+      data[i + 2] = 6;
+      data[i + 3] = a;
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+
+  // Draw crisp charred volcano cone (#2B1B14 with #1C0C06 rim and crater notch) in old triangle footprint
+  if (convertGreenToVolcano && maxGx > minGx && maxGy > minGy) {
+    const cx = (minGx + maxGx) * 0.5;
+    const coneW = maxGx - minGx;
+    const coneH = maxGy - minGy;
+    const craterHalfW = Math.max(3, coneW * 0.16);
+    const craterTopY = minGy + coneH * 0.04;
+    const notchDepth = Math.max(2, coneH * 0.09);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx - craterHalfW, craterTopY);
+    ctx.quadraticCurveTo(cx, craterTopY + notchDepth, cx + craterHalfW, craterTopY);
+    ctx.lineTo(maxGx, maxGy);
+    ctx.lineTo(minGx, maxGy);
+    ctx.closePath();
+    ctx.fillStyle = '#2B1B14';
+    ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1.5, coneW * 0.032);
+    ctx.strokeStyle = '#1C0C06';
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/** Composites full-color or parchment-inked brand logos onto a cached power-of-two texture + burnt parchment. */
 export function createLeftLogoPaperSet(
   image: HTMLImageElement,
   cssWidth = 320,
   cssHeight = 320,
   renderFallback = false,
+  logoMode: PaperLogoMode = 'full-color',
+  enableVolcano = false,
 ): LeftLogoPaperSet {
   const isCompactScreen = typeof window !== 'undefined' && window.innerWidth < 640;
   const logoRes = isCompactScreen ? 512 : 1024;
   const srcKey = image.currentSrc || image.src || 'ab-logo';
-  const cacheKey = `${srcKey}:${logoRes}:${cssWidth}x${cssHeight}`;
+  const cacheKey = `${srcKey}:${logoMode}:${enableVolcano ? 1 : 0}:${logoRes}:${cssWidth}x${cssHeight}`;
   const cached = LEFT_LOGO_CACHE.get(cacheKey);
   if (cached && (!renderFallback || cached.fallbackUrl)) {
     return cached;
@@ -770,8 +906,9 @@ export function createLeftLogoPaperSet(
   const scale = texW / Math.max(1, cssWidth);
   const texH = Math.round(cssHeight * scale);
 
-  // Safe inner logo zone (~13.8% margins -> keeps antenna arcs, USB plug & ABACUS 20/27 clear of char)
-  const safeInsetFrac = 0.138;
+  // Preserve safe inner margins tailored for Abacus ab.png (~13.8%) and CSEA volcano (~11.5% / ~15%)
+  const isParchmentBrand = logoMode === 'parchment-brand';
+  const safeInsetFrac = isParchmentBrand ? 0.15 : enableVolcano ? 0.115 : 0.138;
   const marginX = Math.round(texW * safeInsetFrac);
   const marginY = Math.round(texH * safeInsetFrac);
   const safeBoundsTex: TextBounds = {
@@ -791,8 +928,8 @@ export function createLeftLogoPaperSet(
           scale,
           safeBoundsTex,
           safeClearPx,
-          'left-logo',
-          202711,
+          isParchmentBrand || enableVolcano ? 'csea-logo' : 'left-logo',
+          isParchmentBrand || enableVolcano ? 202729 : 202711,
         );
         const clone = document.createElement('canvas');
         clone.width = texW;
@@ -800,7 +937,7 @@ export function createLeftLogoPaperSet(
         const pctx = clone.getContext('2d');
         if (pctx) {
           pctx.drawImage(baseParch, 0, 0);
-          // One-time baked radial warm ember aura matching ab.png crimson-orange-gold palette
+          // One-time baked radial warm ember aura matching the paper theme
           const cx = texW * 0.5;
           const cy = texH * 0.5;
           const auraR = Math.min(texW, texH) * 0.44;
@@ -818,13 +955,14 @@ export function createLeftLogoPaperSet(
 
   let logoInkCanvas = cached?.logoInkCanvas;
   let towerMetrics = cached?.towerMetrics;
-  const logoMargin = Math.round(logoRes * safeInsetFrac);
-  const boxSize = logoRes - logoMargin * 2;
-  const natW = image.naturalWidth || boxSize;
-  const natH = image.naturalHeight || boxSize;
-  const fit = Math.min(boxSize / natW, boxSize / natH);
-  const drawW = natW * fit;
-  const drawH = natH * fit;
+  let volcanoMetrics = cached?.volcanoMetrics;
+  const screenBoxW = cssWidth * (1 - safeInsetFrac * 2);
+  const screenBoxH = cssHeight * (1 - safeInsetFrac * 2);
+  const natW = image.naturalWidth || screenBoxW;
+  const natH = image.naturalHeight || screenBoxH;
+  const screenFit = Math.min(screenBoxW / natW, screenBoxH / natH);
+  const drawW = ((natW * screenFit) / Math.max(1, cssWidth)) * logoRes;
+  const drawH = ((natH * screenFit) / Math.max(1, cssHeight)) * logoRes;
   const drawX = (logoRes - drawW) * 0.5;
   const drawY = (logoRes - drawH) * 0.5;
 
@@ -838,49 +976,96 @@ export function createLeftLogoPaperSet(
       ictx.imageSmoothingEnabled = true;
       ictx.imageSmoothingQuality = 'high';
 
-      // Crisp grounded silhouette shadow (+2px, +3px in CSS display space, zero shadowBlur)
-      const shadowCanvas = document.createElement('canvas');
-      shadowCanvas.width = logoRes;
-      shadowCanvas.height = logoRes;
-      const sctx = shadowCanvas.getContext('2d');
-      if (sctx) {
-        sctx.imageSmoothingEnabled = true;
-        sctx.imageSmoothingQuality = 'high';
-        sctx.drawImage(image, drawX, drawY, drawW, drawH);
-        sctx.globalCompositeOperation = 'source-in';
-        sctx.fillStyle = 'rgba(34, 11, 5, 0.24)';
-        sctx.fillRect(0, 0, logoRes, logoRes);
+      if (isParchmentBrand) {
+        const preparedCanvas = document.createElement('canvas');
+        preparedCanvas.width = logoRes;
+        preparedCanvas.height = logoRes;
+        const prepCtx = preparedCanvas.getContext('2d');
+        if (prepCtx) {
+          prepCtx.imageSmoothingEnabled = true;
+          prepCtx.imageSmoothingQuality = 'high';
+          prepCtx.drawImage(image, drawX, drawY, drawW, drawH);
+          recolorBrandLogoToParchmentInk(preparedCanvas, enableVolcano);
 
-        const cssToLogo = logoRes / Math.max(1, cssWidth);
-        ictx.drawImage(shadowCanvas, 2 * cssToLogo, 3 * cssToLogo);
+          const shadowCanvas = document.createElement('canvas');
+          shadowCanvas.width = logoRes;
+          shadowCanvas.height = logoRes;
+          const sctx = shadowCanvas.getContext('2d');
+          if (sctx) {
+            sctx.imageSmoothingEnabled = true;
+            sctx.imageSmoothingQuality = 'high';
+            sctx.drawImage(preparedCanvas, 0, 0);
+            sctx.globalCompositeOperation = 'source-in';
+            sctx.fillStyle = 'rgba(34, 11, 5, 0.22)';
+            sctx.fillRect(0, 0, logoRes, logoRes);
+
+            const cssToLogo = logoRes / Math.max(1, cssWidth);
+            ictx.drawImage(shadowCanvas, 2 * cssToLogo, 3 * cssToLogo);
+          }
+
+          ictx.drawImage(preparedCanvas, 0, 0);
+        }
+        towerMetrics = {
+          centerUv: [0.5, 0.5],
+          logoScale: drawW / logoRes,
+        };
+      } else {
+        // Crisp grounded silhouette shadow (+2px, +3px in CSS display space, zero shadowBlur)
+        const shadowCanvas = document.createElement('canvas');
+        shadowCanvas.width = logoRes;
+        shadowCanvas.height = logoRes;
+        const sctx = shadowCanvas.getContext('2d');
+        if (sctx) {
+          sctx.imageSmoothingEnabled = true;
+          sctx.imageSmoothingQuality = 'high';
+          sctx.drawImage(image, drawX, drawY, drawW, drawH);
+          sctx.globalCompositeOperation = 'source-in';
+          sctx.fillStyle = 'rgba(34, 11, 5, 0.24)';
+          sctx.fillRect(0, 0, logoRes, logoRes);
+
+          const cssToLogo = logoRes / Math.max(1, cssWidth);
+          ictx.drawImage(shadowCanvas, 2 * cssToLogo, 3 * cssToLogo);
+        }
+
+        // Draw full-color logo artwork cleanly without any monochrome tinting or white-keying
+        ictx.drawImage(image, drawX, drawY, drawW, drawH);
+        towerMetrics = enableVolcano
+          ? { centerUv: [0.5, 0.5], logoScale: drawW / logoRes }
+          : computeAbacusTowerMetrics(ictx, logoRes, logoRes, drawX, drawY, drawW, drawH, true);
       }
-
-      // Draw full-color ab.png cleanly without any monochrome tinting or white-keying
-      ictx.drawImage(image, drawX, drawY, drawW, drawH);
-      towerMetrics = computeAbacusTowerMetrics(
-        ictx,
-        logoRes,
-        logoRes,
-        drawX,
-        drawY,
-        drawW,
-        drawH,
-        true,
-      );
     }
   }
 
+  if (!volcanoMetrics) {
+    volcanoMetrics = computeCseaVolcanoMetrics(
+      logoRes,
+      logoRes,
+      drawX,
+      drawY,
+      drawW,
+      drawH,
+      true,
+    );
+  }
+
   if (!towerMetrics) {
-    const existingCtx = logoInkCanvas.getContext('2d');
-    towerMetrics = existingCtx
-      ? computeAbacusTowerMetrics(existingCtx, logoRes, logoRes, drawX, drawY, drawW, drawH, true)
-      : {
-          centerUv: [
-            (drawX + drawW * 0.252) / logoRes,
-            1 - (drawY + drawH * 0.102) / logoRes,
-          ],
-          logoScale: drawW / logoRes,
-        };
+    if (isParchmentBrand || enableVolcano) {
+      towerMetrics = {
+        centerUv: [0.5, 0.5],
+        logoScale: drawW / logoRes,
+      };
+    } else {
+      const existingCtx = logoInkCanvas.getContext('2d');
+      towerMetrics = existingCtx
+        ? computeAbacusTowerMetrics(existingCtx, logoRes, logoRes, drawX, drawY, drawW, drawH, true)
+        : {
+            centerUv: [
+              (drawX + drawW * 0.252) / logoRes,
+              1 - (drawY + drawH * 0.102) / logoRes,
+            ],
+            logoScale: drawW / logoRes,
+          };
+    }
   }
 
   let fallbackUrl = cached?.fallbackUrl ?? '';
@@ -901,7 +1086,7 @@ export function createLeftLogoPaperSet(
       tintCanvas.height = logoRes;
       const tctx = tintCanvas.getContext('2d');
       if (tctx) {
-        tctx.drawImage(image, drawX, drawY, drawW, drawH);
+        tctx.drawImage(logoInkCanvas, 0, 0);
         tctx.globalCompositeOperation = 'source-in';
         const grad = tctx.createLinearGradient(drawX, drawY, drawX + drawW, drawY + drawH);
         grad.addColorStop(0, 'rgba(216, 64, 44, 0.06)');
@@ -930,10 +1115,11 @@ export function createLeftLogoPaperSet(
     ],
     safeClearUv: safeClearPx / texW,
     towerMetrics,
+    volcanoMetrics,
     fallbackUrl,
   };
 
-  if (LEFT_LOGO_CACHE.size >= 4) {
+  if (LEFT_LOGO_CACHE.size >= 8) {
     const oldestKey = LEFT_LOGO_CACHE.keys().next().value;
     if (oldestKey) LEFT_LOGO_CACHE.delete(oldestKey);
   }
@@ -1562,9 +1748,9 @@ export function measureParchmentLayout(
           : 0;
     cssHeight = Math.max(minLandscapeCssH, contentCssH);
   } else {
-    // Card safe-zone margins (~10%-12% top/bottom) sized dynamically so bottom corners stay uncrowded
-    const cardVertMarginCss = Math.max(36, Math.min(62, Math.round(textBlockCssH * 0.135)));
-    cssHeight = Math.max(280, Math.ceil(textBlockCssH + cardVertMarginCss * 2));
+    // Card safe-zone margins (~10%-12% top/bottom) sized dynamically so both single- and multi-paragraph cards fit cleanly
+    const cardVertMarginCss = Math.max(28, Math.min(60, Math.round(textBlockCssH * 0.14)));
+    cssHeight = Math.max(220, Math.ceil(textBlockCssH + cardVertMarginCss * 2));
   }
 
   const texHeight = Math.round(cssHeight * scale);

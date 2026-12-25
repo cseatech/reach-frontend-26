@@ -1,0 +1,190 @@
+.csea-volcano-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  contain: layout style;
+}
+
+.csea-volcano__crater-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: csea-crater-pulse 4.6s ease-in-out infinite;
+}
+
+.csea-volcano__crater-lip {
+  animation: csea-lip-shimmer 4.6s ease-in-out infinite;
+}
+
+/* Slow, viscous downward lava flow */
+.csea-volcano__lava {
+  stroke-dasharray: 28 18;
+  will-change: stroke-dashoffset, opacity;
+}
+
+.csea-volcano__lava--left {
+  animation: csea-lava-flow 5.6s linear infinite;
+}
+
+.csea-volcano__lava--right {
+  animation: csea-lava-flow 6.4s linear infinite -2.1s;
+}
+
+.csea-volcano__lava--center {
+  stroke-dasharray: 18 14;
+  animation: csea-lava-flow 4.8s linear infinite -1.2s;
+}
+
+/* Gentle volcanic smoke / heat wisps */
+.csea-volcano__wisp {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  will-change: transform, opacity;
+}
+
+.csea-volcano__wisp--1 {
+  animation: csea-wisp-rise 4.4s ease-in-out infinite;
+}
+
+.csea-volcano__wisp--2 {
+  animation: csea-wisp-rise 4.4s ease-in-out infinite -2.2s;
+}
+
+/* Smooth arcing embers rising from the crater */
+.csea-volcano__ember {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.csea-volcano__ember--1 {
+  animation: csea-ember-arc-left 3.4s cubic-bezier(0.22, 0.8, 0.36, 1) infinite;
+}
+
+.csea-volcano__ember--2 {
+  animation: csea-ember-arc-right 3.8s cubic-bezier(0.22, 0.8, 0.36, 1) infinite -0.9s;
+}
+
+.csea-volcano__ember--3 {
+  animation: csea-ember-arc-up 3.2s cubic-bezier(0.22, 0.8, 0.36, 1) infinite -1.7s;
+}
+
+.csea-volcano__ember--4 {
+  animation: csea-ember-arc-right 4.1s cubic-bezier(0.22, 0.8, 0.36, 1) infinite -2.5s;
+}
+
+@keyframes csea-crater-pulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.62;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.96;
+  }
+}
+
+@keyframes csea-lip-shimmer {
+  0%,
+  100% {
+    opacity: 0.84;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes csea-lava-flow {
+  from {
+    stroke-dashoffset: 46;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes csea-wisp-rise {
+  0% {
+    transform: translate3d(0, 4px, 0) scaleY(0.86);
+    opacity: 0.15;
+  }
+  45% {
+    transform: translate3d(-1.5px, -3px, 0) scaleY(1.04);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(1.5px, -11px, 0) scaleY(1.12);
+    opacity: 0;
+  }
+}
+
+@keyframes csea-ember-arc-left {
+  0% {
+    transform: translate3d(0, 4px, 0) scale(0.6);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  70% {
+    transform: translate3d(-13px, -24px, 0) scale(1);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(-18px, -30px, 0) scale(0.35);
+    opacity: 0;
+  }
+}
+
+@keyframes csea-ember-arc-right {
+  0% {
+    transform: translate3d(0, 4px, 0) scale(0.6);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  70% {
+    transform: translate3d(14px, -23px, 0) scale(0.95);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(19px, -29px, 0) scale(0.35);
+    opacity: 0;
+  }
+}
+
+@keyframes csea-ember-arc-up {
+  0% {
+    transform: translate3d(0, 4px, 0) scale(0.65);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  72% {
+    transform: translate3d(-2px, -31px, 0) scale(0.95);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(2px, -39px, 0) scale(0.3);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .csea-volcano__crater-glow,
+  .csea-volcano__crater-lip,
+  .csea-volcano__lava,
+  .csea-volcano__wisp,
+  .csea-volcano__ember {
+    animation: none;
+  }
+  .csea-volcano__lava {
+    stroke-dasharray: none;
+  }
+  .csea-volcano__ember {
+    opacity: 0.45;
+  }
+}

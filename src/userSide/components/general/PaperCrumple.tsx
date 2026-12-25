@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import abacus27LogoDefault from '../../../assets/ab.png';
 import {
   buildFlatFlagEvalGlsl,
   createLeftLogoPaperSet,
@@ -10,11 +11,16 @@ import {
   projectFlatSheetPoint,
   yieldFrame,
 } from './burntPaperUtils';
-import type { LeftLogoPaperSet } from './burntPaperUtils';
+import type { LeftLogoPaperSet, PaperLogoMode } from './burntPaperUtils';
 import './PaperCrumple.css';
 
 export interface PaperCrumpleProps {
-  src: string;
+  src?: string;
+  logoSrc?: string;
+  logoMode?: PaperLogoMode;
+  enableTowerSignals?: boolean;
+  enableVolcano?: boolean;
+  restingTiltDeg?: number;
   alt?: string;
   width?: number;
   height?: number;
@@ -73,6 +79,9 @@ uniform vec2 uTowerCenter;
 uniform float uTowerScale;
 uniform float uPaperAspect;
 uniform float uSignalActive;
+uniform vec2 uVolcanoCrater;
+uniform float uVolcanoScale;
+uniform float uVolcanoActive;
 
 varying vec2 vUv;
 varying vec3 vNormal;
@@ -188,6 +197,143 @@ vec3 applyTowerSignals(
   return clamp(col, 0.0, 1.0);
 }
 
+vec3 applyVolcanoEruption(
+  vec3 surfaceCol,
+  vec4 logoSample,
+  vec2 uv,
+  float timeSec,
+  float activeAmt
+) {
+  if (activeAmt <= 0.001) return surfaceCol;
+
+  float s = max(0.25, uVolcanoScale);
+  vec2 d = uv - uVolcanoCrater;
+  d.y /= max(0.25, uPaperAspect);
+  d /= s;
+
+  // Tight spatial early-out: ~93% of parchment pixels skip all math in 1 branch
+  if (abs(d.x) > 0.145 || d.y < -0.135 || d.y > 0.165) {
+    return surfaceCol;
+  }
+
+  vec3 emberRed = vec3(0.847, 0.251, 0.173); // #D8402C
+  vec3 marigold = vec3(0.949, 0.663, 0.235); // #F2A93C
+  vec3 turmeric = vec3(0.961, 0.784, 0.298); // #F5C84C
+  vec3 warmBone = vec3(0.969, 0.937, 0.902); // #F7EFE6
+  vec3 ashSmoke = vec3(0.235, 0.135, 0.095); // warm volcanic ash
+
+  // Slow, rhythmic breathing magma surge (~5.2s smooth cycle)
+  float swell = 0.5 + 0.5 * sin(timeSec * 1.21);
+  float smoothSwell = swell * swell * (3.0 - 2.0 * swell);
+
+  vec3 col = surfaceCol;
+
+  // 1. Crater magma pulse (warm glowing caldera right at the rim)
+  float craterR = length(vec2(d.x * 1.15, (d.y - 0.002) * 2.2));
+  float crK = craterR / 0.024;
+  float craterGlow = exp(-crK * crK) * (0.65 + 0.45 * smoothSwell);
+  vec3 craterCol = mix(emberRed, mix(turmeric, warmBone, smoothSwell * 0.45), craterGlow);
+
+  // 2. Slow, smooth viscous lava streams flowing down the volcano slopes
+  float down = -d.y;
+  float slopeMask = smoothstep(-0.004, 0.006, down) * smoothstep(0.096, 0.082, down);
+  float halfConeW = 0.015 + max(0.0, down) * 0.84;
+  float insideCone = smoothstep(halfConeW + 0.004, halfConeW - 0.004, abs(d.x));
+
+  float flowT = timeSec * 0.42;
+
+  float pathL = -0.006 - down * 0.44 + sin(down * 68.0 - flowT * 1.1) * 0.0055;
+  float distL = abs(d.x - pathL);
+  float widthL = mix(0.0075, 0.0105, down / 0.092);
+  float streamL = smoothstep(widthL, widthL * 0.22, distL);
+
+  float pathR = 0.007 + down * 0.38 + cos(down * 62.0 - flowT * 0.92 + 1.1) * 0.0048;
+  float distR = abs(d.x - pathR);
+  float widthR = mix(0.0062, 0.0082, down / 0.092);
+  float streamR = smoothstep(widthR, widthR * 0.24, distR) * smoothstep(0.086, 0.068, down);
+
+  float pathC = sin(down * 55.0 - flowT * 0.8 + 2.3) * 0.0042;
+  float streamC = smoothstep(0.0052, 0.0012, abs(d.x - pathC)) * smoothstep(0.062, 0.042, down);
+
+  float lavaPulseL = 0.55 + 0.45 * sin(down * 85.0 - flowT * 3.1);
+  float lavaPulseR = 0.55 + 0.45 * sin(down * 92.0 - flowT * 2.6 + 1.7);
+  float lavaPulseC = 0.55 + 0.45 * sin(down * 78.0 - flowT * 2.2 + 3.1);
+
+  float lavaMask = clamp(max(streamL, max(streamR, streamC)), 0.0, 1.0) * slopeMask * insideCone;
+  float heat = clamp(
+    (streamL * lavaPulseL + streamR * lavaPulseR + streamC * lavaPulseC) *
+      (1.0 - down * 4.2) +
+      0.28 * smoothSwell,
+    0.0,
+    1.0
+  );
+
+  vec3 lavaCol = mix(emberRed, marigold, smoothstep(0.15, 0.58, heat));
+  lavaCol = mix(lavaCol, turmeric, smoothstep(0.55, 0.88, heat));
+  lavaCol = mix(lavaCol, warmBone, smoothstep(0.84, 1.0, heat) * 0.55);
+
+  float basePool =
+    smoothstep(0.010, 0.0, abs(down - 0.088)) *
+    smoothstep(0.056, 0.014, abs(d.x + 0.012)) *
+    (0.55 + 0.45 * sin(d.x * 95.0 - flowT * 1.8));
+
+  float coneAlpha = smoothstep(0.15, 0.75, logoSample.a);
+  col = mix(col, lavaCol, clamp(lavaMask * 0.92 * coneAlpha, 0.0, 0.92) * activeAmt);
+  col += mix(emberRed, marigold, 0.55) * basePool * 0.36 * activeAmt;
+
+  // 3. Smooth volcanic eruption plume & rising glowing embers above crater
+  float up = d.y;
+  if (up > -0.005) {
+    float plumeT = timeSec * 1.35;
+
+    float curlX1 = sin(up * 52.0 - plumeT * 2.1) * (0.008 + up * 0.14);
+    float curlX2 = cos(up * 46.0 - plumeT * 1.7 + 1.4) * (0.007 + up * 0.12) + 0.010;
+
+    float plumeEnv = smoothstep(0.0, 0.018, up) * smoothstep(0.132, 0.032, up);
+    float wk1 = (d.x - curlX1) / (0.011 + up * 0.16);
+    float wk2 = (d.x - curlX2) / (0.010 + up * 0.14);
+    float wisp1 = exp(-wk1 * wk1) * plumeEnv;
+    float wisp2 = exp(-wk2 * wk2) * plumeEnv * 0.75;
+
+    float smokeAmt = clamp((wisp1 + wisp2) * 0.42, 0.0, 0.48) * activeAmt;
+    float underGlow = smoothstep(0.075, 0.0, up) * (0.65 + 0.35 * smoothSwell);
+    vec3 plumeCol = mix(ashSmoke, mix(emberRed, marigold, underGlow), underGlow * 0.72);
+    col = mix(col, plumeCol, smokeAmt * (1.0 - logoSample.a * 0.45));
+
+    vec3 emberLight = vec3(0.0);
+    float emberWeight = 0.0;
+
+    for (int i = 0; i < 5; i++) {
+      float fi = float(i);
+      float phase = fract(timeSec * 0.46 + fi * 0.213);
+      float spread = (mod(fi, 2.0) < 0.5 ? -1.0 : 1.0) * (0.018 + 0.011 * mod(fi * 1.7, 2.5));
+      float safePhase = max(0.0, phase);
+      float px = spread * pow(safePhase, 0.85) + sin(phase * 6.28 + fi) * 0.004;
+      float py = 0.006 + 0.125 * phase - 0.052 * phase * phase;
+
+      float distE = length(vec2(d.x - px, d.y - py));
+      float radiusE = mix(0.0072, 0.0038, phase);
+      float ke = distE / radiusE;
+      float dotE = exp(-ke * ke);
+
+      float envE = smoothstep(0.0, 0.12, phase) * (1.0 - smoothstep(0.58, 1.0, phase));
+      vec3 eCol = mix(warmBone, mix(turmeric, emberRed, phase), smoothstep(0.0, 0.65, phase));
+
+      emberLight += eCol * dotE * envE;
+      emberWeight += dotE * envE;
+    }
+
+    float eMask = clamp(emberWeight * 0.92 * activeAmt, 0.0, 0.95);
+    vec3 eTarget = clamp(emberLight / max(emberWeight, 0.001), 0.0, 1.0);
+    col = mix(col, eTarget, eMask);
+    col += emberLight * 0.28 * activeAmt;
+  }
+
+  col += craterCol * craterGlow * 0.42 * activeAmt;
+
+  return clamp(col, 0.0, 1.0);
+}
+
 void main() {
   vec4 parch = texture2D(uParchmentTex, vUv);
   if (parch.a <= 0.025) discard;
@@ -223,6 +369,7 @@ void main() {
 
     surface = mix(parch.rgb, clamp(richLogo, 0.0, 1.0), logoA);
     surface = applyTowerSignals(surface, logoSample, vUv, uTime, uSignalActive);
+    surface = applyVolcanoEruption(surface, logoSample, vUv, uTime, uVolcanoActive);
   }
 
   vec3 n = normalize(vNormal);
@@ -326,6 +473,11 @@ function buildPerspective(fovRad: number, aspect: number, near: number, far: num
 
 const PaperCrumple = ({
   src,
+  logoSrc,
+  logoMode = 'full-color',
+  enableTowerSignals = true,
+  enableVolcano = false,
+  restingTiltDeg,
   alt = "Abacus'27 Official Logo",
   width = 320,
   height = 320,
@@ -341,6 +493,9 @@ const PaperCrumple = ({
   className = '',
   style,
 }: PaperCrumpleProps) => {
+  const resolvedSrc = logoSrc ?? src ?? abacus27LogoDefault;
+  const resolvedRotation = restingTiltDeg ?? rotation;
+
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onReadyRef = useRef(onReady);
@@ -352,11 +507,11 @@ const PaperCrumple = ({
     active: boolean;
     url: string;
   }>({
-    src,
+    src: resolvedSrc,
     active: false,
     url: '',
   });
-  const fallback = fallbackState.src === src && fallbackState.active;
+  const fallback = fallbackState.src === resolvedSrc && fallbackState.active;
 
   useEffect(() => {
     onReadyRef.current = onReady;
@@ -373,7 +528,7 @@ const PaperCrumple = ({
     if (!canInit) return undefined;
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    if (!root || !canvas || !src) return undefined;
+    if (!root || !canvas || !resolvedSrc) return undefined;
 
     let disposed = false;
     let builtSet: LeftLogoPaperSet | null = null;
@@ -391,12 +546,12 @@ const PaperCrumple = ({
       if (disposed) return;
       let resolvedUrl = fallbackUrl || builtSet?.fallbackUrl || '';
       if (!resolvedUrl && loadedImg) {
-        builtSet = createLeftLogoPaperSet(loadedImg, width, height, true);
+        builtSet = createLeftLogoPaperSet(loadedImg, width, height, true, logoMode, enableVolcano);
         resolvedUrl = builtSet.fallbackUrl;
       }
       queueMicrotask(() => {
         if (disposed) return;
-        setFallbackState({ src, active: true, url: resolvedUrl || src });
+        setFallbackState({ src: resolvedSrc, active: true, url: resolvedUrl || resolvedSrc });
         reportReady();
       });
     };
@@ -409,11 +564,11 @@ const PaperCrumple = ({
       reducedImg.crossOrigin = 'anonymous';
       reducedImg.onload = () => {
         if (disposed) return;
-        builtSet = createLeftLogoPaperSet(reducedImg, width, height, true);
+        builtSet = createLeftLogoPaperSet(reducedImg, width, height, true, logoMode, enableVolcano);
         triggerFallback(builtSet.fallbackUrl);
       };
-      reducedImg.onerror = () => triggerFallback(src);
-      reducedImg.src = src;
+      reducedImg.onerror = () => triggerFallback(resolvedSrc);
+      reducedImg.src = resolvedSrc;
       return () => {
         disposed = true;
       };
@@ -431,12 +586,12 @@ const PaperCrumple = ({
       fbImg.crossOrigin = 'anonymous';
       fbImg.onload = () => {
         if (!disposed) {
-          builtSet = createLeftLogoPaperSet(fbImg, width, height, true);
+          builtSet = createLeftLogoPaperSet(fbImg, width, height, true, logoMode, enableVolcano);
           triggerFallback(builtSet.fallbackUrl);
         }
       };
-      fbImg.onerror = () => triggerFallback(src);
-      fbImg.src = src;
+      fbImg.onerror = () => triggerFallback(resolvedSrc);
+      fbImg.src = resolvedSrc;
       return () => {
         disposed = true;
       };
@@ -466,6 +621,9 @@ const PaperCrumple = ({
     let uTowerScaleLoc: WebGLUniformLocation | null = null;
     let uPaperAspectLoc: WebGLUniformLocation | null = null;
     let uSignalActiveLoc: WebGLUniformLocation | null = null;
+    let uVolcanoCraterLoc: WebGLUniformLocation | null = null;
+    let uVolcanoScaleLoc: WebGLUniformLocation | null = null;
+    let uVolcanoActiveLoc: WebGLUniformLocation | null = null;
 
     let aSparkDataLoc = -1;
     let uSparkProjLoc: WebGLUniformLocation | null = null;
@@ -476,7 +634,7 @@ const PaperCrumple = ({
     const sparkPool = createSparkPool(SPARK_COUNT, 202744);
 
     const sheetAspect = height / Math.max(1, width);
-    const rotRad = (rotation * Math.PI) / 180;
+    const rotRad = (resolvedRotation * Math.PI) / 180;
     const fovRad = (34 * Math.PI) / 180;
     const fovFactor = 1.0 / Math.tan(fovRad / 2);
 
@@ -490,6 +648,7 @@ const PaperCrumple = ({
     let flagStrength = activeRef.current ? 0.22 : 0;
     let emberTime = 0;
     let signalActive = 0;
+    let volcanoActive = 0;
     let lastFrameTime = 0;
     let currentDpr = 1;
 
@@ -545,6 +704,7 @@ const PaperCrumple = ({
       gl.uniform1f(uScrambleLoc, 0.008);
       gl.uniform1f(uRotationLoc, rotRad);
       const towerMetrics = builtSet.towerMetrics;
+      const volcanoMetrics = builtSet.volcanoMetrics;
       gl.uniform1f(uFlagTimeLoc, flagTime);
       gl.uniform1f(uFlagStrengthLoc, flagStrength);
       gl.uniform1f(uTimeLoc, emberTime);
@@ -552,7 +712,10 @@ const PaperCrumple = ({
       gl.uniform2f(uTowerCenterLoc, towerMetrics.centerUv[0], towerMetrics.centerUv[1]);
       gl.uniform1f(uTowerScaleLoc, towerMetrics.logoScale);
       gl.uniform1f(uPaperAspectLoc, 1 / Math.max(0.25, sheetAspect));
-      gl.uniform1f(uSignalActiveLoc, signalActive);
+      gl.uniform1f(uSignalActiveLoc, enableTowerSignals ? signalActive : 0);
+      gl.uniform2f(uVolcanoCraterLoc, volcanoMetrics.craterUv[0], volcanoMetrics.craterUv[1]);
+      gl.uniform1f(uVolcanoScaleLoc, volcanoMetrics.logoScale);
+      gl.uniform1f(uVolcanoActiveLoc, enableVolcano ? volcanoActive : 0);
 
       gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
       gl.disableVertexAttribArray(aUvLoc);
@@ -596,11 +759,18 @@ const PaperCrumple = ({
       lastFrameTime = now;
       emberTime += dt;
 
-      const targetSignal = activeRef.current && !reduceMotion ? 1 : 0;
+      const targetSignal = activeRef.current && !reduceMotion && enableTowerSignals ? 1 : 0;
       if (signalActive < targetSignal) {
         signalActive = Math.min(targetSignal, signalActive + dt / 0.4);
       } else if (signalActive > targetSignal) {
         signalActive = Math.max(targetSignal, signalActive - dt / 0.25);
+      }
+
+      const targetVolcano = activeRef.current && !reduceMotion && enableVolcano ? 1 : 0;
+      if (volcanoActive < targetVolcano) {
+        volcanoActive = Math.min(targetVolcano, volcanoActive + dt / 0.45);
+      } else if (volcanoActive > targetVolcano) {
+        volcanoActive = Math.max(targetVolcano, volcanoActive - dt / 0.25);
       }
 
       if (flagWave) {
@@ -760,10 +930,10 @@ const PaperCrumple = ({
     img.onload = () => {
       loadedImg = img;
       void (async () => {
-        // Frame 1: Yield past initial mount paint before synthesizing parchment & full-color logo
+        // Frame 1: Yield past initial mount paint before synthesizing parchment & ink logo
         await yieldFrame();
         if (disposed || contextLost) return;
-        builtSet = createLeftLogoPaperSet(img, width, height, false);
+        builtSet = createLeftLogoPaperSet(img, width, height, false, logoMode, enableVolcano);
 
         // Frame 2: Yield before GLSL shader compilation, mipmap uploads & static pre-warm draw
         await yieldFrame();
@@ -786,7 +956,7 @@ const PaperCrumple = ({
           !parchmentTex ||
           !logoInkTex
         ) {
-          builtSet = createLeftLogoPaperSet(img, width, height, true);
+          builtSet = createLeftLogoPaperSet(img, width, height, true, logoMode, enableVolcano);
           triggerFallback(builtSet.fallbackUrl);
           return;
         }
@@ -816,6 +986,9 @@ const PaperCrumple = ({
         uTowerScaleLoc = gl.getUniformLocation(paperProgram, 'uTowerScale');
         uPaperAspectLoc = gl.getUniformLocation(paperProgram, 'uPaperAspect');
         uSignalActiveLoc = gl.getUniformLocation(paperProgram, 'uSignalActive');
+        uVolcanoCraterLoc = gl.getUniformLocation(paperProgram, 'uVolcanoCrater');
+        uVolcanoScaleLoc = gl.getUniformLocation(paperProgram, 'uVolcanoScale');
+        uVolcanoActiveLoc = gl.getUniformLocation(paperProgram, 'uVolcanoActive');
 
         aSparkDataLoc = gl.getAttribLocation(sparkProgram, 'aSparkData');
         uSparkProjLoc = gl.getUniformLocation(sparkProgram, 'uProj');
@@ -838,9 +1011,9 @@ const PaperCrumple = ({
       })();
     };
     img.onerror = () => {
-      if (!disposed) triggerFallback(src);
+      if (!disposed) triggerFallback(resolvedSrc);
     };
-    img.src = src;
+    img.src = resolvedSrc;
 
     return () => {
       disposed = true;
@@ -861,10 +1034,13 @@ const PaperCrumple = ({
     };
   }, [
     canInit,
-    src,
+    resolvedSrc,
+    logoMode,
+    enableTowerSignals,
+    enableVolcano,
     width,
     height,
-    rotation,
+    resolvedRotation,
     flagWave,
     flagGustDuration,
     flagPauseDuration,
@@ -883,14 +1059,14 @@ const PaperCrumple = ({
         <canvas ref={canvasRef} className="paper-crumple-canvas" aria-hidden="true" />
       ) : (
         <img
-          src={fallbackState.url || src}
+          src={fallbackState.url || resolvedSrc}
           alt={alt}
           draggable={false}
           className="paper-crumple-fallback"
           style={{
             width,
             height,
-            transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+            transform: `translate(-50%, -50%) rotate(${resolvedRotation}deg)`,
           }}
         />
       )}

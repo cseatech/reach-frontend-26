@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import AboutBurnTransition from '../components/about/AboutBurnTransition';
 import { AbacusSection } from '../components/about/AbacusSection';
 import { BurntScroll } from '../components/about/BurntScroll';
+import { CseaSection } from '../components/about/CseaSection';
 
 const REACH_ABOUT_BANNER = {
   heading: "REACH '27",
@@ -130,6 +131,11 @@ export const AboutPage: React.FC = () => {
             logoCanInit={effectiveLogoCanInit}
             scrollCanInit={effectiveScrollCanInit}
           />
+        </div>
+
+        {/* Third Band: Mirrored CSEA Showcase (Desktop: Left Desc, Right Logo) */}
+        <div className="abacus-page__csea-band mt-10 lg:mt-14 w-full">
+          <CseaSection isMotionActive={effectiveMotionActive} />
         </div>
 
         {effectiveShowBurnTransition && (
