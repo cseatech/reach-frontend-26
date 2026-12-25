@@ -1,0 +1,216 @@
+.hero-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ── VOLCANO PICTURE: screen-blended so the black sky stays transparent over Galaxy ── */
+.hero-fx__volcano-img {
+  position: absolute;
+  left: 50%;
+  bottom: -2%;
+  width: 100%;
+  min-width: 100%;
+  height: auto;
+  max-height: 46vh;
+  object-fit: cover;
+  object-position: center bottom;
+  transform: translateX(-50%);
+  mix-blend-mode: screen;
+  opacity: 0.92;
+  filter: contrast(1.08) brightness(0.95);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Warm molten rim glow rising softly behind the ridge */
+.hero-fx__volcano-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -10%;
+  width: min(120vw, 1500px);
+  height: 36%;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 52% 65% at 50% 95%,
+    rgba(242, 169, 60, 0.24) 0%,
+    rgba(216, 64, 44, 0.22) 38%,
+    rgba(11, 5, 4, 0) 76%
+  );
+  mix-blend-mode: screen;
+  animation: volcanoGlowPulse 4.6s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+
+/* ── SMOKY EFFECTS: layered drifting warm volcanic haze along the bottom & outer edges ── */
+.hero-fx__smoke-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero-fx__smoke-puff {
+  position: absolute;
+  bottom: -12%;
+  border-radius: 50%;
+  filter: blur(42px);
+  mix-blend-mode: screen;
+  opacity: 0.32;
+  will-change: transform, opacity;
+}
+
+.hero-fx__smoke-puff--left {
+  left: -8%;
+  width: 48vw;
+  height: 42vh;
+  background: radial-gradient(
+    circle at 45% 60%,
+    rgba(160, 72, 42, 0.55) 0%,
+    rgba(92, 36, 24, 0.28) 48%,
+    transparent 74%
+  );
+  animation: smokeDriftLeft 11s ease-in-out infinite alternate;
+}
+
+.hero-fx__smoke-puff--right {
+  right: -8%;
+  width: 50vw;
+  height: 44vh;
+  background: radial-gradient(
+    circle at 55% 60%,
+    rgba(182, 68, 40, 0.5) 0%,
+    rgba(96, 38, 26, 0.26) 48%,
+    transparent 74%
+  );
+  animation: smokeDriftRight 13s ease-in-out infinite alternate;
+}
+
+.hero-fx__smoke-puff--center {
+  left: 50%;
+  bottom: -16%;
+  width: 64vw;
+  height: 36vh;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 60% 55% at 50% 65%,
+    rgba(216, 108, 48, 0.34) 0%,
+    rgba(110, 42, 26, 0.2) 52%,
+    transparent 76%
+  );
+  animation: smokeRiseCenter 9s ease-in-out infinite alternate;
+}
+
+/* Canvas for diagonal meteor streaks, ember trails & scroll-warp */
+.hero-fx__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+@keyframes volcanoGlowPulse {
+  0% {
+    opacity: 0.72;
+    transform: translateX(-50%) scaleY(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) scaleY(1.08);
+  }
+}
+
+@keyframes smokeDriftLeft {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.24;
+  }
+  100% {
+    transform: translate3d(8vw, -9vh, 0) scale(1.16);
+    opacity: 0.42;
+  }
+}
+
+@keyframes smokeDriftRight {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.05);
+    opacity: 0.22;
+  }
+  100% {
+    transform: translate3d(-9vw, -10vh, 0) scale(1.18);
+    opacity: 0.4;
+  }
+}
+
+@keyframes smokeRiseCenter {
+  0% {
+    transform: translate(-50%, 0) scale(0.96);
+    opacity: 0.22;
+  }
+  100% {
+    transform: translate(-50%, -8vh) scale(1.1);
+    opacity: 0.38;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-fx__volcano-glow,
+  .hero-fx__smoke-puff {
+    animation: none;
+  }
+}
+/* ── Interactive Cursor-Tracking Warm Spotlight ── */
+.hero-fx__cursor-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(245, 200, 76, 0.14) 0%,
+    rgba(216, 64, 44, 0.08) 34%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  transition: opacity 0.35s ease;
+  will-change: background;
+}
+
+/* ── Click-origin Shockwave Ring ── */
+.hero-fx__shockwave {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid rgba(245, 200, 76, 0.9);
+  box-shadow:
+    0 0 24px rgba(216, 64, 44, 0.72),
+    inset 0 0 12px rgba(245, 200, 76, 0.45);
+  transform: translate(-50%, -50%) scale(0.3);
+  opacity: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: cursorBlastWave 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes cursorBlastWave {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(16);
+    opacity: 0;
+  }
+}
+
+/* Smooth parallax response on the ridge & smoke */
+.hero-fx__volcano-img,
+.hero-fx__smoke-layer {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
