@@ -39,7 +39,7 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
 }) => {
   return (
     <div className="space-y-6">
-      <div className="p-4 sm:p-5 bg-black border border-[#2e2e2e] rounded-sm space-y-3">
+      <div className="p-4 sm:p-5 bg-[#0a0c0d] border border-[#2e2e2e] rounded-sm space-y-3">
         <h4 className="font-admin text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
           <Search className="w-4 h-4 text-neutral-300" />
           <span className="hidden sm:inline">SEARCH NON-PARTICIPATED STUDENT BY CSEA CODE</span>
@@ -54,7 +54,7 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
                 value={candidateCseaInput}
                 onChange={(e) => onCandidateCseaInputChange(e.target.value)}
                 placeholder="e.g. AB0000"
-                className="w-full pl-10 pr-3.5 py-2.5 bg-[#0a0a0a] border border-[#404040] rounded-sm text-xs font-admin text-white focus:outline-none focus:border-white placeholder:text-neutral-500"
+                className="w-full pl-10 pr-3.5 py-2.5 bg-[#000000] border border-[#404040] rounded-sm text-xs font-admin text-white focus:outline-none focus:border-white placeholder:text-neutral-500"
               />
             </div>
             {isMobile && (
@@ -62,7 +62,7 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
                 type="button"
                 onClick={onOpenQrScanner}
                 title="Scan QR Code"
-                className="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center p-2.5 bg-[#1f1f1f] border border-[#404040] rounded-sm text-neutral-200 hover:bg-white hover:border-white hover:text-black transition-colors cursor-pointer"
+                className="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center p-2.5 bg-[#000000] border border-[#404040] rounded-sm text-neutral-200 hover:bg-white hover:border-white hover:text-black transition-colors cursor-pointer"
               >
                 <QrCode className="w-4 h-4" />
               </button>
@@ -90,7 +90,7 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
         </div>
 
         {searchedCandidates.length === 0 ? (
-          <div className="p-8 text-center text-neutral-400 font-admin text-xs bg-black border border-[#262626] rounded-sm">
+          <div className="p-8 text-center text-neutral-400 font-admin text-xs bg-[#0f0f0f] border border-[#262626] rounded-sm">
             Enter a student&apos;s CSEA Code above to find and add them to your team formation checklist.
           </div>
         ) : (
@@ -104,7 +104,7 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
                   className={`p-3.5 border rounded-sm flex items-center justify-between text-xs font-admin cursor-pointer transition-colors ${
                     isChecked
                       ? 'bg-[#1f1f1f] border-white text-white'
-                      : 'bg-black border-[#2e2e2e] text-neutral-300 hover:border-neutral-500'
+                      : 'bg-[#070809] border-[#2e2e2e] text-neutral-300 hover:border-neutral-500'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -127,7 +127,7 @@ export const TeamUpSection: React.FC<TeamUpSectionProps> = ({
                     className={`px-2 py-0.5 border rounded-sm text-[10px] font-bold uppercase ${
                       isChecked
                         ? 'bg-white border-white text-black'
-                        : 'bg-black border-[#333333] text-neutral-400'
+                        : 'bg-[#1c1c1c] border-[#333333] text-neutral-400'
                     }`}
                   >
                     {isChecked ? 'SELECTED' : 'UNCHECKED'}

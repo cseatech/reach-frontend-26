@@ -46,8 +46,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ onScan, onClose 
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black p-4">
-      <div className="bg-black border border-neutral-500 w-full max-w-sm p-6 space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040506] p-4">
+      <div className="bg-[#050607] border border-neutral-500 w-full max-w-sm p-6 space-y-4">
         <div className="flex items-center justify-between border-b border-[#262626] pb-3">
           <div className="flex items-center gap-2">
             <QrCode className="w-5 h-5 text-white" />
@@ -68,7 +68,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ onScan, onClose 
 
         <div
           id={elementId}
-          className="w-full overflow-hidden bg-black border border-[#404040]"
+          className="w-full overflow-hidden bg-[#000000] border border-[#404040]"
           style={{ minHeight: '260px' }}
         />
 

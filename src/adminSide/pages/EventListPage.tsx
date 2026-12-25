@@ -71,7 +71,7 @@ export default function EventList() {
             {error}
           </div>
         ) : events.length === 0 ? (
-          <div className="bg-black border border-[#2e2e2e] p-6 text-center text-neutral-400 font-admin text-xs">
+          <div className="bg-[#1c1c1c] border border-[#2e2e2e] p-6 text-center text-neutral-400 font-admin text-xs">
             No events assigned to your admin account yet.
           </div>
         ) : (
@@ -88,7 +88,7 @@ export default function EventList() {
                   className="w-full border border-[#404040] bg-[#0a0a0a] py-2.5 pl-10 pr-4 text-xs text-white placeholder-neutral-500 transition-colors focus:border-white focus:outline-none"
                 />
               </label>
-              <div role="group" aria-label="Filter events by type" className="flex items-center gap-1 border border-[#333333] bg-black p-1">
+              <div role="group" aria-label="Filter events by type" className="flex items-center gap-1 border border-[#333333] bg-[#1c1c1c] p-1">
                 {([
                   ['all', 'ALL'],
                   ['technical', 'TECH'],
@@ -112,7 +112,7 @@ export default function EventList() {
             </div>
 
             {filteredEvents.length === 0 ? (
-              <div className="bg-black border border-[#2e2e2e] p-6 text-center text-neutral-400 font-admin text-xs">
+              <div className="bg-[#1c1c1c] border border-[#2e2e2e] p-6 text-center text-neutral-400 font-admin text-xs">
                 No events match your search and filter.
               </div>
             ) : (
@@ -121,7 +121,7 @@ export default function EventList() {
                   <Link
                     key={event.event_id}
                     to={`/admin/events/${encodeURIComponent(event.event_name)}`}
-                    className="bg-black w-full border border-[#2e2e2e] p-4 text-left transition-colors hover:border-white hover:bg-black"
+                    className="bg-[#1c1c1c] w-full border border-[#2e2e2e] p-4 text-left transition-colors hover:border-white hover:bg-[#1c1c1c]"
                   >
                     <div className="mb-1 flex items-center justify-between">
                       <span className="text-[10px] font-admin font-bold uppercase text-neutral-300">

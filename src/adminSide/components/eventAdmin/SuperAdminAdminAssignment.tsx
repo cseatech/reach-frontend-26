@@ -171,7 +171,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-black p-6 sm:p-8 border border-[#2e2e2e] space-y-8">
+      <div className="bg-[#0b0b0b] p-6 sm:p-8 border border-[#2e2e2e] space-y-8">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-[#262626] pb-4 gap-3">
                 <div>
                   <span className="text-[10px] font-admin text-neutral-400 tracking-widest block uppercase">
@@ -186,7 +186,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                     setLoadedEventId(null);
                     void loadAssignedAdmins(selectedEvent.event_id);
                   }}
-                  className="min-h-11 bg-black hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black px-4 py-2.5 text-xs font-bold font-admin uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
+                  className="min-h-11 bg-[#060708] hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black px-4 py-2.5 text-xs font-bold font-admin uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
                   title="Refresh admins"
                 >
                   <RefreshCw className="w-4 h-4" />
@@ -198,7 +198,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                 <div
                   className={`p-4 border text-xs font-admin flex items-center justify-between ${
                     message.type === 'success'
-                      ? 'bg-black border-white border-l-4 border-l-white text-white'
+                      ? 'bg-[#1c1c1c] border-white border-l-4 border-l-white text-white'
                       : 'bg-red-950/30 border-red-500/50 border-l-4 border-l-red-500 text-red-200'
                   }`}
                 >
@@ -223,7 +223,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                 </div>
               )}
 
-              <div className="bg-black p-4 border border-[#2e2e2e] space-y-3">
+              <div className="bg-[#080808] p-4 border border-[#2e2e2e] space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-admin font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
                     <Filter className="w-4 h-4 text-neutral-300" />
@@ -245,7 +245,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                     value={searchAdminQuery}
                     onChange={(e) => setSearchAdminQuery(e.target.value)}
                     placeholder="Search admin by name or email..."
-                    className="w-full pl-10 pr-3 py-2.5 bg-[#0a0a0a] border border-[#404040] text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500"
+                    className="w-full pl-10 pr-3 py-2.5 bg-[#000000] border border-[#404040] text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500"
                   />
                 </div>
               </div>
@@ -262,7 +262,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                     Loading Assigned Admins...
                   </div>
                 ) : filteredAssignedAdmins.length === 0 ? (
-                  <div className="p-6 bg-black border border-[#262626] text-center text-neutral-400 font-admin text-xs">
+                  <div className="p-6 bg-[#080808] border border-[#262626] text-center text-neutral-400 font-admin text-xs">
                     No assigned admins found matching your criteria.
                   </div>
                 ) : (
@@ -270,7 +270,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                     {filteredAssignedAdmins.map((admin) => (
                       <div
                         key={admin.admin_id}
-                        className="p-4 bg-black border border-[#333333] flex items-center justify-between space-x-3"
+                        className="p-4 bg-[#090707] border border-[#333333] flex items-center justify-between space-x-3"
                       >
                         <div className="space-y-1">
                           <div className="font-admin font-bold text-white text-sm flex items-center gap-1.5">
@@ -291,7 +291,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                           onClick={() => void handleRemoveAdmin(admin.admin_id)}
                           className={`min-h-11 px-3 py-2 border font-admin text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-1 shrink-0 ${
                             actionLoadingAdminId !== null
-                              ? 'bg-black border-[#262626] text-neutral-600 cursor-not-allowed'
+                              ? 'bg-[#1c1c1c] border-[#262626] text-neutral-600 cursor-not-allowed'
                               : 'bg-red-950/30 border-red-500/50 text-red-300 hover:bg-red-600 hover:border-red-400 hover:text-white cursor-pointer'
                           }`}
                         >
@@ -316,7 +316,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                   <span>UNASSIGNED SYSTEM ADMINS ({filteredUnassignedAdmins.length})</span>
                 </h4>
                 {filteredUnassignedAdmins.length === 0 ? (
-                  <div className="p-6 bg-black border border-[#262626] text-center text-neutral-400 font-admin text-xs">
+                  <div className="p-6 bg-[#1c1c1c] border border-[#262626] text-center text-neutral-400 font-admin text-xs">
                     No unassigned system admins found matching your criteria.
                   </div>
                 ) : (
@@ -324,7 +324,7 @@ export const SuperAdminAdminAssignment: React.FC = () => {
                     {filteredUnassignedAdmins.map((admin) => (
                       <div
                         key={admin.admin_id}
-                        className="p-4 bg-[#141414] border border-[#262626] flex items-center justify-between space-x-3"
+                        className="p-4 bg-[#090707] border border-[#262626] flex items-center justify-between space-x-3"
                       >
                         <div className="space-y-1">
                           <div className="font-admin font-bold text-white text-sm">{admin.name}</div>

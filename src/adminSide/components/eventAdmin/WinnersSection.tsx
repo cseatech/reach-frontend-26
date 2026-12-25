@@ -125,7 +125,7 @@ return (
               return (
                 <div
                   key={group.key}
-                  className="p-4 bg-black border border-amber-500/30 rounded-sm space-y-3"
+                  className="p-4 bg-[#22241b] border border-amber-500/30 rounded-sm space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2  pb-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -165,7 +165,7 @@ return (
                     {group.members.map((w) => (
                       <div
                         key={`winner-${group.key}-${w.csea_code || w.register_number}`}
-                        className="p-3 bg-black border border-amber-500/20 rounded-sm text-xs font-admin"
+                        className="p-3 bg-[#090909] border border-amber-500/20 rounded-sm text-xs font-admin"
                       >
                         <div className="font-bold text-white text-sm">{w.full_name}</div>
                         <div className="text-amber-200/80 text-[11px]">

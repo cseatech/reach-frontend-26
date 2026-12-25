@@ -37,16 +37,16 @@ export default function AdminNav<T extends string = string>({
   const isSuperAdmin = user?.privileged === true;
   const theme = isSuperAdmin
     ? {
-        active: 'text-black border border-white',
+        active: 'text-white border border-white',
         inactive: 'text-neutral-300 border border-[#262626] hover:text-white hover:border-neutral-500 hover:bg-[#1f1f1f]',
-        group: 'border-[#333333] bg-black',
-        back: 'border-[#404040] bg-[#141414] text-neutral-200 hover:border-white hover:bg-[#1f1f1f] hover:text-white',
+        group: 'border-[#333333] bg-[#1c1c1c]',
+        back: 'border-[#404040] bg-[#060606] text-neutral-200 hover:border-white hover:bg-[#1f1f1f] hover:text-white',
       }
     : {
-        active: 'text-black border border-white',
+        active: 'text-white border border-white',
         inactive: 'text-neutral-300 border border-[#262626] hover:text-white hover:border-neutral-500 hover:bg-[#1f1f1f]',
-        group: 'border-[#333333] bg-black',
-        back: 'border-[#404040] bg-[#141414] text-neutral-200 hover:border-white hover:bg-[#1f1f1f] hover:text-white',
+        group: 'border-[#333333] bg-[#1c1c1c]',
+        back: 'border-[#404040] bg-[#060606] text-neutral-200 hover:border-white hover:bg-[#1f1f1f] hover:text-white',
       };
 
   useEffect(() => {

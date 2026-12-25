@@ -303,7 +303,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
           <h4 className="font-admin text-sm font-bold text-white group-hover:text-neutral-300 uppercase tracking-wider">
             ROUND 1 (R1) PARTICIPANTS
           </h4>
-          <span className="px-2 py-0.5 rounded-sm text-[10px] font-admin font-bold bg-black border border-[#404040] text-neutral-200">
+          <span className="px-2 py-0.5 rounded-sm text-[10px] font-admin font-bold bg-[#1c1c1c] border border-[#404040] text-neutral-200">
             {Object.keys(teamsMap).length} TEAMS • {participants.length} PARTICIPANTS
           </span>
           <ChevronDown
@@ -314,7 +314,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
         <button
           type="button"
           onClick={sortByMarks}
-          className="min-h-11 px-4 py-2 rounded-sm text-xs font-admin font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 bg-black border border-[#404040] text-neutral-100 hover:bg-white hover:border-white hover:text-black"
+          className="min-h-11 px-4 py-2 rounded-sm text-xs font-admin font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 bg-[#000000] border border-[#404040] text-neutral-100 hover:bg-white hover:border-white hover:text-black"
           title="Sort teams by marks (descending)"
         >
           <ArrowUpDown className="w-3.5 h-3.5" />
@@ -325,7 +325,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
       {expanded && (
         <div id="round-1-participants" className="space-y-6">
           {/* Search section with QR scan on CSEA field */}
-          <div className="bg-black p-4 border border-[#2e2e2e] rounded-sm space-y-3 overflow-hidden">
+          <div className="bg-[#060708] p-4 border border-[#2e2e2e] rounded-sm space-y-3 overflow-hidden">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <span className="text-xs font-admin font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
                 <Filter className="w-4 h-4 text-neutral-300 shrink-0" />
@@ -354,7 +354,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                     value={searchCseaQuery}
                     onChange={(e) => setSearchCseaQuery(e.target.value)}
                     placeholder="Search CSEA Code (e.g. AB0000)..."
-                    className="w-full pl-9 pr-3 py-2.5 bg-[#0a0a0a] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
+                    className="w-full pl-9 pr-3 py-2.5 bg-[#000000] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
                   />
                 </div>
                 {isMobile && (
@@ -362,7 +362,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                     type="button"
                     onClick={() => setScannerOpen(true)}
                     title="Scan QR Code"
-                    className="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center p-2 bg-[#1f1f1f] border border-[#404040] rounded-sm text-neutral-200 hover:bg-white hover:border-white hover:text-black transition-colors cursor-pointer"
+                    className="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center p-2 bg-[#000000] border border-[#404040] rounded-sm text-neutral-200 hover:bg-white hover:border-white hover:text-black transition-colors cursor-pointer"
                   >
                     <QrCode className="w-4 h-4" />
                   </button>
@@ -377,7 +377,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                   value={searchRollQuery}
                   onChange={(e) => setSearchRollQuery(e.target.value)}
                   placeholder="Search Roll No / Reg No..."
-                  className="w-full pl-9 pr-3 py-2.5 bg-[#0a0a0a] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
+                  className="w-full pl-9 pr-3 py-2.5 bg-[#000000] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
                 />
               </div>
 
@@ -389,7 +389,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                   value={searchNameQuery}
                   onChange={(e) => setSearchNameQuery(e.target.value)}
                   placeholder="Search Student Name..."
-                  className="w-full pl-9 pr-3 py-2.5 bg-[#0a0a0a] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
+                  className="w-full pl-9 pr-3 py-2.5 bg-[#000000] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
                 />
               </div>
 
@@ -401,7 +401,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                   value={searchTeamQuery}
                   onChange={(e) => setSearchTeamQuery(e.target.value)}
                   placeholder="Search Team Number (e.g. 1, 101)..."
-                  className="w-full pl-9 pr-3 py-2.5 bg-[#0a0a0a] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
+                  className="w-full pl-9 pr-3 py-2.5 bg-[#000000] border border-[#404040] rounded-sm text-xs font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500 min-w-0"
                 />
               </div>
             </div>
@@ -411,7 +411,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
           {rosterLoading ? (
             <div className="py-12 text-center text-neutral-400 font-admin text-xs">Loading Roster...</div>
           ) : filteredParticipants.length === 0 ? (
-            <div className="py-12 text-center text-neutral-400 font-admin text-xs bg-black border border-[#262626] rounded-sm">
+            <div className="py-12 text-center text-neutral-400 font-admin text-xs bg-[#0a0a0a] border border-[#262626] rounded-sm">
               No participants found matching your filters.
             </div>
           ) : (
@@ -428,7 +428,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                   return (
                     <div
                       key={tNo}
-                      className="p-4 bg-black border border-[#2e2e2e] rounded-sm space-y-3"
+                      className="p-4 bg-[#131313] border border-[#2e2e2e] rounded-sm space-y-3"
                     >
                       <div className="border-b border-[#2e2e2e] pb-2">
                         {/* Mobile: 2-row. Desktop: single flex row */}
@@ -528,7 +528,7 @@ export const Round1Section: React.FC<Round1SectionProps> = ({
                         {teamMembers.map((p) => (
                           <div
                             key={p.csea_code}
-                            className="p-3 bg-black border border-[#262626] rounded-sm flex items-center justify-between text-xs font-admin"
+                            className="p-3 bg-[#080808] border border-[#262626] rounded-sm flex items-center justify-between text-xs font-admin"
                           >
                             <div>
                               <div className="font-bold text-white text-sm">{p.full_name}</div>

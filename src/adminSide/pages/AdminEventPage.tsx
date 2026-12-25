@@ -86,7 +86,7 @@ export const AdminEventPage: React.FC = () => {
       />
 
       {/* Header Banner */}
-      <div className="bg-black p-6 sm:p-8 border border-[#2e2e2e]">
+      <div className="bg-[#080808] p-6 sm:p-8 border border-[#2e2e2e]">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <p className="text-neutral-400 text-xs sm:text-sm">
@@ -95,7 +95,7 @@ export const AdminEventPage: React.FC = () => {
           </div>
           <button
             onClick={() => void loadAssignedEvents()}
-            className="min-h-11 bg-black hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black px-4 py-2.5 text-xs font-bold font-admin uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
+            className="min-h-11 bg-[#1c1c1c] hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black px-4 py-2.5 text-xs font-bold font-admin uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
             <div className="sm:hidden block">Refresh</div>
@@ -116,7 +116,7 @@ export const AdminEventPage: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="bg-black p-6 sm:p-8 border border-[#2e2e2e] space-y-6">
+            <div className="bg-[#1c1c1c] p-6 sm:p-8 border border-[#2e2e2e] space-y-6">
               {/* Event Header */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-[#262626] pb-4 gap-4">
                 <div>
@@ -139,7 +139,7 @@ export const AdminEventPage: React.FC = () => {
                   <button
                     onClick={board.handleExportCsv}
                     disabled={board.rosterLoading || board.participants.length === 0}
-                    className="w-full sm:w-auto min-h-11 px-4 py-2.5 text-[11px] sm:text-xs font-admin font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 bg-black hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black disabled:bg-black disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="w-full sm:w-auto min-h-11 px-4 py-2.5 text-[11px] sm:text-xs font-admin font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 bg-[#e0e1e1] border border-white text-black disabled:bg-[#1c1c1c] disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed whitespace-nowrap"
                     title={
                       board.participants.length === 0
                         ? 'No participants to export'
@@ -157,7 +157,7 @@ export const AdminEventPage: React.FC = () => {
                 <div
                   className={`p-4 border text-xs font-admin flex items-center justify-between ${
                     board.actionMessage.type === 'success'
-                      ? 'bg-black border-white border-l-4 border-l-white text-white'
+                      ? 'bg-[#1c1c1c] border-white border-l-4 border-l-white text-white'
                       : 'bg-red-950/30 border-red-500/50 border-l-4 border-l-red-500 text-red-200'
                   }`}
                 >

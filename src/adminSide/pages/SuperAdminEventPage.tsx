@@ -210,7 +210,7 @@ export const SuperAdminEventPage: React.FC<SuperAdminAdminFeaturesProps> = ({ ac
       <div className="space-y-8">
         {board.selectedEvent && (
           <div className="space-y-6">
-            <div className="bg-black p-6 sm:p-8 border border-[#2e2e2e] space-y-6">
+            <div className="bg-[#080808] p-6 sm:p-8 border border-[#2e2e2e] space-y-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-[#262626] pb-4 gap-4">
                 <div>
                   <span className="text-[10px] font-admin text-neutral-400 uppercase tracking-widest block">
@@ -235,7 +235,7 @@ export const SuperAdminEventPage: React.FC<SuperAdminAdminFeaturesProps> = ({ ac
                   <button
                     onClick={board.handleExportCsv}
                     disabled={board.rosterLoading || board.participants.length === 0}
-                    className="w-full sm:w-auto min-h-11 px-4 py-2.5 text-[11px] sm:text-xs font-admin font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 bg-black hover:bg-white border border-[#404040] hover:border-white text-neutral-200 hover:text-black disabled:bg-black disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="w-full sm:w-auto min-h-11 px-4 py-2.5 text-[11px] sm:text-xs font-admin font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 bg-[#e0e1e1] border border-white text-black disabled:bg-[#1c1c1c] disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed whitespace-nowrap"
                     title={
                       board.participants.length === 0
                         ? 'No participants to export'
@@ -252,7 +252,7 @@ export const SuperAdminEventPage: React.FC<SuperAdminAdminFeaturesProps> = ({ ac
                 <div
                   className={`p-4 border text-xs font-admin flex items-center justify-between ${
                     board.actionMessage.type === 'success'
-                      ? 'bg-black border-white border-l-4 border-l-white text-white'
+                      ? 'bg-[#1c1c1c] border-white border-l-4 border-l-white text-white'
                       : 'bg-red-950/30 border-red-500/50 border-l-4 border-l-red-500 text-red-200'
                   }`}
                 >

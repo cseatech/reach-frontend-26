@@ -131,12 +131,13 @@ function MainLayout() {
   ) {
     return <Navigate to={isSuperAdmin ? '/superadmin/home' : '/admin/events'} replace />;
   }
-
+  const bgcolor=isAdminLayoutRoute?"black":"black";
   return (
     <>
-    
-
-    <div className="relative min-h-screen flex flex-col justify-between bg-black">
+  
+    <div className="relative min-h-screen flex flex-col justify-between " 
+    style={{backgroundColor:bgcolor}}
+    >
 
       {!isAdminLayoutRoute && (
         <>

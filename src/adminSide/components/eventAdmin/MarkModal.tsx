@@ -21,8 +21,8 @@ export const MarkModal: React.FC<MarkModalProps> = ({
   if (teamNo === null) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black p-4">
-      <div className="bg-black border border-neutral-500 p-6 w-full max-w-sm space-y-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030403] p-4">
+      <div className="bg-[#090909] border border-neutral-500 p-6 w-full max-w-sm space-y-5">
         <div className="flex items-center justify-between border-b border-[#262626] pb-3">
           <div>
             <div className="text-[10px] font-admin text-neutral-400 uppercase tracking-widest">
@@ -53,7 +53,7 @@ export const MarkModal: React.FC<MarkModalProps> = ({
             onKeyDown={(e) => e.key === 'Enter' && onSave()}
             placeholder="e.g. 85.50"
             autoFocus
-            className="w-full px-4 py-3 bg-[#0a0a0a] border border-[#404040] text-sm font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500"
+            className="w-full px-4 py-3 bg-[#000000] border border-[#404040] text-sm font-admin text-white focus:border-white focus:outline-none placeholder:text-neutral-500"
           />
         </div>
         <div className="flex gap-3 pt-1">

@@ -41,7 +41,7 @@ const AdminLoginPage: React.FC = () => {
   if (!isInitialized) {
     return (
       <div className="flex-1 pt-32 pb-16 px-4 flex items-center justify-center font-admin">
-        <div className="bg-black p-8 border border-[#2e2e2e] flex items-center gap-3 text-neutral-200">
+        <div className="bg-[#272525] p-8 border border-[#2e2e2e] flex items-center gap-3 text-neutral-200">
           <Loader2 className="w-5 h-5 animate-spin text-white" />
           <span>Checking session...</span>
         </div>
@@ -51,7 +51,7 @@ const AdminLoginPage: React.FC = () => {
 
   return (
     <div className="flex-1 pt-32 pb-16 px-4 sm:px-6 lg:px-8 max-w-xl w-full mx-auto font-admin flex flex-col justify-center">
-      <div className="bg-black p-8 sm:p-10 border border-[#2e2e2e] border-t-2 border-t-white relative overflow-hidden">
+      <div className="bg-[#1c1c1c] p-8 sm:p-10 border border-[#2e2e2e] border-t-2 border-t-white relative overflow-hidden">
         {/* Header Badge & Title */}
         <div className="text-center mb-8">
           <p className="text-xs font-semibold tracking-widest text-neutral-400 uppercase mb-1">
@@ -82,7 +82,7 @@ const AdminLoginPage: React.FC = () => {
         )}
 
         {isLoggedIn && user && (
-          <div className="mb-6 bg-black border border-[#404040] text-neutral-200 text-xs px-4 py-3 flex items-center justify-between gap-2">
+          <div className="mb-6 bg-[#1c1c1c] border border-[#404040] text-neutral-200 text-xs px-4 py-3 flex items-center justify-between gap-2">
             <span>
               Logged in as: <strong className="text-white">{user.email}</strong>
             </span>

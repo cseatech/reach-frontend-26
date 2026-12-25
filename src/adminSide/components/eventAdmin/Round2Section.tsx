@@ -175,7 +175,7 @@ export const Round2Section: React.FC<Round2SectionProps> = ({
       {expanded && (
         <div
           id="round-2-participants"
-          className="space-y-4 p-4 sm:p-5 bg-[#141414] border border-violet-500/30 rounded-sm"
+          className="space-y-4 p-4 sm:p-5 bg-[#030405] border border-violet-500/30 rounded-sm"
         >
           {/* R2 Search Bar */}
           {r2Participants.length > 0 && (
@@ -188,7 +188,7 @@ export const Round2Section: React.FC<Round2SectionProps> = ({
                   setSearchState({ eventId, query: e.target.value })
                 }
                 placeholder="Filter Round 2 by CSEA code, name, roll no, or team #..."
-                className="w-full pl-9 pr-3 py-2.5 bg-[#0a0a0a] border border-violet-500/40 rounded-sm text-xs font-admin text-white focus:border-violet-400 focus:outline-none placeholder:text-neutral-500"
+                className="w-full pl-9 pr-3 py-2.5 bg-[#000000] border border-violet-500/40 rounded-sm text-xs font-admin text-white focus:border-violet-400 focus:outline-none placeholder:text-neutral-500"
               />
             </div>
           )}
@@ -226,7 +226,7 @@ export const Round2Section: React.FC<Round2SectionProps> = ({
                   return (
                     <div
                       key={`r2-${tNo}`}
-                      className="p-4 bg-black border border-violet-500/30 rounded-sm space-y-3"
+                      className="p-4 bg-[#0f0f0f] border border-violet-500/30 rounded-sm space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-500/20 pb-2">
                         <div className="flex items-center gap-2">
@@ -337,7 +337,7 @@ export const Round2Section: React.FC<Round2SectionProps> = ({
                         {members.map((p) => (
                           <div
                             key={`r2-${p.csea_code}`}
-                            className="p-3 bg-black border border-violet-500/20 rounded-sm text-xs font-admin"
+                            className="p-3 bg-[#030405] border border-violet-500/20 rounded-sm text-xs font-admin"
                           >
                             <div className="font-bold text-white text-sm">{p.full_name}</div>
                             <div className="text-violet-200/80 text-[11px]">
