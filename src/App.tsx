@@ -11,7 +11,6 @@ import type { Variants } from 'framer-motion';
 import { SuperAdminStatsPAge } from './adminSide/pages/SuperAdminStatsPage';
 import { Navbar, type AppView } from "./userSide/components/navbar/Navbar";
 import { allRoutes } from "./routes/index";
-import { adminRoutes } from "./routes/adminRoutes";
 import { AdminWrapper } from "./adminSide/components/AdminWrapper";
 import { IgnisCanvas } from "./userSide/components/home/IgnisCanvas";
 import FireCollisionEffect from './userSide/components/home/bg/FireCollisionEffect';
@@ -181,12 +180,6 @@ function MainLayout() {
             )}
 
             <Route element={<AdminWrapper />}>
-              {(adminRoutes as unknown as Record<string, unknown>[]).map(
-                (route, index) => {
-                  const routeProps = toJsxRouteProps(route);
-                  return <Route key={routeProps.path ?? index} {...routeProps} />;
-                },
-              )}
               <Route path="/admin/events" element={<EventList />} />
               <Route path="/admin/events/:eventName" element={<AdminEventPage />} />
               <Route path="/superadmin/events" element={<SuperEventListPage />} />
