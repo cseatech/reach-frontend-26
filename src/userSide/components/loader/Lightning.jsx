@@ -281,9 +281,10 @@ void main() {
 `;
 
 const toRgb = color => {
-  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color).trim());
-  if (!match) return [0.5, 0.6, 1];
-  const hex = match[1].length === 3 ? match[1].replace(/./g, digit => digit + digit) : match[1];
+  const match = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(String(color).trim());
+  if (!match) return [236 / 255, 81 / 255, 20 / 255];
+  const raw = match[1];
+  const hex = raw.length <= 4 ? raw.slice(0, 3).replace(/./g, digit => digit + digit) : raw.slice(0, 6);
   return [0, 2, 4].map(index => parseInt(hex.slice(index, index + 2), 16) / 255);
 };
 

@@ -1,30 +1,74 @@
 .ember-loader {
   position: fixed;
   inset: 0;
+  height: 100dvh;
   z-index: calc(var(--z-modal) + 1);
   overflow: hidden;
   isolation: isolate;
   touch-action: none;
 }
 .ember-loader__scene,
-.ember-loader__tunnel,
-.ember-loader__burst {
+.ember-loader__tunnel {
   position: absolute;
   inset: 0;
 }
 .ember-loader__scene {
   background: var(--loader-background);
+  --sun-disc-radius: max(19vw, 30vh);
 }
 .ember-loader__tunnel {
-  mask-image: radial-gradient(circle at center, transparent calc(var(--loader-orb-size) * var(--loader-rim-mask)), black calc(var(--loader-orb-size) * var(--loader-rim-mask) + var(--space-xs)));
+  z-index: 1;
+  opacity: 0;
+  mask-image: radial-gradient(circle at center, transparent 0, transparent calc(var(--sun-disc-radius) - 0.5vmin), black calc(var(--sun-disc-radius) + 0.5vmin));
+  -webkit-mask-image: radial-gradient(circle at center, transparent 0, transparent calc(var(--sun-disc-radius) - 0.5vmin), black calc(var(--sun-disc-radius) + 0.5vmin));
 }
 .ember-loader__star {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ember-loader__galaxy {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  mask-image: radial-gradient(circle at center, transparent 0, transparent calc(var(--sun-disc-radius) - 0.5vmin), black calc(var(--sun-disc-radius) + 0.5vmin));
+  -webkit-mask-image: radial-gradient(circle at center, transparent 0, transparent calc(var(--sun-disc-radius) - 0.5vmin), black calc(var(--sun-disc-radius) + 0.5vmin));
+}
+.ember-loader__sun-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  mix-blend-mode: screen;
+  filter: brightness(0.92) contrast(1.25) saturate(1.1);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.ember-loader__wordmark {
+  position: absolute;
   top: 50%;
   left: 50%;
-  width: var(--loader-orb-size);
-  aspect-ratio: 1;
+  z-index: 3;
   transform: translate(-50%, -50%);
+  width: min(60vw, 640px);
+  pointer-events: none;
+  animation: reach-wordmark-fade-in 750ms ease-out both;
+}
+@keyframes reach-wordmark-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ember-loader__wordmark { animation: none; }
+}
+.ember-loader__wordmark img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .ember-loader__rim,
 .ember-loader__glow,
@@ -37,9 +81,8 @@
   position: absolute;
   inset: calc((1 - var(--loader-core-ratio)) * 50%);
   border-radius: 50%;
-  background: var(--loader-rim-yellow);
+  background: radial-gradient(circle at 45% 42%, var(--loader-solar-edge), var(--loader-solar-yellow) 65%, var(--loader-solar-edge) 100%);
   overflow: hidden;
-  mask-image: radial-gradient(circle, transparent 100%, black 100%);
   isolation: isolate;
 }
 .ember-loader__core::after {
@@ -51,9 +94,19 @@
   opacity: var(--ignition, 0);
 }
 .ember-loader__glow {
+  inset: -30%;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--loader-primary), transparent 68%);
+  background: radial-gradient(circle, var(--loader-solar-glow), transparent 70%);
   opacity: 0;
+}
+.ember-loader__texture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.24;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
 }
 .ember-loader__glitter { z-index: 3; opacity: 0; pointer-events: none; }
 .ember-loader__glitter i {
@@ -71,10 +124,31 @@
   position: absolute;
   inset: 0;
 }
-.ember-loader__burst {
-  z-index: 4;
-  transform: scale(var(--loader-burst-start));
-  transform-origin: center;
-  opacity: 0;
-  pointer-events: none;
+
+@media (width < 768px) {
+  .ember-loader__scene {
+    --sun-disc-radius: min(15.5vw, 27dvh);
+  }
+
+  .ember-loader__star {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .ember-loader__sun-video {
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+@media (min-width: 768px) {
+  .ember-loader__scene {
+    --sun-disc-radius: min(15.5vw, 27vh);
+  }
+
+  .ember-loader__sun-video {
+    object-fit: contain;
+    filter: none;
+  }
 }
