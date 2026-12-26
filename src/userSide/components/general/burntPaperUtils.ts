@@ -80,6 +80,7 @@ export interface PyrographyCanvasSet {
 export interface TowerSignalMetrics {
   centerUv: [number, number];
   logoScale: number;
+  logoDrawHNorm: number;
 }
 
 export type PaperLogoMode = 'full-color' | 'parchment-brand';
@@ -759,6 +760,7 @@ export function computeAbacusTowerMetrics(
   return {
     centerUv: [u, flipY ? 1 - rawV : rawV],
     logoScale: drawW / safeCanvasW,
+    logoDrawHNorm: drawH / safeCanvasH,
   };
 }
 
@@ -914,7 +916,7 @@ export function createLeftLogoPaperSet(
   const isCompactScreen = typeof window !== 'undefined' && window.innerWidth < 640;
   const logoRes = isCompactScreen ? 512 : 1024;
   const srcKey = image.currentSrc || image.src || 'ab-logo';
-  const cacheKey = `${srcKey}:${logoMode}:${enableVolcano ? 1 : 0}:${logoRes}:${cssWidth}x${cssHeight}`;
+  const cacheKey = `${srcKey}:${logoMode}:${enableVolcano ? 1 : 0}:${logoRes}:${cssWidth}x${cssHeight}:v3`;
   const cached = LEFT_LOGO_CACHE.get(cacheKey);
   if (cached && (!renderFallback || cached.fallbackUrl)) {
     return cached;
@@ -926,16 +928,18 @@ export function createLeftLogoPaperSet(
   const scale = texW / Math.max(1, cssWidth);
   const texH = Math.round(cssHeight * scale);
 
-  // Preserve safe inner margins tailored for Abacus ab.png (~13.8%) and CSEA volcano (~11.5% / ~15%)
+  // Preserve safe inner margins tailored for Abacus ab.png (~8-9% downward shift -> clear headroom) and CSEA volcano
   const isParchmentBrand = logoMode === 'parchment-brand';
+  const isAbacusTowerSheet = !isParchmentBrand && !enableVolcano;
   const safeInsetFrac = isParchmentBrand ? 0.15 : enableVolcano ? 0.115 : 0.138;
   const marginX = Math.round(texW * safeInsetFrac);
-  const marginY = Math.round(texH * safeInsetFrac);
+  const marginTop = isAbacusTowerSheet ? Math.round(texH * 0.048) : Math.round(texH * safeInsetFrac);
+  const marginBottom = isAbacusTowerSheet ? Math.round(texH * 0.092) : Math.round(texH * safeInsetFrac);
   const safeBoundsTex: TextBounds = {
     left: marginX,
-    top: marginY,
+    top: marginTop,
     right: texW - marginX,
-    bottom: texH - marginY,
+    bottom: texH - marginBottom,
   };
   const safeClearPx = 12 * scale;
 
@@ -977,14 +981,21 @@ export function createLeftLogoPaperSet(
   let towerMetrics = cached?.towerMetrics;
   let volcanoMetrics = cached?.volcanoMetrics;
   const screenBoxW = cssWidth * (1 - safeInsetFrac * 2);
-  const screenBoxH = cssHeight * (1 - safeInsetFrac * 2);
+  const screenBoxH = isAbacusTowerSheet
+    ? cssHeight * 0.705
+    : cssHeight * (1 - safeInsetFrac * 2);
   const natW = image.naturalWidth || screenBoxW;
   const natH = image.naturalHeight || screenBoxH;
   const screenFit = Math.min(screenBoxW / natW, screenBoxH / natH);
   const drawW = ((natW * screenFit) / Math.max(1, cssWidth)) * logoRes;
   const drawH = ((natH * screenFit) / Math.max(1, cssHeight)) * logoRes;
   const drawX = (logoRes - drawW) * 0.5;
-  const drawY = (logoRes - drawH) * 0.5;
+  const logoDrawHNorm = drawH / logoRes;
+  // Shift ab.png ~8-9% downward ONLY on Abacus sheet to open clean headroom above antenna arcs
+  const baseDrawY = (logoRes - drawH) * 0.5;
+  const drawY = isAbacusTowerSheet
+    ? Math.min(baseDrawY + logoRes * 0.095, logoRes * (1 - 0.051) - drawH)
+    : baseDrawY;
 
   if (!logoInkCanvas) {
     logoInkCanvas = document.createElement('canvas');
@@ -1031,6 +1042,7 @@ export function createLeftLogoPaperSet(
         towerMetrics = {
           centerUv: [0.5, 0.5],
           logoScale: drawW / logoRes,
+          logoDrawHNorm,
         };
       } else {
         // Crisp grounded silhouette shadow (+2px, +3px in CSS display space, zero shadowBlur)
@@ -1059,7 +1071,7 @@ export function createLeftLogoPaperSet(
           clearCseaWatermarkCorner(ictx, drawX, drawY, drawW, drawH);
         }
         towerMetrics = enableVolcano
-          ? { centerUv: [0.5, 0.5], logoScale: drawW / logoRes }
+          ? { centerUv: [0.5, 0.5], logoScale: drawW / logoRes, logoDrawHNorm }
           : computeAbacusTowerMetrics(ictx, logoRes, logoRes, drawX, drawY, drawW, drawH, true);
       }
     }
@@ -1082,6 +1094,7 @@ export function createLeftLogoPaperSet(
       towerMetrics = {
         centerUv: [0.5, 0.5],
         logoScale: drawW / logoRes,
+        logoDrawHNorm,
       };
     } else {
       const existingCtx = logoInkCanvas.getContext('2d');
@@ -1093,6 +1106,7 @@ export function createLeftLogoPaperSet(
               1 - (drawY + drawH * 0.102) / logoRes,
             ],
             logoScale: drawW / logoRes,
+            logoDrawHNorm,
           };
     }
   }
@@ -2260,5 +2274,365 @@ export function createPyrographyCanvasSet(
     lineScratchCanvas,
     lineScratchOffsetY: scratchOffsetY,
     fallbackUrl,
+  };
+}
+
+let cachedEditionAtlas: Uint8Array | null = null;
+let cachedAtlasHasRye = false;
+const ATLAS_W = 1024;
+const ATLAS_H = 2048;
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    cachedEditionAtlas = null;
+    cachedAtlasHasRye = false;
+  });
+}
+
+/** Briefly awaits Rye font (max 160ms) so the 37th EDITION odometer atlas renders in Rye. */
+export async function ensureRyeEditionFont(): Promise<void> {
+  if (typeof document === 'undefined' || !('fonts' in document)) return;
+  if (document.fonts.check('400 24px "Rye"')) return;
+  await Promise.race([
+    document.fonts.load('400 24px "Rye"').catch(() => undefined),
+    new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 160);
+    }),
+  ]);
+}
+
+/**
+ * Builds and module-caches the 1024x2048 packed RGBA pixel buffer for the odometer strip (0..9)
+ * + "th" superscript + "EDITION" bars (never caches WebGLTexture across StrictMode mounts).
+ */
+export function get37thOdometerAtlas(): Uint8Array | null {
+  const hasRye =
+    typeof document !== 'undefined' &&
+    'fonts' in document &&
+    document.fonts.check('400 24px "Rye"');
+  if (cachedEditionAtlas && (!hasRye || cachedAtlasHasRye)) {
+    return cachedEditionAtlas;
+  }
+
+  const makeLayer = () => {
+    const c = document.createElement('canvas');
+    c.width = ATLAS_W;
+    c.height = ATLAS_H;
+    return c;
+  };
+
+  const drawAtlas = (ctx: CanvasRenderingContext2D, mode: 'fill' | 'stroke' | 'glow') => {
+    ctx.clearRect(0, 0, ATLAS_W, ATLAS_H);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const fontDigit = '400 154px "Rye", Georgia, serif';
+    const fontTh = '400 186px "Rye", Georgia, serif';
+    const fontEd = '800 54px "Montserrat", "Inter", "Segoe UI", system-ui, sans-serif';
+    const maskTone = '#F7EFE6';
+
+    const drawPiece = (text: string, x: number, y: number, strokeW: number) => {
+      if (mode === 'fill') {
+        ctx.fillStyle = maskTone;
+        ctx.fillText(text, x, y);
+      } else if (mode === 'stroke') {
+        ctx.strokeStyle = maskTone;
+        ctx.fillStyle = maskTone;
+        ctx.lineWidth = strokeW;
+        ctx.strokeText(text, x, y);
+        ctx.fillText(text, x, y);
+      } else {
+        ctx.shadowColor = maskTone;
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = maskTone;
+        ctx.fillText(text, x, y);
+        ctx.fillText(text, x, y);
+      }
+    };
+
+    // 1. Left half: seamless vertical odometer strip for digits 0..9
+    // Cell height = 204.8px, true ink centered strictly at x = 256 (active sample window u in [0.175, 0.325])
+    ctx.font = fontDigit;
+    const cellH = ATLAS_H / 10;
+    for (let d = 0; d < 10; d++) {
+      const cy = Math.round((d + 0.5) * cellH);
+      const text = String(d);
+      const m = ctx.measureText(text);
+      const inkOffsetX =
+        Number.isFinite(m.actualBoundingBoxLeft) && Number.isFinite(m.actualBoundingBoxRight)
+          ? (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) * 0.5
+          : 0;
+      drawPiece(text, Math.round(256 + inkOffsetX), cy, 5.5);
+    }
+
+    // 2. Right-upper box: crisp "th" superscript (u in [0.570, 0.922], v in [0.117, 0.302])
+    ctx.font = fontTh;
+    drawPiece('th', 764, 429, 7.0);
+
+    // 3. Right-lower box: crisp wide-tracked "EDITION" + symmetric flanking bars
+    //    (u in [0.520, 0.980], v in [0.620, 0.680], centered strictly at x = 768 = 0.750 * 1024)
+    const edChars = 'EDITION'.split('');
+    ctx.font = fontEd;
+    const edSpacing = 12;
+    const widths = edChars.map((ch) => ctx.measureText(ch).width);
+    const totalEdW = widths.reduce((a, b) => a + b, 0) + edSpacing * (edChars.length - 1);
+    const edCenterX = 768; // Exact midpoint of shader sample range [0.520, 0.980]
+    const edCenterY = 1331; // 0.65 * 2048
+
+    let cx = edCenterX - totalEdW * 0.5;
+    for (let i = 0; i < edChars.length; i++) {
+      drawPiece(edChars[i], Math.round(cx + widths[i] * 0.5), edCenterY, 2.8);
+      cx += widths[i] + edSpacing;
+    }
+
+    if (mode === 'fill') {
+      const barH = 4;
+      const halfEdW = totalEdW * 0.5;
+      const barGap = 14;
+      const barW = Math.max(20, Math.min(44, 210 - halfEdW - barGap));
+      ctx.fillStyle = maskTone;
+      ctx.fillRect(
+        Math.round(edCenterX - halfEdW - barGap - barW),
+        Math.round(edCenterY - barH * 0.5),
+        Math.round(barW),
+        barH,
+      );
+      ctx.fillRect(
+        Math.round(edCenterX + halfEdW + barGap),
+        Math.round(edCenterY - barH * 0.5),
+        Math.round(barW),
+        barH,
+      );
+    }
+  };
+
+  const fillC = makeLayer();
+  const strokeC = makeLayer();
+  const glowC = makeLayer();
+  const fillCtx = fillC.getContext('2d');
+  const strokeCtx = strokeC.getContext('2d');
+  const glowCtx = glowC.getContext('2d');
+  if (!fillCtx || !strokeCtx || !glowCtx) return null;
+
+  drawAtlas(fillCtx, 'fill');
+  drawAtlas(strokeCtx, 'stroke');
+  drawAtlas(glowCtx, 'glow');
+
+  const fillD = fillCtx.getImageData(0, 0, ATLAS_W, ATLAS_H).data;
+  const strokeD = strokeCtx.getImageData(0, 0, ATLAS_W, ATLAS_H).data;
+  const glowD = glowCtx.getImageData(0, 0, ATLAS_W, ATLAS_H).data;
+  const packed = new Uint8Array(ATLAS_W * ATLAS_H * 4);
+
+  for (let i = 0; i < ATLAS_W * ATLAS_H; i++) {
+    const p = i * 4;
+    packed[p] = fillD[p + 3];
+    packed[p + 1] = strokeD[p + 3];
+    packed[p + 2] = glowD[p + 3];
+    packed[p + 3] = 255;
+  }
+
+  cachedEditionAtlas = packed;
+  cachedAtlasHasRye = hasRye;
+  return packed;
+}
+
+/** Uploads packed 1024x2048 odometer atlas onto the caller's WebGL context (T=REPEAT, S=CLAMP). */
+export function upload37thOdometerTexture(gl: WebGLRenderingContext): WebGLTexture | null {
+  const packed = get37thOdometerAtlas();
+  if (!packed) return null;
+
+  const tex = gl.createTexture();
+  if (!tex) return null;
+
+  const prevFlipY = Boolean(gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL));
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  // Always top-down (V=0 at canvas top) so digit wrap & localUv match identically on all setups
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS_W, ATLAS_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, packed);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, prevFlipY ? 1 : 0);
+
+  const aniso =
+    gl.getExtension('EXT_texture_filter_anisotropic') ||
+    gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+  if (aniso) {
+    const maxAniso = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1;
+    gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, maxAniso));
+  }
+
+  return tex;
+}
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const smoothstep01 = (e0: number, e1: number, x: number) => {
+  const t = clamp01((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+};
+
+// Direct port of React Bits CountUp's damped harmonic spring with exact endpoint settle
+function makeCountUpSpring(overshoot: number): (t: number) => number {
+  const log = Math.log(Math.min(0.5, Math.max(0.001, overshoot)));
+  const zeta = -log / Math.sqrt(Math.PI * Math.PI + log * log);
+  const damped = Math.PI / 0.52;
+  const natural = damped / Math.sqrt(1 - zeta * zeta);
+  const raw = (t: number) =>
+    1 -
+    Math.exp(-zeta * natural * t) *
+      (Math.cos(damped * t) + ((zeta * natural) / damped) * Math.sin(damped * t));
+  const residual = 1 - raw(1);
+  return (t: number) => (t >= 1 ? 1 : raw(t) + residual * t * t * t);
+}
+
+const countUpEaseOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
+const countUpEaseInOut = (t: number) => {
+  const x = clamp01(t);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
+
+const SPRING_TENS = makeCountUpSpring(0.08);
+const SPRING_ONES = makeCountUpSpring(0.025);
+
+export interface EditionRollUniforms {
+  visible: boolean;
+  cycleTime: number;
+  center: [number, number];
+  scale: number;
+  digitAlpha: number;
+  metaAlpha: number;
+  tens: [number, number];
+  ones: [number, number];
+  launchFlash: number;
+}
+
+/**
+ * Exact 4.0s cycle (~3.0s visible, ~1.0s dormant):
+ * - 0.00s -> 0.88s: Launch from antenna center + CountUp odometer roll UP (00 -> 37)
+ * - 0.88s -> 2.38s: Crisp stationary glossy hold on "37th EDITION"
+ * - 2.38s -> 3.06s: Reverse CountUp odometer roll DOWN (37 -> 00) + smooth retract/fade
+ * - 3.06s -> 4.00s: ~1.0s dormant pause
+ */
+export function compute37thRollFrame(
+  timeSec: number,
+  activeAmt: number,
+  towerCenter: [number, number],
+  restCenter: [number, number],
+  editionH: number,
+  upSign: number,
+): EditionRollUniforms {
+  // 4.0s repeating cycle: ~3.0s visible (0.00s -> 3.06s), ~1.0s wait (3.06s -> 4.00s)
+  const cycle = ((timeSec % 4.0) + 4.0) % 4.0;
+  if (activeAmt <= 0.001 || cycle >= 3.08) {
+    return {
+      visible: false,
+      cycleTime: cycle,
+      center: restCenter,
+      scale: 0.08,
+      digitAlpha: 0,
+      metaAlpha: 0,
+      tens: [0, 0],
+      ones: [0, 0],
+      launchFlash: 0,
+    };
+  }
+
+  let tensPos = 3.0;
+  let onesPos = 7.0;
+  let tensBlur = 0.0;
+  let onesBlur = 0.0;
+
+  // --- Phase 1: IN-ANIMATION (0.00s -> 0.88s) — CountUp Roll UP 00 -> 37 ---
+  const inStart = 0.04;
+  const inStagger = 0.08;
+  const inSpan = 0.74;
+
+  // --- Phase 3: OUT-ANIMATION (2.38s -> 3.06s) — Reverse CountUp Roll DOWN 37 -> 00 ---
+  const outStart = 2.38;
+  const outStagger = 0.07;
+  const outSpan = 0.56;
+
+  if (cycle < inStart + inStagger + inSpan) {
+    const u0 = clamp01((cycle - inStart) / inSpan);
+    tensPos = 3.0 * SPRING_TENS(u0);
+    if (u0 > 0 && u0 < 1) {
+      const u0a = Math.max(0, u0 - 0.005);
+      const u0b = Math.min(1, u0 + 0.005);
+      const speed0 = (3.0 * Math.abs(SPRING_TENS(u0b) - SPRING_TENS(u0a))) / (u0b - u0a) / inSpan;
+      tensBlur = Math.min(0.010, speed0 * 0.00055);
+    }
+
+    const u1 = clamp01((cycle - inStart - inStagger) / inSpan);
+    onesPos = 27.0 * SPRING_ONES(u1);
+    if (u1 > 0 && u1 < 1) {
+      const u1a = Math.max(0, u1 - 0.005);
+      const u1b = Math.min(1, u1 + 0.005);
+      const speed1 = (27.0 * Math.abs(SPRING_ONES(u1b) - SPRING_ONES(u1a))) / (u1b - u1a) / inSpan;
+      onesBlur = Math.min(0.013, speed1 * 0.00032);
+    }
+  } else if (cycle >= outStart) {
+    const u1 = clamp01((cycle - outStart) / outSpan);
+    onesPos = 7.0 - 17.0 * countUpEaseInOut(u1);
+    if (u1 > 0 && u1 < 1) {
+      const u1a = Math.max(0, u1 - 0.005);
+      const u1b = Math.min(1, u1 + 0.005);
+      const speed1 =
+        (17.0 * Math.abs(countUpEaseInOut(u1b) - countUpEaseInOut(u1a))) / (u1b - u1a) / outSpan;
+      onesBlur = Math.min(0.013, speed1 * 0.00035);
+    }
+
+    const u0 = clamp01((cycle - outStart - outStagger) / outSpan);
+    tensPos = 3.0 - 3.0 * countUpEaseInOut(u0);
+    if (u0 > 0 && u0 < 1) {
+      const u0a = Math.max(0, u0 - 0.005);
+      const u0b = Math.min(1, u0 + 0.005);
+      const speed0 =
+        (3.0 * Math.abs(countUpEaseInOut(u0b) - countUpEaseInOut(u0a))) / (u0b - u0a) / outSpan;
+      tensBlur = Math.min(0.010, speed0 * 0.00058);
+    }
+  }
+
+  const tLaunch = clamp01(cycle / 0.54);
+  const posIn = 1 - Math.pow(1 - tLaunch, 3.2);
+  const scaleIn = 0.08 + 0.92 * countUpEaseOut(tLaunch);
+
+  const tExit = clamp01((cycle - 2.52) / 0.54);
+  const posOut = tExit * tExit * (3 - 2 * tExit);
+  const scaleOut = 1.0 - 0.72 * posOut;
+
+  const hoverY =
+    cycle > 0.54 && cycle < 2.52
+      ? Math.sin((cycle - 0.54) * 2.8) * 0.005 * editionH * upSign
+      : 0;
+
+  const travel = posIn * (1.0 - 0.58 * posOut);
+  const cx = towerCenter[0] + (restCenter[0] - towerCenter[0]) * travel;
+  const cy = towerCenter[1] + (restCenter[1] - towerCenter[1]) * travel + hoverY;
+
+  const digitFadeIn = smoothstep01(0.0, 0.16, cycle);
+  const digitFadeOut = 1.0 - smoothstep01(2.68, 3.06, cycle);
+  const digitAlpha = digitFadeIn * digitFadeOut * activeAmt;
+
+  const metaIn = smoothstep01(0.30, 0.72, cycle);
+  const metaOut = 1.0 - smoothstep01(2.38, 2.74, cycle);
+  const metaAlpha = metaIn * metaOut * activeAmt;
+
+  const launchFlash = (1.0 - smoothstep01(0.14, 0.62, cycle)) * 0.38;
+
+  return {
+    visible: true,
+    cycleTime: cycle,
+    center: [cx, cy],
+    scale: Math.max(0.06, scaleIn * scaleOut),
+    digitAlpha,
+    metaAlpha,
+    tens: [tensPos, tensBlur],
+    ones: [onesPos, onesBlur],
+    launchFlash,
   };
 }

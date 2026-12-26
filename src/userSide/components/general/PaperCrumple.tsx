@@ -3,12 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import abacus27LogoDefault from '../../../assets/ab.png';
 import {
   buildFlatFlagEvalGlsl,
+  compute37thRollFrame,
   createLeftLogoPaperSet,
   createSparkPool,
+  ensureRyeEditionFont,
   GLSL_SCROLL_SPARK_FRAG,
   GLSL_SCROLL_SPARK_VERT,
   PARCHMENT_BACK_RGB,
   projectFlatSheetPoint,
+  upload37thOdometerTexture,
   yieldFrame,
 } from './burntPaperUtils';
 import type { LeftLogoPaperSet, PaperLogoMode } from './burntPaperUtils';
@@ -72,6 +75,12 @@ precision highp float;
 
 uniform sampler2D uParchmentTex;
 uniform sampler2D uLogoInkTex;
+uniform sampler2D uEditionTex;
+uniform vec2 uEditionSize;
+uniform float uUpSign;
+uniform vec4 uMsgTransform;
+uniform vec4 uMsgAlphas;
+uniform vec4 uOdometerDigits;
 uniform vec3 uPaperColor;
 uniform float uFlagStrength;
 uniform float uTime;
@@ -96,8 +105,8 @@ vec3 blendEmittedWave(
 ) {
   float oneMinusPh = max(0.0, 1.0 - ph);
   float easePh = 1.0 - oneMinusPh * sqrt(max(oneMinusPh, 0.0001));
-  float waveR = mix(0.104, 0.184, easePh);
-  float sigma = mix(0.0044, 0.0068, ph);
+  float waveR = mix(0.042, 0.315, easePh);
+  float sigma = mix(0.0095, 0.0058, ph);
   float k = (rNorm - waveR) / sigma;
   float kh = k / 2.55;
   float core = exp(-k * k);
@@ -142,15 +151,15 @@ vec3 applyTowerSignals(
   d.y /= max(uPaperAspect, 0.25);
   float dist = length(d);
   float rNorm = dist / s;
-  if (rNorm > 0.215) return surfaceCol;
+  if (rNorm > 0.34) return surfaceCol;
 
   vec2 dir = d / max(dist, 0.0001);
   float logoA = logoSample.a;
   vec3 col = surfaceCol;
 
   // Symmetric horizontal antenna broadcast lobes matching ab.png (( )) arcs
-  float sideCone = smoothstep(0.56, 0.88, abs(dir.x));
-  float upperTrim = smoothstep(-0.56, -0.14, dir.y);
+  float sideCone = smoothstep(0.46, 0.76, abs(dir.x));
+  float upperTrim = smoothstep(-0.62, -0.14, dir.y);
   float lobeMask = sideCone * upperTrim;
 
   float cycleT = timeSec * 0.52;
@@ -193,6 +202,209 @@ vec3 applyTowerSignals(
   col = blendEmittedWave(col, fract(cycleT - 0.18), rNorm, lobeMask, onParchment, activeAmt);
   col = blendEmittedWave(col, fract(cycleT - 0.18 + 0.3333), rNorm, lobeMask, onParchment, activeAmt);
   col = blendEmittedWave(col, fract(cycleT - 0.18 + 0.6667), rNorm, lobeMask, onParchment, activeAmt);
+
+  return clamp(col, 0.0, 1.0);
+}
+
+vec3 sampleOdometerDigit(vec2 slotUv, float pos, float blurAmt) {
+  float texU = mix(0.175, 0.325, slotUv.x);
+  float baseV = (pos + slotUv.y) * 0.1;
+
+  if (blurAmt <= 0.0004) {
+    return texture2D(uEditionTex, vec2(texU, fract(baseV))).rgb;
+  }
+
+  // 5-tap vertical motion blur while spinning (matches React Bits CountUp feGaussianBlur)
+  vec3 acc = texture2D(uEditionTex, vec2(texU, fract(baseV))).rgb * 0.30;
+  acc += texture2D(uEditionTex, vec2(texU, fract(baseV - blurAmt))).rgb * 0.22;
+  acc += texture2D(uEditionTex, vec2(texU, fract(baseV + blurAmt))).rgb * 0.22;
+  acc += texture2D(uEditionTex, vec2(texU, fract(baseV - blurAmt * 2.0))).rgb * 0.13;
+  acc += texture2D(uEditionTex, vec2(texU, fract(baseV + blurAmt * 2.0))).rgb * 0.13;
+  return acc;
+}
+
+vec3 apply37thEdition(vec3 surfaceCol, vec2 uv, float timeSec) {
+  float digitAlpha  = uMsgAlphas.x;
+  float metaAlpha   = uMsgAlphas.y;
+  float launchFlash = uMsgAlphas.z;
+  float activeAmt   = uMsgAlphas.w;
+  if (activeAmt <= 0.001 || (digitAlpha <= 0.001 && metaAlpha <= 0.001)) {
+    return surfaceCol;
+  }
+
+  vec2 currentCenter = uMsgTransform.xy;
+  float currentScale = uMsgTransform.z;
+  float cycleTime    = uMsgTransform.w;
+
+  vec3 deepInk  = vec3(0.145, 0.020, 0.012); // #250503 crisp dark outline
+  vec3 darkRuby = vec3(0.285, 0.035, 0.020); // #490905 deep shadowed crimson
+  vec3 richRed  = vec3(0.620, 0.088, 0.044); // #9E160B vivid logo crimson
+  vec3 emberRed = vec3(0.847, 0.251, 0.173); // #D8402C Ember Red
+  vec3 marigold = vec3(0.949, 0.663, 0.235); // #F2A93C Marigold
+  vec3 turmeric = vec3(0.961, 0.784, 0.298); // #F5C84C Turmeric Gold
+  vec3 warmBone = vec3(0.969, 0.937, 0.902); // #F7EFE6 Specular Glint
+
+  vec3 col = surfaceCol;
+
+  // 1. Origin ping ring & tapered signal beam from exact antenna center orb
+  vec2 fromOrb = uv - uTowerCenter;
+  float orbDist = length(vec2(fromOrb.x * uPaperAspect, fromOrb.y));
+  float s = max(0.25, uTowerScale);
+
+  if (cycleTime < 0.62 && orbDist < 0.20 * s) {
+    float pingT = clamp(cycleTime / 0.60, 0.0, 1.0);
+    float remPing = max(0.0, 1.0 - pingT);
+    float pingR = mix(0.008 * s, 0.175 * s, 1.0 - pow(max(remPing, 0.0001), 2.2));
+    float pingK = (orbDist - pingR) / (0.0072 * s);
+    float pingRing = exp(-(pingK * pingK));
+    float pingEnv = smoothstep(0.0, 0.10, pingT) * (1.0 - smoothstep(0.45, 1.0, pingT));
+    vec3 pingCol = mix(warmBone, mix(turmeric, emberRed, pingT), 0.65);
+    col = mix(col, pingCol, pingRing * pingEnv * 0.55 * activeAmt);
+    col += mix(turmeric, warmBone, 0.40) * pingRing * pingEnv * 0.25 * activeAmt;
+  }
+
+  float alongUp = fromOrb.y * uUpSign;
+  float msgDistUp = max(0.015, (currentCenter.y - uTowerCenter.y) * uUpSign);
+  if (alongUp > 0.0 && alongUp < msgDistUp * 1.02) {
+    float beamT = clamp(alongUp / msgDistUp, 0.0, 1.0);
+    float halfBeamW = mix(0.006 * s, uEditionSize.x * 0.34 * currentScale, beamT);
+    float beamK = abs(fromOrb.x) / max(halfBeamW, 0.001);
+    float beamProfile = exp(-(beamK * beamK));
+    float beamVert = smoothstep(0.0, 0.12, beamT) * (1.0 - smoothstep(0.68, 1.0, beamT));
+    float upwardPulse = 0.72 + 0.28 * sin(beamT * 20.0 - timeSec * 14.0);
+    float beamStrength = mix(0.26, 0.11, smoothstep(0.35, 0.85, cycleTime)) * digitAlpha;
+    float beamMask = beamProfile * beamVert * upwardPulse * beamStrength;
+    vec3 beamCol = mix(emberRed, turmeric, 1.0 - beamT * 0.55);
+    col = mix(col, beamCol, beamMask * 0.75);
+    col += mix(marigold, warmBone, 0.30) * beamMask * 0.35;
+  }
+
+  // 2. Top-down local UV inside the emblem box (localUv.y = 0 at TOP, 1 at BOTTOM)
+  vec2 d = (uv - currentCenter) / max(uEditionSize * currentScale, vec2(0.0001));
+  vec2 localUv = vec2(d.x + 0.5, 0.5 - d.y * uUpSign);
+  if (localUv.x < 0.0 || localUv.x > 1.0 || localUv.y < 0.0 || localUv.y > 1.0) {
+    return clamp(col, 0.0, 1.0);
+  }
+
+  vec3 masks = vec3(0.0);
+  float pieceAlpha = 0.0;
+  float pieceBlur = 0.0;
+
+  const float CENTER_X = 0.500;
+  const float DIGIT_HALF_STEP = 0.125; // "3" center = 0.375, "7" center = 0.625 -> midpoint = 0.500
+  const float DIGIT_SLOT_W = 0.340;
+  const float DIGIT_HALF_W = DIGIT_SLOT_W * 0.5;
+
+  // --- Tens odometer slot ("0" -> "3" -> "0"): keep exact scale, clip cleanly above EDITION ---
+  float tensMinX = (CENTER_X - DIGIT_HALF_STEP) - DIGIT_HALF_W;
+  float tensMaxX = (CENTER_X - DIGIT_HALF_STEP) + DIGIT_HALF_W;
+  if (
+    digitAlpha > 0.001 &&
+    localUv.x >= tensMinX && localUv.x <= tensMaxX &&
+    localUv.y >= 0.14 && localUv.y <= 0.545
+  ) {
+    vec2 slotUv = vec2((localUv.x - tensMinX) / DIGIT_SLOT_W, (localUv.y - 0.14) / 0.48);
+    float winFade = smoothstep(0.0, 0.11, slotUv.y) * smoothstep(0.545, 0.518, localUv.y);
+    vec3 m = sampleOdometerDigit(slotUv, uOdometerDigits.x, uOdometerDigits.y) * winFade;
+    if (m.g > 0.002 || m.b > 0.002) {
+      masks = max(masks, m);
+      pieceAlpha = max(pieceAlpha, digitAlpha);
+      pieceBlur = max(pieceBlur, uOdometerDigits.y);
+    }
+  }
+
+  // --- Ones odometer slot ("0" -> "7" -> "0"): keep exact scale, clip cleanly above EDITION ---
+  float onesMinX = (CENTER_X + DIGIT_HALF_STEP) - DIGIT_HALF_W;
+  float onesMaxX = (CENTER_X + DIGIT_HALF_STEP) + DIGIT_HALF_W;
+  if (
+    digitAlpha > 0.001 &&
+    localUv.x >= onesMinX && localUv.x <= onesMaxX &&
+    localUv.y >= 0.14 && localUv.y <= 0.545
+  ) {
+    vec2 slotUv = vec2((localUv.x - onesMinX) / DIGIT_SLOT_W, (localUv.y - 0.14) / 0.48);
+    float winFade = smoothstep(0.0, 0.11, slotUv.y) * smoothstep(0.545, 0.518, localUv.y);
+    vec3 m = sampleOdometerDigit(slotUv, uOdometerDigits.z, uOdometerDigits.w) * winFade;
+    if (m.g > 0.002 || m.b > 0.002) {
+      masks = max(masks, m);
+      pieceAlpha = max(pieceAlpha, digitAlpha);
+      pieceBlur = max(pieceBlur, uOdometerDigits.w);
+    }
+  }
+
+  // --- Superscript "th": hung optically beside upper-right of "7" (ignored in alignment, safe < 0.95) ---
+  if (
+    metaAlpha > 0.001 &&
+    localUv.x >= 0.755 && localUv.x <= 0.945 &&
+    localUv.y >= 0.15 && localUv.y <= 0.35
+  ) {
+    vec2 subUv = vec2((localUv.x - 0.755) / 0.19, (localUv.y - 0.15) / 0.20);
+    vec2 atlasUv = vec2(mix(0.570, 0.922, subUv.x), mix(0.117, 0.302, subUv.y));
+    vec3 m = texture2D(uEditionTex, atlasUv).rgb;
+    if (m.g > 0.002 || m.b > 0.002) {
+      masks = max(masks, m);
+      pieceAlpha = max(pieceAlpha, metaAlpha);
+    }
+  }
+
+  // --- Wide-tracked "EDITION" + symmetric flanking bars: snug directly under "37" ---
+  if (
+    metaAlpha > 0.001 &&
+    localUv.x >= 0.06 && localUv.x <= 0.94 &&
+    localUv.y >= 0.445 && localUv.y <= 0.685
+  ) {
+    vec2 subUv = vec2((localUv.x - 0.06) / 0.88, (localUv.y - 0.445) / 0.24);
+    vec2 atlasUv = vec2(mix(0.520, 0.980, subUv.x), mix(0.620, 0.680, subUv.y));
+    vec3 m = texture2D(uEditionTex, atlasUv).rgb;
+    if (m.g > 0.002 || m.b > 0.002) {
+      masks = max(masks, m);
+      pieceAlpha = max(pieceAlpha, metaAlpha);
+      if (m.g > 0.05) pieceBlur = 0.0;
+    }
+  }
+
+  if (pieceAlpha <= 0.001 || (masks.g <= 0.002 && masks.b <= 0.002)) {
+    return clamp(col, 0.0, 1.0);
+  }
+
+  // Crisp edge shaping when stationary, naturally soft while spinning with motion blur
+  float sharpen = 1.0 - clamp(pieceBlur * 75.0, 0.0, 0.85);
+  float fillMask   = mix(masks.r, smoothstep(0.26, 0.72, masks.r), sharpen);
+  float strokeMask = mix(masks.g, smoothstep(0.22, 0.70, masks.g), sharpen);
+  float glowMask   = masks.b;
+
+  // Deep high-contrast dark crimson vertical shading
+  float bodyShade = smoothstep(0.15, 0.55, 1.0 - localUv.y) * (1.0 - 0.30 * smoothstep(0.68, 0.90, 1.0 - localUv.y));
+  vec3 bodyCol = mix(darkRuby, richRed, bodyShade);
+  bodyCol = mix(bodyCol, emberRed, 0.22 * smoothstep(0.28, 0.62, 1.0 - localUv.y));
+
+  // Sweeping diagonal molten-gold metallic shine
+  float sheenPhase = fract(max(0.0, cycleTime - 0.45) * 0.58);
+  float sheenPos = mix(-0.35, 1.45, sheenPhase);
+  float diag = dot(vec2(localUv.x, 1.0 - localUv.y), normalize(vec2(0.82, 0.57)));
+  float sheenK = (diag - sheenPos) / 0.070;
+  float fineK = (diag - sheenPos) / 0.022;
+  float sheenBand = exp(-(sheenK * sheenK));
+  float fineGlint = exp(-(fineK * fineK));
+
+  vec3 shinyBody = bodyCol;
+  shinyBody = mix(shinyBody, marigold, clamp(sheenBand * 0.52 + launchFlash * 0.45, 0.0, 1.0));
+  shinyBody = mix(shinyBody, turmeric, fineGlint * 0.60);
+  shinyBody += warmBone * (fineGlint * 0.30 + launchFlash * 0.25);
+
+  float rimOnly = clamp(strokeMask - fillMask, 0.0, 1.0);
+  float outerGlow = clamp(glowMask * (1.0 - strokeMask * 0.88), 0.0, 1.0);
+  float glowBreath = 0.80 + 0.20 * sin(timeSec * 5.2);
+
+  // Warm glowing ember aura
+  vec3 auraColor = mix(emberRed, marigold, 0.48 + 0.22 * sheenBand);
+  col = mix(col, auraColor, outerGlow * (0.28 + launchFlash * 0.24) * glowBreath * pieceAlpha);
+  col += turmeric * outerGlow * 0.12 * glowBreath * pieceAlpha;
+
+  // Crisp dark crimson outline + glossy subtly transparent lettering (~84% opacity)
+  col = mix(col, deepInk, rimOnly * 0.84 * pieceAlpha);
+  float letterAlpha = fillMask * (0.82 + 0.08 * sheenBand) * pieceAlpha;
+  col = mix(col, shinyBody, letterAlpha);
+  col += mix(turmeric, warmBone, 0.55) * fineGlint * fillMask * 0.24 * pieceAlpha;
 
   return clamp(col, 0.0, 1.0);
 }
@@ -369,6 +581,7 @@ void main() {
 
     surface = mix(parch.rgb, clamp(richLogo, 0.0, 1.0), logoA);
     surface = applyTowerSignals(surface, logoSample, vUv, uTime, uSignalActive);
+    surface = apply37thEdition(surface, vUv, uTime);
     surface = applyVolcanoEruption(surface, logoSample, vUv, uTime, uVolcanoActive);
   }
 
@@ -395,6 +608,9 @@ function compileShader(gl: WebGLRenderingContext, type: number, source: string):
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    if (import.meta.env.DEV) {
+      console.warn('PaperCrumple shader compile error:', gl.getShaderInfoLog(shader));
+    }
     gl.deleteShader(shader);
     return null;
   }
@@ -604,6 +820,7 @@ const PaperCrumple = ({
     let sparkBuffer: WebGLBuffer | null = null;
     let parchmentTex: WebGLTexture | null = null;
     let logoInkTex: WebGLTexture | null = null;
+    let editionTex: WebGLTexture | null = null;
 
     let aUvLoc = -1;
     let uProjLoc: WebGLUniformLocation | null = null;
@@ -616,6 +833,12 @@ const PaperCrumple = ({
     let uTimeLoc: WebGLUniformLocation | null = null;
     let uParchmentTexLoc: WebGLUniformLocation | null = null;
     let uLogoInkTexLoc: WebGLUniformLocation | null = null;
+    let uEditionTexLoc: WebGLUniformLocation | null = null;
+    let uEditionSizeLoc: WebGLUniformLocation | null = null;
+    let uUpSignLoc: WebGLUniformLocation | null = null;
+    let uMsgTransformLoc: WebGLUniformLocation | null = null;
+    let uMsgAlphasLoc: WebGLUniformLocation | null = null;
+    let uOdometerDigitsLoc: WebGLUniformLocation | null = null;
     let uPaperColorLoc: WebGLUniformLocation | null = null;
     let uTowerCenterLoc: WebGLUniformLocation | null = null;
     let uTowerScaleLoc: WebGLUniformLocation | null = null;
@@ -648,6 +871,7 @@ const PaperCrumple = ({
     let flagStrength = activeRef.current ? 0.22 : 0;
     let emberTime = 0;
     let signalActive = 0;
+    let editionActive = 0;
     let volcanoActive = 0;
     let lastFrameTime = 0;
     let currentDpr = 1;
@@ -669,7 +893,8 @@ const PaperCrumple = ({
         !idxBuffer ||
         !sparkBuffer ||
         !parchmentTex ||
-        !logoInkTex
+        !logoInkTex ||
+        !editionTex
       ) {
         return;
       }
@@ -698,6 +923,10 @@ const PaperCrumple = ({
       gl.bindTexture(gl.TEXTURE_2D, logoInkTex);
       gl.uniform1i(uLogoInkTexLoc, 1);
 
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, editionTex);
+      gl.uniform1i(uEditionTexLoc, 2);
+
       gl.uniformMatrix4fv(uProjLoc, false, projMatrix);
       gl.uniform1f(uCamZLoc, camZ);
       gl.uniform1f(uAspectLoc, sheetAspect);
@@ -705,9 +934,52 @@ const PaperCrumple = ({
       gl.uniform1f(uRotationLoc, rotRad);
       const towerMetrics = builtSet.towerMetrics;
       const volcanoMetrics = builtSet.volcanoMetrics;
+      const paperAspect = 1 / Math.max(0.25, sheetAspect);
+      const upSign = 1.0;
+      const editionW = 0.53 * towerMetrics.logoScale;
+      const editionH = editionW * paperAspect;
+      const antennaClearance = 0.105 * towerMetrics.logoDrawHNorm;
+      const rawCenterY =
+        towerMetrics.centerUv[1] + upSign * (antennaClearance + editionH * 0.34);
+      const editionCenterY = Math.min(rawCenterY, 0.942 - editionH * 0.32);
+      const restCenter: [number, number] = [towerMetrics.centerUv[0], editionCenterY];
+      const activeRollAmt =
+        enableTowerSignals && !reduceMotion && activeRef.current ? editionActive : 0;
+      const roll = compute37thRollFrame(
+        emberTime,
+        activeRollAmt,
+        towerMetrics.centerUv,
+        restCenter,
+        editionH,
+        upSign,
+      );
+
       gl.uniform1f(uFlagTimeLoc, flagTime);
       gl.uniform1f(uFlagStrengthLoc, flagStrength);
       gl.uniform1f(uTimeLoc, emberTime);
+      gl.uniform2f(uEditionSizeLoc, editionW, editionH);
+      gl.uniform1f(uUpSignLoc, upSign);
+      gl.uniform4f(
+        uMsgTransformLoc,
+        roll.center[0],
+        roll.center[1],
+        roll.scale,
+        roll.cycleTime,
+      );
+      gl.uniform4f(
+        uMsgAlphasLoc,
+        roll.digitAlpha,
+        roll.metaAlpha,
+        roll.launchFlash,
+        activeRollAmt,
+      );
+      gl.uniform4f(
+        uOdometerDigitsLoc,
+        roll.tens[0],
+        roll.tens[1],
+        roll.ones[0],
+        roll.ones[1],
+      );
       gl.uniform3f(uPaperColorLoc, paperColor[0], paperColor[1], paperColor[2]);
       gl.uniform2f(uTowerCenterLoc, towerMetrics.centerUv[0], towerMetrics.centerUv[1]);
       gl.uniform1f(uTowerScaleLoc, towerMetrics.logoScale);
@@ -766,6 +1038,12 @@ const PaperCrumple = ({
         signalActive = Math.max(targetSignal, signalActive - dt / 0.25);
       }
 
+      if (editionActive < targetSignal) {
+        editionActive = Math.min(targetSignal, editionActive + dt / 0.35);
+      } else if (editionActive > targetSignal) {
+        editionActive = Math.max(targetSignal, editionActive - dt / 0.2);
+      }
+
       const targetVolcano = activeRef.current && !reduceMotion && enableVolcano ? 1 : 0;
       if (volcanoActive < targetVolcano) {
         volcanoActive = Math.min(targetVolcano, volcanoActive + dt / 0.45);
@@ -818,10 +1096,12 @@ const PaperCrumple = ({
       const rootH = Math.max(1, rect.height);
       const cw = rootW + BLEED_PX * 2;
       const ch = rootH + BLEED_PX * 2;
-      currentDpr = Math.min(window.devicePixelRatio || 1, 1.35);
+      const rawDpr = Math.min(window.devicePixelRatio || 1, 2.0);
+      const maxSide = Math.max(cw, ch);
+      currentDpr = Math.min(rawDpr, 760 / Math.max(1, maxSide));
 
-      canvas.width = Math.round(cw * currentDpr);
-      canvas.height = Math.round(ch * currentDpr);
+      canvas.width = Math.min(760, Math.round(cw * currentDpr));
+      canvas.height = Math.min(760, Math.round(ch * currentDpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
 
       const displayW = Math.min(
@@ -933,6 +1213,10 @@ const PaperCrumple = ({
         // Frame 1: Yield past initial mount paint before synthesizing parchment & ink logo
         await yieldFrame();
         if (disposed || contextLost) return;
+        if (enableTowerSignals) {
+          await ensureRyeEditionFont();
+          if (disposed || contextLost) return;
+        }
         builtSet = createLeftLogoPaperSet(img, width, height, false, logoMode, enableVolcano);
 
         // Frame 2: Yield before GLSL shader compilation, mipmap uploads & static pre-warm draw
@@ -946,6 +1230,27 @@ const PaperCrumple = ({
         sparkBuffer = gl.createBuffer();
         parchmentTex = gl.createTexture();
         logoInkTex = gl.createTexture();
+        if (enableTowerSignals) {
+          editionTex = upload37thOdometerTexture(gl);
+        } else {
+          editionTex = gl.createTexture();
+          if (editionTex) {
+            gl.bindTexture(gl.TEXTURE_2D, editionTex);
+            gl.texImage2D(
+              gl.TEXTURE_2D,
+              0,
+              gl.RGBA,
+              1,
+              1,
+              0,
+              gl.RGBA,
+              gl.UNSIGNED_BYTE,
+              new Uint8Array([0, 0, 0, 255]),
+            );
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          }
+        }
 
         if (
           !paperProgram ||
@@ -954,7 +1259,8 @@ const PaperCrumple = ({
           !idxBuffer ||
           !sparkBuffer ||
           !parchmentTex ||
-          !logoInkTex
+          !logoInkTex ||
+          !editionTex
         ) {
           builtSet = createLeftLogoPaperSet(img, width, height, true, logoMode, enableVolcano);
           triggerFallback(builtSet.fallbackUrl);
@@ -981,6 +1287,12 @@ const PaperCrumple = ({
         uTimeLoc = gl.getUniformLocation(paperProgram, 'uTime');
         uParchmentTexLoc = gl.getUniformLocation(paperProgram, 'uParchmentTex');
         uLogoInkTexLoc = gl.getUniformLocation(paperProgram, 'uLogoInkTex');
+        uEditionTexLoc = gl.getUniformLocation(paperProgram, 'uEditionTex');
+        uEditionSizeLoc = gl.getUniformLocation(paperProgram, 'uEditionSize');
+        uUpSignLoc = gl.getUniformLocation(paperProgram, 'uUpSign');
+        uMsgTransformLoc = gl.getUniformLocation(paperProgram, 'uMsgTransform');
+        uMsgAlphasLoc = gl.getUniformLocation(paperProgram, 'uMsgAlphas');
+        uOdometerDigitsLoc = gl.getUniformLocation(paperProgram, 'uOdometerDigits');
         uPaperColorLoc = gl.getUniformLocation(paperProgram, 'uPaperColor');
         uTowerCenterLoc = gl.getUniformLocation(paperProgram, 'uTowerCenter');
         uTowerScaleLoc = gl.getUniformLocation(paperProgram, 'uTowerScale');
@@ -1029,8 +1341,14 @@ const PaperCrumple = ({
       if (sparkBuffer) gl.deleteBuffer(sparkBuffer);
       if (parchmentTex) gl.deleteTexture(parchmentTex);
       if (logoInkTex) gl.deleteTexture(logoInkTex);
+      if (editionTex) gl.deleteTexture(editionTex);
       if (paperProgram) gl.deleteProgram(paperProgram);
       if (sparkProgram) gl.deleteProgram(sparkProgram);
+      queueMicrotask(() => {
+        if (!canvas.isConnected) {
+          gl.getExtension('WEBGL_lose_context')?.loseContext();
+        }
+      });
     };
   }, [
     canInit,
