@@ -8,7 +8,7 @@ import SuperEventListPage from './adminSide/pages/SuperEventListPage';
 import { SuperAdminEventPage } from './adminSide/pages/SuperAdminEventPage';
 import { SuperAdminHome } from './adminSide/pages/SuperAdminHome';
 import type { Variants } from 'framer-motion';
-import { SuperAdminStatsPAge } from './adminSide/pages/SuperAdminStatsPage';
+import { SuperAdminStatsPage } from './adminSide/pages/SuperAdminStatsPage';
 import { Navbar, type AppView } from "./userSide/components/navbar/Navbar";
 import { allRoutes } from "./routes/index";
 import { AdminWrapper } from "./adminSide/components/AdminWrapper";
@@ -185,7 +185,7 @@ function MainLayout() {
               <Route path="/superadmin/events" element={<SuperEventListPage />} />
               <Route path="/superadmin/events/:eventName" element={<SuperAdminEventPage />} />
               <Route path="/superadmin/home" element={<SuperAdminHome />} />
-              <Route path="/superadmin/stats" element={<SuperAdminStatsPAge />} />
+              <Route path="/superadmin/stats" element={<SuperAdminStatsPage />} />
               <Route path="/admin/login" element={<AdminLoginPage />} />
             </Route>
           </Routes>

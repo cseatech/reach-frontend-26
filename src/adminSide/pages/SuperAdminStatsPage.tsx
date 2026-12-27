@@ -21,7 +21,7 @@ import type {
 } from '../../services/eventsApi';
 import AdminNav from '../components/eventAdmin/AdminNav';
 
-export const SuperAdminStatsPAge: React.FC = () => {
+export const SuperAdminStatsPage: React.FC = () => {
   const [statsData, setStatsData] = useState<SuperAdminStatsResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -297,7 +297,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
               <span className="p-1.5 bg-emerald-950/60 border border-emerald-500/40 text-emerald-400">
                 <User className="w-4 h-4" />
               </span>
-              Users
+              Individuals
             </span>
             <span className="px-2 py-0.5 text-[10px] font-admin font-bold bg-emerald-950/50 border border-emerald-500/40 text-emerald-300">
               {activeUserPercent}% ACTIVE
@@ -569,7 +569,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
         {!loading && filteredEvents.length > 0 && (
           <div className="space-y-4">
             {filteredEvents.map((ev, idx) => {
-              const percent = Math.round((ev.participation_count / maxParticipation) * 100);
+              const percent = Math.round((ev.participation_count / (summary?.total_participations|| 1) ) * 100);
               const isTech =
                 (ev.event_type || '').toLowerCase().includes('tech') &&
                 !(ev.event_type || '').toLowerCase().includes('non');
@@ -587,7 +587,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
                       <div
                         className={`w-10 h-10 flex items-center justify-center font-admin font-bold text-sm shrink-0 border ${theme.idBox}`}
                       >
-                        #{ev.event_id}
+                        #{idx + 1}
                       </div>
                       <div className="truncate">
                         <div className="flex items-center gap-2">
@@ -647,9 +647,9 @@ export const SuperAdminStatsPAge: React.FC = () => {
                         style={{ width: `${percent}%` }}
                       />
                     </div>
-                    <span className={`text-[10px] font-admin font-bold w-9 text-right ${theme.percent}`}>
+                    {/* <span className={`text-[10px] font-admin font-bold w-9 text-right ${theme.percent}`}>
                       {percent}%
-                    </span>
+                    </span> */}
                   </div>
                 </div>
               );
