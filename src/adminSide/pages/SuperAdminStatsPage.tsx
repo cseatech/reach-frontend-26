@@ -220,7 +220,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
   ] as const;
 
   return (
-    <div className="space-y-8 font-admin">
+    <div className="flex-1 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-admin flex flex-col space-y-8">
       <AdminNav backTo="/superadmin/home"/>
       {/* ── KPI Summary Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
