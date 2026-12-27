@@ -79,7 +79,6 @@ export function HeroSection(_props: HeroSectionProps) {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Type "UNITED BY CURIOSITY" -> delete -> type "DRIVEN BY INNOVATION"
   useEffect(() => {
     const target = PHRASES[phraseIndex];
 
@@ -114,7 +113,6 @@ export function HeroSection(_props: HeroSectionProps) {
     return () => window.clearTimeout(timeoutId);
   }, [typedText, isDeleting, phraseIndex, prefersReducedMotion]);
 
-  // Scroll-Warp transition synced with the accelerating meteor streaks
   useEffect(() => {
     const el = heroContentRef.current;
     if (!el || isMobile || prefersReducedMotion) return undefined;
@@ -155,18 +153,16 @@ export function HeroSection(_props: HeroSectionProps) {
         minHeight: '100svh',
         width: '100%',
         overflow: 'hidden',
-        backgroundColor: 'transparent',
+        backgroundColor: '#0b0504',
         cursor: prefersReducedMotion ? 'default' : 'pointer',
       }}
     >
-      {/* Diagonal meteor streaks, volcanic ridge, smoky haze, cursor glow & click shockwaves */}
       <HeroVolcanoEffects
         blastPoint={blastPoint}
         isMobile={isMobile}
         reduceMotion={Boolean(prefersReducedMotion)}
       />
 
-      {/* 3-slot grid: upper typewriter below navbar, REACH'27 locked at 50%, lower subtitle */}
       <div
         ref={heroContentRef}
         className="container hero-content"
@@ -186,19 +182,19 @@ export function HeroSection(_props: HeroSectionProps) {
           willChange: 'transform, opacity',
         }}
       >
-        {/* Upper slot: typewriter positioned cleanly below the navbar */}
         <div
           style={{
-            alignSelf: 'start',
-            marginTop: 'clamp(7.5rem, 17vh, 11.5rem)',
+            alignSelf: 'end',
+            marginBottom: 'clamp(1rem, 2.5vh, 1.75rem)',
             paddingInline: '1.25rem',
             fontFamily: 'var(--font-mono, monospace)',
-            fontSize: 'clamp(0.85rem, 1.6vw, 1.25rem)',
+            fontSize: 'clamp(0.75rem, 1.45vw, 1.15rem)',
             letterSpacing: '0.32em',
             textTransform: 'uppercase',
             color: '#F7EFE6',
             minHeight: '1.5em',
             whiteSpace: 'nowrap',
+            textShadow: '0 0 14px rgba(245, 200, 76, 0.25)',
           }}
         >
           {typedText}
@@ -216,7 +212,6 @@ export function HeroSection(_props: HeroSectionProps) {
           />
         </div>
 
-        {/* Exact center slot: REACH'27 logo with hover lift & navigation suppressed */}
         <motion.div
           onClickCapture={(e) => {
             e.preventDefault();
@@ -236,6 +231,8 @@ export function HeroSection(_props: HeroSectionProps) {
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
+            filter:
+              'drop-shadow(0 0 26px rgba(245, 165, 50, 0.34)) drop-shadow(0 0 8px rgba(216, 64, 44, 0.45))',
           }}
         >
           <BrandBurnMorph
@@ -248,7 +245,6 @@ export function HeroSection(_props: HeroSectionProps) {
           />
         </motion.div>
 
-        {/* Lower slot: spaced below the logo, clear above the bottom volcanic ridge */}
         <motion.p
           initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -256,11 +252,13 @@ export function HeroSection(_props: HeroSectionProps) {
           style={{
             alignSelf: 'start',
             margin: 0,
-            marginTop: 'clamp(2.25rem, 5.5vh, 4rem)',
+            marginTop: 'clamp(1rem, 2.4vh, 1.65rem)',
             paddingInline: '1.25rem',
-            fontSize: 'clamp(1rem, 2.05vw, 1.45rem)',
-            fontWeight: 500,
-            color: 'rgba(247, 239, 230, 0.92)',
+            fontSize: 'clamp(0.95rem, 1.8vw, 1.35rem)',
+            fontWeight: 400,
+            letterSpacing: '0.02em',
+            color: 'rgba(247, 239, 230, 0.9)',
+            textShadow: '0 2px 12px rgba(0, 0, 0, 0.7)',
           }}
         >
           {BOTTOM_SUBTITLE}
