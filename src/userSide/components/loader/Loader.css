@@ -14,7 +14,7 @@
 }
 .ember-loader__scene {
   background: var(--loader-background);
-  --sun-disc-radius: max(13.5vw, 25vh);
+  --sun-disc-radius: max(11vw, 0vh);
 }
 .ember-loader__tunnel {
   z-index: 1;
@@ -131,6 +131,9 @@
 }
 
 @media (width < 768px) {
+  .ember-loader__scene {
+    --sun-disc-radius: min(21vw, 14vh);
+  }
 
   .ember-loader__star {
     inset: 0;

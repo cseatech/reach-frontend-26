@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import LightTunnel from './LightTunnel';
 import Galaxy from './Galaxy';
 import sunVideo from './sun-intro.mp4';
+import sunVideoMobile from './sun-intro-mobile.mp4';
 import reachMagma from './reach-magma.png';
 import './Loader.css';
 
@@ -170,11 +171,14 @@ export function Loader({ onComplete }: LoaderProps) {
             <video
               ref={sun}
               className="ember-loader__sun-video"
-              src={sunVideo}
               autoPlay
               playsInline
               preload="auto"
               aria-hidden="true"
+              src={typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches ? sunVideoMobile : sunVideo}
+              onCanPlay={(event) => {
+                void event.currentTarget.play().catch(() => {});
+              }}
               onEnded={() => {
                 videoEnded.current = true;
                 if (tunnelStart.current !== null && !reduced) return;
