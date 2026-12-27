@@ -1,43 +1,38 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   User,
   Mail,
   Phone,
-  // Building2, (Commented out - Update Profile disabled)
-  // GraduationCap, (Commented out - Update Profile disabled)
-  // Calendar, (Commented out - Update Profile disabled)
   KeyRound,
   Lock,
   Check,
   X,
   Hash,
   AlertCircle,
-  // Edit3, (Commented out - Update Profile disabled)
   LogOut,
   Loader2,
   Shield,
-  // Save, (Commented out - Update Profile disabled)
   QrCode,
   Trophy,
   Award,
   Download,
-  Sparkles,
   Zap,
   HelpCircle,
   CalendarDays,
   ChevronDown,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../../context/AuthContext";
 import { authAPI } from "../../services/api";
 import PasswordInput from "../components/general/PasswordInput";
+import "../styles/reachAuth.css";
 
 const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const auth = useAuth();
+  const shouldReduceMotion = useReducedMotion();
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState({
@@ -120,7 +115,7 @@ const ProfilePage: React.FC = () => {
   // ── Fetch participated events & certificates ──
   const fetchProfileData = useCallback(async () => {
     const cseaCode = auth.user?.csea_code;
-    if (!cseaCode ) return;
+    if (!cseaCode) return;
 
     // Fetch participated events
     setEventsLoading(true);
@@ -213,22 +208,6 @@ const ProfilePage: React.FC = () => {
     if (pos === 3) return "🥉";
     return "🏅";
   };
-  const getPositionGradient = (pos?: number | null, certType?: string) => {
-    if (certType === "Participation" || !pos)
-      return "from-cyan-500/15 via-blue-500/10 to-cyan-700/5";
-    if (pos === 1) return "from-amber-400/20 via-yellow-500/10 to-amber-600/5";
-    if (pos === 2) return "from-slate-300/20 via-gray-400/10 to-slate-500/5";
-    if (pos === 3) return "from-orange-400/20 via-amber-600/10 to-orange-700/5";
-    return "from-cyan-400/20 via-cyan-500/10 to-cyan-600/5";
-  };
-  const getPositionBorder = (pos?: number | null, certType?: string) => {
-    if (certType === "Participation" || !pos)
-      return "border-cyan-400/30 hover:border-cyan-300/60";
-    if (pos === 1) return "border-amber-400/40 hover:border-amber-400/70";
-    if (pos === 2) return "border-slate-400/40 hover:border-slate-300/70";
-    if (pos === 3) return "border-orange-400/40 hover:border-orange-400/70";
-    return "border-cyan-400/40 hover:border-cyan-400/70";
-  };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -271,69 +250,54 @@ const ProfilePage: React.FC = () => {
 
   if (!auth.user) {
     return (
-      <div className="min-h-screen pt-36 pb-24 px-4 flex items-center justify-center font-inter">
-        <div className="aquatic-card rounded-2xl p-8 border border-cyan-500/30 flex items-center gap-3 text-cyan-300">
-          <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
-          <span>Loading profile...</span>
+      <div className="reach-auth-page reach-auth-page--narrow">
+        <div className="reach-auth-card">
+          <div className="reach-profile-loading">
+            <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+            <span>Loading profile...</span>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 pt-32 pb-16 px-4 sm:px-6 lg:px-8 max-w-4xl w-full mx-auto font-inter flex flex-col">
-      {/* Top Breadcrumb & Action Bar */}
-      <div className="flex items-center justify-between mb-8 lg:hidden">
+    <div className="reach-auth-page reach-auth-page--profile">
+      {/* Top Action Bar (mobile / tablet) */}
+      <div className="reach-auth-topbar justify-end">
         <button
-          onClick={() => navigate("/")}
-          className="btn-pill-outline px-4 py-2 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-2 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_15px_rgba(0,240,255,0.15)]"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 text-cyan-400" />
-          <span>BACK TO HOME</span>
-        </button>
-
-        <button
-          className="px-4 py-2 rounded-full text-xs font-bold tracking-wider uppercase flex items-center gap-2 cursor-pointer bg-red-950/60 border border-red-500/40 text-red-300 hover:bg-red-900/60 hover:text-white transition-all shadow-[0_0_15px_rgba(239,68,68,0.2)]"
+          type="button"
+          className="reach-auth-btn reach-auth-btn--danger reach-auth-btn--sm"
           onClick={() => {
             auth.logout();
             navigate("/login", { replace: true });
           }}
         >
-          <LogOut className="w-3.5 h-3.5 text-red-400" />
-          <span>LOGOUT</span>
+          <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Logout</span>
         </button>
       </div>
 
-      <div className="aquatic-card rounded-3xl p-6 sm:p-10 border border-cyan-500/20 shadow-[0_10px_35px_rgba(0,10,30,0.6)] backdrop-blur-xl relative overflow-hidden space-y-8">
-        {/* Top accent glow line */}
-        <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-50" />
-
-        {/* Profile Header Card */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-cyan-500/15">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-cyan-950/80 border border-cyan-400/40 shadow-[0_0_25px_rgba(0,240,255,0.35)] flex items-center justify-center shrink-0">
-              <User className="w-8 h-8 text-cyan-400" />
+      <div className="reach-auth-card reach-auth-card--profile">
+        {/* Profile Header */}
+        <div className="reach-profile-header">
+          <div className="reach-profile-identity">
+            <div className="reach-profile-avatar" aria-hidden="true">
+              <User className="w-7 h-7" />
             </div>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full border border-cyan-400/40 bg-cyan-950/60 text-cyan-300">
-              PARTICIPANT
-                </span>
-              </div>
-              <h1 className="font-outfit text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">
+            <div className="min-w-0">
+              <span className="reach-profile-badge">Participant</span>
+              <h1 className="reach-profile-name">
                 {auth.user.name || formData.full_name}
               </h1>
-              <p className="text-slate-400 text-xs sm:text-sm font-light">
-                {auth.user.email}
-              </p>
+              <p className="reach-profile-email">{auth.user.email}</p>
             </div>
           </div>
-          { readOnlyData.csea_code && (
-            <div className="px-4 py-3 rounded-2xl bg-cyan-950/50 border border-cyan-400/40 shadow-[0_0_20px_rgba(0,240,255,0.2)] text-left sm:text-right">
-              <span className="text-[10px] font-mono uppercase text-cyan-300/80 tracking-widest block">
-                CSEA CODE
-              </span>
-              <span className="text-base sm:text-lg font-mono font-bold text-cyan-400 tracking-wider">
+
+          {readOnlyData.csea_code && (
+            <div className="reach-profile-code-box">
+              <span className="reach-profile-code-label">CSEA code</span>
+              <span className="reach-profile-code-value">
                 {readOnlyData.csea_code}
               </span>
             </div>
@@ -342,13 +306,20 @@ const ProfilePage: React.FC = () => {
 
         {/* Global Error Banner */}
         {auth.error && (
-          <div className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs px-4 py-3 rounded-xl flex items-center justify-between gap-2 shadow-[0_0_15px_rgba(239,68,68,0.2)]">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+          <div
+            role="alert"
+            className="reach-auth-alert reach-auth-alert--error reach-auth-alert--inline"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertCircle
+                className="w-4 h-4 reach-auth-alert--error-icon"
+                aria-hidden="true"
+              />
               <span>{auth.error}</span>
             </div>
             <button
-              className="text-red-400 hover:text-red-200 text-base font-bold px-1 transition-colors cursor-pointer"
+              type="button"
+              className="reach-auth-alert-close"
               onClick={() => auth.clearError()}
               aria-label="Close error"
             >
@@ -357,770 +328,805 @@ const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* Section 1: Account Information (Read-only) */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 pb-2 border-b border-cyan-500/15">
-            <Shield className="w-4 h-4 text-cyan-400" />
-            <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
-              Account Credentials
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <>
-                <div className="space-y-1">
-                  <label className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5">
-                    <Hash className="w-3.5 h-3.5 text-cyan-400" /> CSEA CODE
-                  </label>
-                  <div className="bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-cyan-300 font-mono">
-                    {readOnlyData.csea_code || "Not generated"}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5">
-                    <Hash className="w-3.5 h-3.5 text-cyan-400" /> Register
-                    Number
-                  </label>
-                  <div className="bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-slate-300 font-mono">
-                    {readOnlyData.register_number || "Not specified"}
-                  </div>
-                </div>
-              </>
-            <div className={`space-y-1 "sm:col-span-2`}>
-              <label className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-cyan-400" /> Registered Email
-                Address
-              </label>
-              <div className="bg-[#030e20]/80 border border-cyan-500/30 rounded-xl px-4 py-3 text-sm text-slate-300">
-                {readOnlyData.email}
-              </div>
+        {/* Section 1: Account Credentials */}
+        <section className="reach-profile-section">
+          <div className="reach-profile-section-head">
+            <div className="reach-profile-section-title-group">
+              <Shield className="w-4 h-4" aria-hidden="true" />
+              <h2 className="reach-profile-section-title">
+                Account credentials
+              </h2>
             </div>
           </div>
-        </div>
 
-        {/* Section 2: Personal Information (Read-only; Update Profile commented out) */}
-      
-          <div className="space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
-              <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-cyan-400" />
-                <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
-                  Personal Information
-                </h2>
-              </div>
-              
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="reach-profile-data-box">
+              <span className="reach-profile-data-label inline-flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>CSEA code</span>
+              </span>
+              <p className="reach-profile-data-value reach-profile-data-value--accent">
+                {readOnlyData.csea_code || "Not generated"}
+              </p>
             </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                    Full Name
-                  </span>
-                  <p className="text-sm font-semibold text-white">
-                    {formData.full_name || "Not specified"}
-                  </p>
-                </div>
 
-              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                  Phone Number
-                </span>
-                <p className="text-sm font-semibold text-white">
-                  {formData.phone || "Not specified"}
-                </p>
-              </div>
-
-              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                  College
-                </span>
-                <p className="text-sm font-semibold text-white">
-                  {formData.college || "Not specified"}
-                </p>
-              </div>
-
-              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                  Department
-                </span>
-                <p className="text-sm font-semibold text-white">
-                  {formData.department || "Not specified"}
-                </p>
-              </div>
-
-              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                  Year of Study
-                </span>
-                <p className="text-sm font-semibold text-white">
-                  {formData.year}{" "}
-                  {formData.year === 1
-                    ? "st"
-                    : formData.year === 2
-                      ? "nd"
-                      : formData.year === 3
-                        ? "rd"
-                        : "th"}{" "}
-                  Year
-                </p>
-              </div>
-
-              <div className="bg-[#020b18]/60 border border-cyan-500/15 rounded-2xl p-4">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/70 block mb-1">
-                  Gender
-                </span>
-                <p className="text-sm font-semibold text-white">
-                  {formData.gender || "Not specified"}
-                </p>
-              </div>
+            <div className="reach-profile-data-box">
+              <span className="reach-profile-data-label inline-flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Register number</span>
+              </span>
+              <p className="reach-profile-data-value reach-profile-data-value--mono">
+                {readOnlyData.register_number || "Not specified"}
+              </p>
             </div>
-            {/* )} */}
+
+            <div className="reach-profile-data-box sm:col-span-2">
+              <span className="reach-profile-data-label inline-flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Registered email address</span>
+              </span>
+              <p className="reach-profile-data-value">{readOnlyData.email}</p>
+            </div>
           </div>
-        
+        </section>
 
-        {/* ═══════════════════════════════════════════════════════════ */}
-        {/* Section: QR Code — Beautiful glowing card                 */}
-        {/* ═══════════════════════════════════════════════════════════ */}
-        { readOnlyData.csea_code && (
-          <div className="space-y-4">
+        {/* Section 2: Personal Information */}
+        <section className="reach-profile-section">
+          <div className="reach-profile-section-head">
+            <div className="reach-profile-section-title-group">
+              <User className="w-4 h-4" aria-hidden="true" />
+              <h2 className="reach-profile-section-title">
+                Personal information
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div className="reach-profile-data-box">
+              <span className="reach-profile-data-label">Full name</span>
+              <p className="reach-profile-data-value">
+                {formData.full_name || "Not specified"}
+              </p>
+            </div>
+
+            <div className="reach-profile-data-box">
+              <span className="reach-profile-data-label">Phone number</span>
+              <p className="reach-profile-data-value reach-profile-data-value--mono">
+                {formData.phone || "Not specified"}
+              </p>
+            </div>
+
+            <div className="reach-profile-data-box">
+              <span className="reach-profile-data-label">College</span>
+              <p className="reach-profile-data-value">
+                {formData.college || "Not specified"}
+              </p>
+            </div>
+
+            <div className="reach-profile-data-box">
+              <span className="reach-profile-data-label">Department</span>
+              <p className="reach-profile-data-value">
+                {formData.department || "Not specified"}
+              </p>
+            </div>
+
+            <div className="reach-profile-data-box">
+              <span className="reach-profile-data-label">Year of study</span>
+              <p className="reach-profile-data-value">
+                {formData.year}{" "}
+                {formData.year === 1
+                  ? "st"
+                  : formData.year === 2
+                    ? "nd"
+                    : formData.year === 3
+                      ? "rd"
+                      : "th"}{" "}
+                Year
+              </p>
+            </div>
+
+            <div className="reach-profile-data-box">
+              <span className="reach-profile-data-label">Gender</span>
+              <p className="reach-profile-data-value">
+                {formData.gender || "Not specified"}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 3: QR Pass */}
+        {readOnlyData.csea_code && (
+          <section className="reach-profile-section">
             <button
+              type="button"
               onClick={() => setShowQrCode(!showQrCode)}
-              className="flex items-center justify-between w-full pb-2 border-b border-cyan-500/15 cursor-pointer group"
+              aria-expanded={showQrCode}
+              className="reach-profile-section-head reach-profile-section-head--interactive"
             >
-              <div className="flex items-center gap-2">
-                <QrCode className="w-4 h-4 text-cyan-400" />
-                <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
-                  Your QR Pass
-                </h2>
-                
+              <div className="reach-profile-section-title-group">
+                <QrCode className="w-4 h-4" aria-hidden="true" />
+                <h2 className="reach-profile-section-title">Your QR pass</h2>
               </div>
-              <motion.div
-                animate={{ rotate: showQrCode ? 180 : 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                
-                <ChevronDown className="w-4 h-4 text-cyan-400/60 group-hover:text-cyan-400 transition-colors" />
-              </motion.div>
+              <ChevronDown
+                className={`w-4 h-4 reach-profile-chevron ${
+                  showQrCode ? "reach-profile-chevron--open" : ""
+                }`}
+                aria-hidden="true"
+              />
             </button>
 
-            <AnimatePresence>
-              <span className=" text-l text-red-700 font-extrabold font-admin pr-2">NOTE : </span>
-              <span className="text-xs font-mono uppercase tracking-wider text-cyan-300 pl-2">
-                  Take a Screenshot , you need this to participate in the events
-                </span>
+            <div className="reach-profile-note">
+              <strong>Note:</strong> Take a screenshot — you need this QR pass
+              to participate in the events.
+            </div>
+
+            <AnimatePresence initial={false}>
               {showQrCode && (
                 <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3, ease: "easeInOut" }}
+                  initial={
+                    shouldReduceMotion ? { opacity: 1 } : { opacity: 0, height: 0 }
+                  }
+                  animate={
+                    shouldReduceMotion
+                      ? { opacity: 1 }
+                      : { opacity: 1, height: "auto" }
+                  }
+                  exit={
+                    shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }
+                  }
+                  transition={{
+                    duration: shouldReduceMotion ? 0 : 0.25,
+                    ease: "easeInOut",
+                  }}
                   className="overflow-hidden"
                 >
-                  <div className="flex flex-col items-center py-6">
-                    {/* QR Card with glow */}
-                    <div className="relative group">
-                      {/* Outer glow ring */}
-                      <div className="absolute -inset-3 bg-linear-to-r from-cyan-500/20 via-blue-500/20 to-purple-500/20 rounded-3xl blur-xl opacity-60 group-hover:opacity-100 transition-opacity duration-500" />
+                  <div className="reach-profile-qr-wrap">
+                    <div className="reach-profile-qr-frame">
+                      <div className="reach-profile-qr-canvas">
+                        <QRCodeSVG
+                          value={readOnlyData.csea_code}
+                          size={180}
+                          level="H"
+                          bgColor="#F7EFE6"
+                          fgColor="#0F0E0D"
+                        />
+                      </div>
 
-                      {/* QR Container */}
-                      <div className="relative bg-linear-to-br from-[#0a1628] to-[#061020] rounded-2xl p-6 border border-cyan-500/30 shadow-[0_0_30px_rgba(0,240,255,0.12)] group-hover:shadow-[0_0_50px_rgba(0,240,255,0.2)] transition-all duration-500">
-                        {/* Inner white box for QR */}
-                        <div className="bg-white rounded-xl p-4 shadow-inner">
-                          <QRCodeSVG
-                            value={readOnlyData.csea_code}
-                            size={180}
-                            level="H"
-                            // includeMargin={false}
-                            bgColor="#ffffff"
-                            fgColor="#0a1628"
-                          />
-                        </div>
-
-                        {/* Code label below QR */}
-                        <div className="mt-4 text-center">
-                          <p className="text-[10px] font-mono uppercase tracking-[3px] text-cyan-400/60 mb-1">
-                            CSEA CODE
-                          </p>
-                          <p className="text-lg font-mono font-black text-cyan-400 tracking-[6px]">
-                            {readOnlyData.csea_code}
-                          </p>
-                        </div>
+                      <div className="reach-profile-qr-meta">
+                        <span className="reach-profile-code-label">
+                          CSEA code
+                        </span>
+                        <p className="reach-profile-qr-code">
+                          {readOnlyData.csea_code}
+                        </p>
                       </div>
                     </div>
 
-                    {/* Caption */}
-                    <p className="mt-4 text-xs text-slate-500 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-cyan-400/50" />
+                    <p
+                      className="mt-3 text-sm m-0"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
                       Scan at the venue for instant check-in
                     </p>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
+          </section>
         )}
 
-        {/* ═══════════════════════════════════════════════════════════ */}
-        {/* Section: Participated Events — Event cards grid           */}
-        {/* ═══════════════════════════════════════════════════════════ */}
-          <div className="space-y-4">
-            <button
-              onClick={() => setExpandedEvents(!expandedEvents)}
-              className="flex items-center justify-between w-full pb-2 border-b border-cyan-500/15 cursor-pointer group"
-            >
-              <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-cyan-400" />
-                <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
-                  Participated Events
-                </h2>
-                {!eventsLoading && participatedEvents.length > 0 && (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-400/30 text-cyan-400">
-                    {participatedEvents.length}
-                  </span>
-                )}
-              </div>
-              <motion.div
-                animate={{ rotate: expandedEvents ? 180 : 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <ChevronDown className="w-4 h-4 text-cyan-400/60 group-hover:text-cyan-400 transition-colors" />
-              </motion.div>
-            </button>
+        {/* Section 4: Participated Events */}
+        <section className="reach-profile-section">
+          <button
+            type="button"
+            onClick={() => setExpandedEvents(!expandedEvents)}
+            aria-expanded={expandedEvents}
+            className="reach-profile-section-head reach-profile-section-head--interactive"
+          >
+            <div className="reach-profile-section-title-group">
+              <Zap className="w-4 h-4" aria-hidden="true" />
+              <h2 className="reach-profile-section-title">
+                Participated events
+              </h2>
+              {!eventsLoading && participatedEvents.length > 0 && (
+                <span className="reach-profile-count-badge">
+                  {participatedEvents.length}
+                </span>
+              )}
+            </div>
+            <ChevronDown
+              className={`w-4 h-4 reach-profile-chevron ${
+                expandedEvents ? "reach-profile-chevron--open" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
 
-            <AnimatePresence>
-              {expandedEvents && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3, ease: "easeInOut" }}
-                  className="overflow-hidden"
-                >
-                  {eventsLoading ? (
-                    <div className="flex items-center justify-center py-10 gap-3 text-cyan-300/60">
-                      <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
-                      <span className="text-sm">Loading events...</span>
+          <AnimatePresence initial={false}>
+            {expandedEvents && (
+              <motion.div
+                initial={
+                  shouldReduceMotion ? { opacity: 1 } : { opacity: 0, height: 0 }
+                }
+                animate={
+                  shouldReduceMotion
+                    ? { opacity: 1 }
+                    : { opacity: 1, height: "auto" }
+                }
+                exit={
+                  shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }
+                }
+                transition={{
+                  duration: shouldReduceMotion ? 0 : 0.25,
+                  ease: "easeInOut",
+                }}
+                className="overflow-hidden"
+              >
+                {eventsLoading ? (
+                  <div className="reach-profile-loading">
+                    <Loader2
+                      className="w-4 h-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    <span>Loading events...</span>
+                  </div>
+                ) : participatedEvents.length === 0 ? (
+                  <div className="reach-profile-empty">
+                    <div className="reach-profile-empty-icon" aria-hidden="true">
+                      <CalendarDays className="w-6 h-6" />
                     </div>
-                  ) : participatedEvents.length === 0 ? (
-                    <div className="text-center py-10">
-                      <div className="w-14 h-14 rounded-2xl bg-cyan-950/40 border border-cyan-500/20 flex items-center justify-center mx-auto mb-3">
-                        <CalendarDays className="w-7 h-7 text-cyan-400/40" />
-                      </div>
-                      <p className="text-sm text-slate-400">
-                        No events registered yet
-                      </p>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Events you participate in will appear here
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {participatedEvents.map((event: any, idx: number) => (
-                        <motion.div
-                          key={`${event.event_id}-${idx}`}
-                          initial={{ opacity: 0, y: 12 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.3, delay: idx * 0.05 }}
-                          className="group relative bg-linear-to-br from-[#0a1628]/80 to-[#061020]/80 rounded-2xl p-4 border border-cyan-500/15 hover:border-cyan-400/40 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.1)] cursor-default"
-                        >
-                          <div className="flex justify-between w-full">
-                            {/* Event name */}
-                            <h3 className="text-sm font-semibold text-white group-hover:text-cyan-200 transition-colors leading-snug">
+                    <p
+                      className="text-sm font-medium m-0"
+                      style={{ color: "var(--color-light)" }}
+                    >
+                      No events registered yet
+                    </p>
+                    <p className="text-sm mt-1 mb-0">
+                      Events you participate in will appear here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {participatedEvents.map((event: any, idx: number) => (
+                      <div
+                        key={`${event.event_id}-${idx}`}
+                        className="reach-profile-event-card flex flex-col justify-between gap-3"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <h3
+                              className="text-base font-medium leading-snug m-0 break-words"
+                              style={{ color: "var(--color-light)" }}
+                            >
                               {event.event_name}
                             </h3>
-
-                            {/* Event type badge */}
-                            <div className="flex items-start justify-between mb-2.5">
-                              <span
-                                className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border ${
-                                  event.event_type === "Tech"
-                                    ? "bg-emerald-950/60 border-emerald-500/30 text-emerald-400"
-                                    : "bg-purple-950/60 border-purple-500/30 text-purple-400"
-                                }`}
-                              >
-                                {event.event_type || "Event"}
-                              </span>
-                            </div>
+                            <span
+                              className={`reach-profile-tag shrink-0 ${
+                                event.event_type === "Tech"
+                                  ? "reach-profile-tag--tech"
+                                  : ""
+                              }`}
+                            >
+                              {event.event_type || "Event"}
+                            </span>
                           </div>
 
-                          {/* Prize info */}
                           {event.prize && (
-                            <p className="text-[11px] text-cyan-400/60 mt-1.5 font-mono">
+                            <p
+                              className="text-xs mt-2 mb-0 font-mono"
+                              style={{ color: "var(--color-accent)" }}
+                            >
                               ₹{event.prize.toLocaleString()} Prize Pool
                             </p>
                           )}
+                        </div>
 
-                          {/* Certificate download actions (Participation & Winner if awarded) */}
-                          <div className="mt-3 pt-2.5 border-t border-cyan-500/10 flex flex-wrap items-center justify-center gap-2">
-                            {certificates.some(
-                              (c: any) =>
-                                c.event_id === event.event_id &&
-                                c.certificate_type === "Appreciation",
-                            ) && (
-                              <button
-                                onClick={() =>
-                                  handleCertificateDownload(
-                                    event.event_id,
-                                    "appreciation",
-                                    event.event_name,
-                                  )
-                                }
-                                disabled={
-                                  downloadingCert ===
-                                  `${event.event_id}-appreciation`
-                                }
-                                className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all duration-300 bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:border-amber-400/70 hover:text-white hover:shadow-[0_0_10px_rgba(245,158,11,0.25)] active:scale-95 cursor-pointer disabled:opacity-50"
-                                title="Download Winner / Appreciation Certificate"
-                              >
-                                {downloadingCert ===
-                                `${event.event_id}-appreciation` ? (
-                                  <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
-                                ) : (
-                                  <Trophy className="w-3 h-3 text-amber-400" />
-                                )}
-                                <span>
-                                  {downloadingCert ===
-                                  `${event.event_id}-appreciation`
-                                    ? "Downloading..."
-                                    : "Winner Certificate"}
-                                </span>
-                              </button>
-                            )}
-
-                            {/* Participation certificate download button */}
+                        <div
+                          className="pt-3 flex flex-wrap items-center gap-2"
+                          style={{
+                            borderTop: "var(--border-width) solid var(--border-default)",
+                          }}
+                        >
+                          {certificates.some(
+                            (c: any) =>
+                              c.event_id === event.event_id &&
+                              c.certificate_type === "Appreciation",
+                          ) && (
                             <button
+                              type="button"
                               onClick={() =>
                                 handleCertificateDownload(
                                   event.event_id,
-                                  "participation",
+                                  "appreciation",
                                   event.event_name,
                                 )
                               }
                               disabled={
                                 downloadingCert ===
-                                `${event.event_id}-participation`
+                                `${event.event_id}-appreciation`
                               }
-                              className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all duration-300 bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 hover:border-cyan-400/60 hover:text-white hover:shadow-[0_0_10px_rgba(0,240,255,0.2)] active:scale-95 cursor-pointer disabled:opacity-50"
-                              title="Download Participation Certificate"
+                              className="reach-auth-btn reach-auth-btn--accent reach-auth-btn--sm flex-1"
+                              title="Download Winner / Appreciation Certificate"
                             >
                               {downloadingCert ===
-                              `${event.event_id}-participation` ? (
-                                <Loader2 className="w-3 h-3 animate-spin text-cyan-400" />
+                              `${event.event_id}-appreciation` ? (
+                                <Loader2
+                                  className="w-3.5 h-3.5 animate-spin"
+                                  aria-hidden="true"
+                                />
                               ) : (
-                                <Download className="w-3 h-3 text-cyan-400" />
+                                <Trophy
+                                  className="w-3.5 h-3.5"
+                                  aria-hidden="true"
+                                />
                               )}
                               <span>
                                 {downloadingCert ===
-                                `${event.event_id}-participation`
+                                `${event.event_id}-appreciation`
                                   ? "Downloading..."
-                                  : "Participation Certificate"}
+                                  : "Winner certificate"}
                               </span>
                             </button>
-                          </div>
+                          )}
 
-                          {/* Subtle shine effect on hover */}
-                          <div className="absolute inset-0 rounded-2xl bg-linear-to-r from-transparent via-cyan-400/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-                        </motion.div>
-                      ))}
-                    </div>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        
-
-        {/* ═══════════════════════════════════════════════════════════ */}
-        {/* Section: Won Events & Certificates — Trophy cards          */}
-        {/* ═══════════════════════════════════════════════════════════ */}
-          <div className="space-y-4">
-            <button
-              onClick={() => setExpandedCerts(!expandedCerts)}
-              className="flex items-center justify-between w-full pb-2 border-b border-cyan-500/15 cursor-pointer group"
-            >
-              <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-amber-400" />
-                <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
-                  Certificates & Awards
-                </h2>
-                {!certsLoading && certificates.length > 0 && (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-950/60 border border-amber-400/30 text-amber-400">
-                    {certificates.length}
-                  </span>
-                )}
-              </div>
-              <motion.div
-                animate={{ rotate: expandedCerts ? 180 : 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <ChevronDown className="w-4 h-4 text-cyan-400/60 group-hover:text-cyan-400 transition-colors" />
-              </motion.div>
-            </button>
-
-            <AnimatePresence>
-              {expandedCerts && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3, ease: "easeInOut" }}
-                  className="overflow-hidden"
-                >
-                  {certsLoading ? (
-                    <div className="flex items-center justify-center py-10 gap-3 text-cyan-300/60">
-                      <Loader2 className="w-5 h-5 animate-spin text-amber-400" />
-                      <span className="text-sm">Loading certificates...</span>
-                    </div>
-                  ) : certificates.length === 0 ? (
-                    <div className="text-center py-10">
-                      <div className="w-14 h-14 rounded-2xl bg-amber-950/30 border border-amber-500/20 flex items-center justify-center mx-auto mb-3">
-                        <Award className="w-7 h-7 text-amber-400/40" />
-                      </div>
-                      <p className="text-sm text-slate-400">
-                        No certificates yet
-                      </p>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Win events to earn certificates and trophies!
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {certificates.map((cert: any, idx: number) => {
-                        const isParticipation =
-                          cert.certificate_type === "Participation";
-                        const certTypeParam = isParticipation
-                          ? "participation"
-                          : "appreciation";
-                        const downloadKey = `${cert.event_id}-${certTypeParam}`;
-                        const isDownloading = downloadingCert === downloadKey;
-
-                        return (
-                          <motion.div
-                            key={`${cert.event_name}-${cert.certificate_type}-${idx}`}
-                            initial={{ opacity: 0, x: -16 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.35, delay: idx * 0.08 }}
-                            className={`group relative rounded-2xl p-4 sm:p-5 border transition-all duration-300 cursor-default bg-linear-to-r ${getPositionGradient(cert.position, cert.certificate_type)} ${getPositionBorder(cert.position, cert.certificate_type)} hover:shadow-lg`}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCertificateDownload(
+                                event.event_id,
+                                "participation",
+                                event.event_name,
+                              )
+                            }
+                            disabled={
+                              downloadingCert ===
+                              `${event.event_id}-participation`
+                            }
+                            className="reach-auth-btn reach-auth-btn--outline reach-auth-btn--sm flex-1"
+                            title="Download Participation Certificate"
                           >
-                            <div className="flex items-center gap-4">
-                              <div className="relative shrink-0">
-                                <div
-                                  className={`w-14 h-14 rounded-xl flex items-center justify-center text-2xl ${
-                                    isParticipation
-                                      ? "bg-cyan-500/15 shadow-[0_0_15px_rgba(6,182,212,0.15)]"
-                                      : cert.position === 1
-                                        ? "bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.2)]"
-                                        : cert.position === 2
-                                          ? "bg-slate-400/15 shadow-[0_0_20px_rgba(148,163,184,0.15)]"
-                                          : cert.position === 3
-                                            ? "bg-orange-500/15 shadow-[0_0_20px_rgba(249,115,22,0.15)]"
-                                            : "bg-cyan-500/15"
-                                  }`}
-                                >
-                                  {getPositionEmoji(
-                                    cert.position,
-                                    cert.certificate_type,
-                                  )}
-                                </div>
-                                {cert.position === 1 && !isParticipation && (
-                                  <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-amber-400 animate-pulse" />
-                                )}
-                              </div>
+                            {downloadingCert ===
+                            `${event.event_id}-participation` ? (
+                              <Loader2
+                                className="w-3.5 h-3.5 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Download
+                                className="w-3.5 h-3.5"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>
+                              {downloadingCert ===
+                              `${event.event_id}-participation`
+                                ? "Downloading..."
+                                : "Participation cert"}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
 
-                              <div className="flex-1 min-w-0">
-                                <h3 className="text-sm sm:text-base font-bold text-white truncate group-hover:text-cyan-100 transition-colors">
-                                  {cert.event_name}
-                                </h3>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <span
-                                    className={`text-xs font-semibold ${
-                                      isParticipation
-                                        ? "text-cyan-300"
-                                        : cert.position === 1
-                                          ? "text-amber-400"
-                                          : cert.position === 2
-                                            ? "text-slate-300"
-                                            : cert.position === 3
-                                              ? "text-orange-400"
-                                              : "text-cyan-400"
-                                    }`}
-                                  >
-                                    {getPositionLabel(
-                                      cert.position,
-                                      cert.certificate_type,
-                                    )}
-                                  </span>
-                                </div>
-                              </div>
+        {/* Section 5: Certificates & Awards */}
+        <section className="reach-profile-section">
+          <button
+            type="button"
+            onClick={() => setExpandedCerts(!expandedCerts)}
+            aria-expanded={expandedCerts}
+            className="reach-profile-section-head reach-profile-section-head--interactive"
+          >
+            <div className="reach-profile-section-title-group">
+              <Trophy className="w-4 h-4" aria-hidden="true" />
+              <h2 className="reach-profile-section-title">
+                Certificates &amp; awards
+              </h2>
+              {!certsLoading && certificates.length > 0 && (
+                <span className="reach-profile-count-badge">
+                  {certificates.length}
+                </span>
+              )}
+            </div>
+            <ChevronDown
+              className={`w-4 h-4 reach-profile-chevron ${
+                expandedCerts ? "reach-profile-chevron--open" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
 
-                              <button
-                                onClick={() =>
-                                  handleCertificateDownload(
-                                    cert.event_id,
-                                    certTypeParam,
-                                    cert.event_name,
-                                  )
-                                }
-                                disabled={isDownloading}
-                                className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all duration-300 ${
-                                  isDownloading
-                                    ? "bg-cyan-950/40 border border-cyan-500/20 text-cyan-400/50"
-                                    : "bg-linear-to-r from-cyan-950/60 to-cyan-900/40 border border-cyan-500/30 text-cyan-300 hover:border-cyan-400/60 hover:text-white hover:shadow-[0_0_15px_rgba(0,240,255,0.2)] active:scale-95"
-                                }`}
-                              >
-                                {isDownloading ? (
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                ) : (
-                                  <Download className="w-3.5 h-3.5" />
-                                )}
-                                <span className="hidden sm:inline">
-                                  {isDownloading
-                                    ? "Downloading..."
-                                    : "Download"}
-                                </span>
-                              </button>
+          <AnimatePresence initial={false}>
+            {expandedCerts && (
+              <motion.div
+                initial={
+                  shouldReduceMotion ? { opacity: 1 } : { opacity: 0, height: 0 }
+                }
+                animate={
+                  shouldReduceMotion
+                    ? { opacity: 1 }
+                    : { opacity: 1, height: "auto" }
+                }
+                exit={
+                  shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }
+                }
+                transition={{
+                  duration: shouldReduceMotion ? 0 : 0.25,
+                  ease: "easeInOut",
+                }}
+                className="overflow-hidden"
+              >
+                {certsLoading ? (
+                  <div className="reach-profile-loading">
+                    <Loader2
+                      className="w-4 h-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    <span>Loading certificates...</span>
+                  </div>
+                ) : certificates.length === 0 ? (
+                  <div className="reach-profile-empty">
+                    <div className="reach-profile-empty-icon" aria-hidden="true">
+                      <Award className="w-6 h-6" />
+                    </div>
+                    <p
+                      className="text-sm font-medium m-0"
+                      style={{ color: "var(--color-light)" }}
+                    >
+                      No certificates yet
+                    </p>
+                    <p className="text-sm mt-1 mb-0">
+                      Win events to earn certificates and trophies.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {certificates.map((cert: any, idx: number) => {
+                      const isParticipation =
+                        cert.certificate_type === "Participation";
+                      const certTypeParam = isParticipation
+                        ? "participation"
+                        : "appreciation";
+                      const downloadKey = `${cert.event_id}-${certTypeParam}`;
+                      const isDownloading = downloadingCert === downloadKey;
+
+                      return (
+                        <div
+                          key={`${cert.event_name}-${cert.certificate_type}-${idx}`}
+                          className="reach-profile-cert-card flex flex-col sm:flex-row sm:items-center gap-3.5"
+                        >
+                          <div className="flex items-center gap-3.5 flex-1 min-w-0">
+                            <div
+                              className={`reach-profile-cert-icon ${
+                                !isParticipation && cert.position === 1
+                                  ? "reach-profile-cert-icon--gold"
+                                  : "reach-profile-cert-icon--secondary"
+                              }`}
+                              aria-hidden="true"
+                            >
+                              {getPositionEmoji(
+                                cert.position,
+                                cert.certificate_type,
+                              )}
                             </div>
 
-                            <div className="absolute inset-0 rounded-2xl bg-linear-to-r from-transparent via-white/2 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-                          </motion.div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        
+                            <div className="flex-1 min-w-0">
+                              <h3
+                                className="text-base font-medium m-0 truncate"
+                                style={{ color: "var(--color-light)" }}
+                              >
+                                {cert.event_name}
+                              </h3>
+                              <p
+                                className="text-xs font-mono uppercase tracking-wider mt-1 mb-0"
+                                style={{
+                                  color: isParticipation
+                                    ? "var(--text-secondary)"
+                                    : "var(--color-accent)",
+                                }}
+                              >
+                                {getPositionLabel(
+                                  cert.position,
+                                  cert.certificate_type,
+                                )}
+                              </p>
+                            </div>
+                          </div>
 
-        {/* Section 3: Contact for Certificate Queries */}
-          <div className="space-y-4 pt-2">
-            <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
-              <div className="flex items-center gap-2">
-                <HelpCircle className="w-4 h-4 text-cyan-400" />
-                <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
-                  Contact for Queries
-                </h2>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-400 font-light">
-              For any queries or issues related to certificates, please contact:
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {[
-                { name: "Siva Sanjay", phone: "+91 7871610716" },
-                { name: "Shevaani", phone: "+91 8270005275" },
-              ].map((contact) => (
-                <a
-                  key={contact.name}
-                  href={`tel:${contact.phone}`}
-                  className="group relative flex items-center justify-between p-4 rounded-2xl bg-[#020b18]/60 border border-cyan-500/15 hover:border-cyan-400/40 hover:bg-cyan-950/30 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.1)] overflow-hidden"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-105 group-hover:bg-cyan-500/20 group-hover:border-cyan-400/40 transition-all shrink-0 shadow-[0_0_10px_rgba(0,240,255,0.1)]">
-                      <Phone className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-white group-hover:text-cyan-200 transition-colors">
-                        {contact.name}
-                      </h3>
-                      <p className="text-xs font-mono text-cyan-400/80 mt-0.5 flex items-center gap-1.5">
-                        <span>{contact.phone}</span>
-                      </p>
-                    </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCertificateDownload(
+                                cert.event_id,
+                                certTypeParam,
+                                cert.event_name,
+                              )
+                            }
+                            disabled={isDownloading}
+                            className="reach-auth-btn reach-auth-btn--outline shrink-0 w-full sm:w-auto"
+                          >
+                            {isDownloading ? (
+                              <Loader2
+                                className="w-4 h-4 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Download
+                                className="w-4 h-4"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>
+                              {isDownloading ? "Downloading..." : "Download"}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
 
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono uppercase tracking-wider bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 group-hover:border-cyan-400/60 group-hover:text-white group-hover:shadow-[0_0_12px_rgba(0,240,255,0.25)] transition-all shrink-0">
-                    <Phone className="w-3 h-3 text-cyan-400" />
-                    <span>Call</span>
-                  </div>
-                </a>
-              ))}
+        {/* Section 6: Contact for Certificate Queries */}
+        <section className="reach-profile-section">
+          <div className="reach-profile-section-head">
+            <div className="reach-profile-section-title-group">
+              <HelpCircle className="w-4 h-4" aria-hidden="true" />
+              <h2 className="reach-profile-section-title">
+                Contact for queries
+              </h2>
             </div>
           </div>
-        
 
-        {/* Section 3: Security & Password Change */}
+          <p
+            className="text-sm m-0"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            For any queries or issues related to certificates, please contact:
+          </p>
 
-            <div className="space-y-4 pt-2">
-          <div className="flex items-center justify-between pb-2 border-b border-cyan-500/15">
-            <div className="flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-cyan-400" />
-              <h2 className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
-                Security & Password
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {[
+              { name: "Siva Sanjay", phone: "+91 7871610716" },
+              { name: "Shevaani", phone: "+91 8270005275" },
+            ].map((contact) => (
+              <a
+                key={contact.name}
+                href={`tel:${contact.phone}`}
+                className="reach-profile-contact-card"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className="reach-profile-empty-icon m-0 shrink-0"
+                    style={{ margin: 0, width: "2.5rem", height: "2.5rem" }}
+                    aria-hidden="true"
+                  >
+                    <Phone className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3
+                      className="text-sm font-medium m-0"
+                      style={{ color: "var(--color-light)" }}
+                    >
+                      {contact.name}
+                    </h3>
+                    <p
+                      className="text-xs font-mono mt-0.5 mb-0"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {contact.phone}
+                    </p>
+                  </div>
+                </div>
+
+                <span className="reach-profile-tag shrink-0">Call</span>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        {/* Section 7: Security & Password */}
+        <section className="reach-profile-section">
+          <div className="reach-profile-section-head">
+            <div className="reach-profile-section-title-group">
+              <KeyRound className="w-4 h-4" aria-hidden="true" />
+              <h2 className="reach-profile-section-title">
+                Security &amp; password
               </h2>
             </div>
             {!showPasswordForm && (
               <button
-                className="btn-pill-outline px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer hover:border-cyan-400 hover:text-white transition-all shadow-[0_0_12px_rgba(0,240,255,0.15)]"
+                type="button"
+                className="reach-auth-btn reach-auth-btn--outline reach-auth-btn--sm"
                 onClick={() => {
                   setPasswordMessage({ type: "", text: "" });
                   setShowPasswordForm(true);
                 }}
               >
-                <Lock className="w-3 h-3 text-cyan-400" />
-                <span>Change Password</span>
+                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Change password</span>
               </button>
             )}
           </div>
 
-            {passwordMessage.text && (
-              <div
-                className={`border text-xs px-4 py-3 rounded-xl flex items-center gap-2 shadow-lg ${
-                  passwordMessage.type === "success"
-                    ? "bg-emerald-950/60 border-emerald-500/40 text-emerald-200"
-                    : "bg-red-950/60 border-red-500/40 text-red-200"
-                }`}
-              >
+          {passwordMessage.text && (
+            <div
+              role="status"
+              className={`reach-auth-alert reach-auth-alert--inline ${
+                passwordMessage.type === "success"
+                  ? "reach-auth-alert--success"
+                  : "reach-auth-alert--error"
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
                 {passwordMessage.type === "success" ? (
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <Check
+                    className="w-4 h-4 reach-auth-alert--success-icon"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                  <AlertCircle
+                    className="w-4 h-4 reach-auth-alert--error-icon"
+                    aria-hidden="true"
+                  />
                 )}
                 <span>{passwordMessage.text}</span>
               </div>
-            )}
+            </div>
+          )}
 
-            {showPasswordForm && (
-              <form
-                onSubmit={handlePasswordChange}
-                className="space-y-5 p-5 rounded-2xl bg-[#020b18]/60 border border-cyan-500/20"
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <label
-                      htmlFor="oldPassword"
-                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                    >
-                      <Lock className="w-3.5 h-3.5 text-cyan-400" /> Current
-                      Password
-                    </label>
-                    <PasswordInput
-                      id="oldPassword"
-                      value={passwordForm.oldPassword}
-                      onChange={(e) =>
-                        setPasswordForm((prev) => ({
-                          ...prev,
-                          oldPassword: e.target.value,
-                        }))
-                      }
-                      required
-                      placeholder="Enter current password"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="newPassword"
-                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                    >
-                      <Lock className="w-3.5 h-3.5 text-cyan-400" /> New
-                      Password
-                    </label>
-                    <PasswordInput
-                      id="newPassword"
-                      value={passwordForm.newPassword}
-                      onChange={(e) =>
-                        setPasswordForm((prev) => ({
-                          ...prev,
-                          newPassword: e.target.value,
-                        }))
-                      }
-                      required
-                      placeholder="Enter new password"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="confirmPassword"
-                      className="text-xs font-mono uppercase tracking-wider text-cyan-300/80 flex items-center gap-1.5"
-                    >
-                      <Lock className="w-3.5 h-3.5 text-cyan-400" /> Confirm New
-                      Password
-                    </label>
-                    <PasswordInput
-                      id="confirmPassword"
-                      value={passwordForm.confirmPassword}
-                      onChange={(e) =>
-                        setPasswordForm((prev) => ({
-                          ...prev,
-                          confirmPassword: e.target.value,
-                        }))
-                      }
-                      required
-                      placeholder="Confirm new password"
-                    />
-                    {passwordForm.confirmPassword &&
-                      passwordForm.newPassword !==
-                        passwordForm.confirmPassword && (
-                        <div className="flex items-center gap-1.5 text-red-400 text-xs mt-1">
-                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                          <span>
-                            New password and confirm new password do not match
-                          </span>
-                        </div>
-                      )}
-                  </div>
+          {showPasswordForm && (
+            <form
+              onSubmit={handlePasswordChange}
+              className="reach-profile-password-panel reach-auth-form"
+            >
+              <div className="reach-auth-form--grid">
+                <div className="reach-auth-field reach-auth-col-span-2">
+                  <label htmlFor="oldPassword" className="reach-auth-label">
+                    <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Current password</span>
+                  </label>
+                  <PasswordInput
+                    id="oldPassword"
+                    value={passwordForm.oldPassword}
+                    onChange={(e) =>
+                      setPasswordForm((prev) => ({
+                        ...prev,
+                        oldPassword: e.target.value,
+                      }))
+                    }
+                    required
+                    placeholder="Enter current password"
+                    className="reach-auth-input reach-auth-password-input"
+                    toggleClassName="reach-auth-password-toggle"
+                  />
                 </div>
 
-                {passwordForm.newPassword && (
-                  <div className="p-3.5 rounded-xl bg-[#030e20]/80 border border-cyan-500/20">
-                    <p className="text-[11px] font-mono text-cyan-300 uppercase tracking-wider mb-2">
-                      Password Requirements:
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      {passwordRequirements.map((requirement) => (
-                        <div
-                          key={requirement.label}
-                          className={`flex items-center gap-1.5 transition-colors ${
-                            requirement.valid
-                              ? "text-emerald-400"
-                              : "text-red-400"
-                          }`}
-                        >
-                          {requirement.valid ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                          ) : (
-                            <X className="w-3.5 h-3.5 text-red-400 shrink-0" />
-                          )}
-                          <span>{requirement.label}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex items-center gap-3 pt-2">
-                  <button
-                    className="btn-pill-glow px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.3)] hover:shadow-[0_0_25px_rgba(0,240,255,0.5)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-                    type="submit"
-                    disabled={
-                      isChangingPassword ||
-                      passwordForm.confirmPassword === "" ||
-                      passwordForm.newPassword !==
-                        passwordForm.confirmPassword ||
-                      passwordForm.newPassword === "" ||
-                      passwordForm.oldPassword === "" ||
-                      !isPasswordValid
+                <div className="reach-auth-field">
+                  <label htmlFor="newPassword" className="reach-auth-label">
+                    <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>New password</span>
+                  </label>
+                  <PasswordInput
+                    id="newPassword"
+                    value={passwordForm.newPassword}
+                    onChange={(e) =>
+                      setPasswordForm((prev) => ({
+                        ...prev,
+                        newPassword: e.target.value,
+                      }))
                     }
-                  >
-                    {isChangingPassword ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Changing...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Update Password</span>
-                      </>
+                    required
+                    placeholder="Enter new password"
+                    className="reach-auth-input reach-auth-password-input"
+                    toggleClassName="reach-auth-password-toggle"
+                  />
+                </div>
+
+                <div className="reach-auth-field">
+                  <label htmlFor="confirmPassword" className="reach-auth-label">
+                    <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Confirm new password</span>
+                  </label>
+                  <PasswordInput
+                    id="confirmPassword"
+                    value={passwordForm.confirmPassword}
+                    onChange={(e) =>
+                      setPasswordForm((prev) => ({
+                        ...prev,
+                        confirmPassword: e.target.value,
+                      }))
+                    }
+                    required
+                    placeholder="Confirm new password"
+                    className="reach-auth-input reach-auth-password-input"
+                    toggleClassName="reach-auth-password-toggle"
+                  />
+                  {passwordForm.confirmPassword &&
+                    passwordForm.newPassword !==
+                      passwordForm.confirmPassword && (
+                      <div className="reach-auth-field-error">
+                        <AlertCircle
+                          className="w-4 h-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          New password and confirm new password do not match
+                        </span>
+                      </div>
                     )}
-                  </button>
+                </div>
+              </div>
+
+              {passwordForm.newPassword && (
+                <div
+                  className="reach-auth-requirements"
+                  style={{ backgroundColor: "var(--color-support)" }}
+                >
+                  <p className="reach-auth-requirements-title">
+                    Password requirements
+                  </p>
+                  <div className="reach-auth-requirements-grid">
+                    {passwordRequirements.map((requirement) => (
+                      <div
+                        key={requirement.label}
+                        className={`reach-auth-req-item ${
+                          requirement.valid
+                            ? "reach-auth-req-item--valid"
+                            : "reach-auth-req-item--invalid"
+                        }`}
+                      >
+                        {requirement.valid ? (
+                          <Check className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <X className="w-4 h-4" aria-hidden="true" />
+                        )}
+                        <span>{requirement.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                <button
+                  className="reach-auth-btn reach-auth-btn--primary"
+                  type="submit"
+                  disabled={
+                    isChangingPassword ||
+                    passwordForm.confirmPassword === "" ||
+                    passwordForm.newPassword !== passwordForm.confirmPassword ||
+                    passwordForm.newPassword === "" ||
+                    passwordForm.oldPassword === "" ||
+                    !isPasswordValid
+                  }
+                >
+                  {isChangingPassword ? (
+                    <>
+                      <Loader2
+                        className="w-4 h-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>Changing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-4 h-4" aria-hidden="true" />
+                      <span>Update password</span>
+                    </>
+                  )}
+                </button>
 
                 <button
-                  className="btn-pill-outline px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer hover:border-cyan-400 hover:text-white transition-all disabled:opacity-50"
+                  className="reach-auth-btn reach-auth-btn--outline"
                   type="button"
                   onClick={() => setShowPasswordForm(false)}
                   disabled={isChangingPassword}
@@ -1130,8 +1136,7 @@ const ProfilePage: React.FC = () => {
               </div>
             </form>
           )}
-        </div>
-          
+        </section>
       </div>
     </div>
   );

@@ -1,0 +1,1075 @@
+/* Shared REACH authentication and profile styles.
+   Strictly scoped via .reach-auth-* and .reach-profile-* prefixes.
+   Uses tokens from src/tokens.css exclusively. Mobile-first. */
+
+/* ============================================================
+   PAGE CONTAINER
+   ============================================================ */
+
+.reach-auth-page {
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  padding: calc(3.5rem + var(--space-lg)) var(--space-md) var(--space-2xl);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow-x: clip;
+  font-family: var(--font-body);
+  color: var(--text-primary);
+}
+
+.reach-auth-page--narrow {
+  max-width: 34rem;
+}
+
+.reach-auth-page--wide {
+  max-width: 48rem;
+}
+
+.reach-auth-page--profile {
+  max-width: 58rem;
+  justify-content: flex-start;
+}
+
+@media (min-width: 768px) {
+  .reach-auth-page {
+    padding: calc(4.25rem + var(--space-xl)) var(--space-lg) var(--space-3xl);
+  }
+}
+
+/* ============================================================
+   MOBILE TOP BAR
+   ============================================================ */
+
+.reach-auth-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+@media (min-width: 1024px) {
+  .reach-auth-topbar {
+    display: none;
+  }
+}
+
+/* ============================================================
+   MAIN CARD SURFACE (flat, sharp-cornered, dark-first)
+   ============================================================ */
+
+.reach-auth-card {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  background-color: var(--color-support);
+  border: var(--border-width) solid var(--border-default);
+  border-top: 2px solid var(--color-primary);
+  border-radius: 0;
+  box-shadow: var(--shadow-soft);
+  padding: var(--space-lg);
+  color: var(--text-primary);
+  box-sizing: border-box;
+}
+
+@media (min-width: 768px) {
+  .reach-auth-card {
+    padding: var(--space-xl);
+  }
+}
+
+.reach-auth-card--profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+/* ============================================================
+   HEADER & TYPOGRAPHY
+   ============================================================ */
+
+.reach-auth-header {
+  text-align: center;
+  margin-bottom: var(--space-xl);
+}
+
+.reach-auth-icon-box {
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto var(--space-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  color: var(--color-secondary);
+}
+
+.reach-auth-eyebrow {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.reach-auth-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  color: var(--color-light);
+  overflow-wrap: break-word;
+}
+
+.reach-auth-rule {
+  width: 3rem;
+  height: 2px;
+  background-color: var(--color-primary);
+  margin: var(--space-sm) auto 0;
+}
+
+.reach-auth-subtitle {
+  margin: var(--space-sm) auto 0;
+  max-width: 28rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  line-height: var(--lh-normal);
+  color: var(--text-secondary);
+  overflow-wrap: break-word;
+}
+
+/* ============================================================
+   STEP INDICATORS
+   ============================================================ */
+
+.reach-auth-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.reach-auth-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  background-color: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.reach-auth-step--active {
+  background-color: var(--color-base);
+  border-color: var(--color-primary);
+  color: var(--color-light);
+}
+
+.reach-auth-step--done {
+  background-color: rgba(107, 142, 78, 0.2);
+  border-color: var(--color-success);
+  color: var(--color-light);
+}
+
+.reach-auth-step-line {
+  width: 1.5rem;
+  height: 1px;
+  background-color: var(--border-default);
+}
+
+@media (min-width: 480px) {
+  .reach-auth-step-line {
+    width: 2.5rem;
+  }
+}
+
+.reach-auth-step-arrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   ALERTS & BANNERS
+   ============================================================ */
+
+.reach-auth-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  margin-bottom: var(--space-lg);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  line-height: var(--lh-normal);
+  color: var(--color-light);
+  overflow-wrap: break-word;
+}
+
+.reach-auth-alert--inline {
+  margin-bottom: 0;
+}
+
+.reach-auth-alert--error {
+  background-color: rgba(175, 38, 16, 0.22);
+  border-color: var(--color-primary);
+}
+
+.reach-auth-alert--error-icon {
+  color: var(--color-secondary);
+  flex-shrink: 0;
+}
+
+.reach-auth-alert--success {
+  background-color: rgba(107, 142, 78, 0.2);
+  border-color: var(--color-success);
+}
+
+.reach-auth-alert--success-icon {
+  color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.reach-auth-alert--info {
+  background-color: var(--color-base);
+  border-color: var(--color-secondary);
+}
+
+.reach-auth-alert-close {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: calc(var(--space-sm) * -1) calc(var(--space-md) * -1) calc(var(--space-sm) * -1) 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--color-light);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.reach-auth-alert-close:hover {
+  color: var(--color-accent);
+}
+
+.reach-auth-alert-close:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* ============================================================
+   FORMS, LABELS & WARM BONE INPUTS
+   ============================================================ */
+
+.reach-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.reach-auth-form--grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+@media (min-width: 640px) {
+  .reach-auth-form--grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-lg) var(--space-md);
+  }
+
+  .reach-auth-col-span-2 {
+    grid-column: span 2 / span 2;
+  }
+}
+
+.reach-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.reach-auth-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.reach-auth-label svg {
+  color: var(--color-secondary);
+  flex-shrink: 0;
+}
+
+/* Warm Bone inputs: legible dark-on-light contrast, >=16px to prevent iOS zoom, >=44px tall */
+.reach-auth-input,
+.reach-auth-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.875rem;
+  padding: 0.6875rem var(--space-md);
+  background-color: var(--color-light);
+  border: var(--border-width) solid var(--color-text-muted);
+  border-radius: 0;
+  color: var(--color-support);
+  font-family: var(--font-body);
+  font-size: 1rem; /* 16px minimum prevents iOS auto-zoom */
+  line-height: var(--lh-normal);
+  outline: none;
+  box-sizing: border-box;
+  transition:
+    border-color var(--duration-fast) var(--ease-default),
+    box-shadow var(--duration-fast) var(--ease-default);
+}
+
+.reach-auth-input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.85;
+}
+
+.reach-auth-input:hover,
+.reach-auth-select:hover {
+  border-color: var(--color-base);
+}
+
+.reach-auth-input:focus,
+.reach-auth-select:focus,
+.reach-auth-input:focus-visible,
+.reach-auth-select:focus-visible {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.reach-auth-select {
+}
+
+.reach-auth-select option {
+  background-color: var(--color-light);
+  color: var(--color-support);
+}
+
+.reach-auth-input--otp {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  letter-spacing: 0.35em;
+  padding: var(--space-md);
+}
+
+.reach-auth-password-input {
+  padding-right: 3rem;
+}
+
+.reach-auth-password-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--color-base);
+  transition: color var(--duration-fast) var(--ease-default);
+}
+
+.reach-auth-password-toggle:hover {
+  color: var(--color-primary);
+}
+
+.reach-auth-password-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.reach-auth-field-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+  font-size: var(--fs-small);
+  color: var(--color-secondary);
+}
+
+/* ============================================================
+   PASSWORD REQUIREMENTS PANEL
+   ============================================================ */
+
+.reach-auth-requirements {
+  padding: var(--space-md);
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+}
+
+.reach-auth-requirements-title {
+  margin: 0 0 var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.reach-auth-requirements-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-xs);
+  font-size: var(--fs-small);
+}
+
+@media (min-width: 640px) {
+  .reach-auth-requirements-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-xs) var(--space-md);
+  }
+}
+
+.reach-auth-req-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.reach-auth-req-item--valid {
+  color: var(--color-light);
+}
+
+.reach-auth-req-item--valid svg {
+  color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.reach-auth-req-item--invalid {
+  color: var(--text-secondary);
+}
+
+.reach-auth-req-item--invalid svg {
+  color: var(--color-secondary);
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   OTP TIMER (no pulsing animation on auth pages)
+   ============================================================ */
+
+.reach-auth-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-md);
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--text-secondary);
+}
+
+.reach-auth-timer strong {
+  color: var(--color-light);
+}
+
+.reach-auth-timer--urgent {
+  border-color: var(--color-primary);
+  color: var(--color-light);
+}
+
+/* ============================================================
+   BUTTONS & LINKS (sharp corners, min 44x44px tap target)
+   ============================================================ */
+
+.reach-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 2.75rem;
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-sizing: border-box;
+  transition:
+    background-color var(--duration-fast) var(--ease-default),
+    border-color var(--duration-fast) var(--ease-default),
+    color var(--duration-fast) var(--ease-default),
+    opacity var(--duration-fast) var(--ease-default);
+}
+
+.reach-auth-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.reach-auth-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.reach-auth-btn--full {
+  width: 100%;
+}
+
+.reach-auth-btn--sm {
+  padding: var(--space-xs) var(--space-md);
+}
+
+.reach-auth-btn--primary {
+  background-color: var(--color-primary);
+  border: var(--border-width) solid var(--color-primary);
+  color: var(--color-light);
+}
+
+.reach-auth-btn--primary:hover:not(:disabled) {
+  background-color: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: var(--color-support);
+}
+
+.reach-auth-btn--primary:active:not(:disabled) {
+  background-color: var(--color-base);
+  border-color: var(--color-primary);
+  color: var(--color-light);
+}
+
+.reach-auth-btn--outline {
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--border-default);
+  color: var(--color-light);
+}
+
+.reach-auth-btn--outline:hover:not(:disabled) {
+  border-color: var(--color-secondary);
+  color: var(--color-accent);
+}
+
+.reach-auth-btn--outline:active:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-light);
+}
+
+.reach-auth-btn--accent {
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--color-accent);
+  color: var(--color-accent);
+}
+
+.reach-auth-btn--accent:hover:not(:disabled) {
+  background-color: var(--color-accent);
+  color: var(--color-support);
+}
+
+.reach-auth-btn--danger {
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--color-primary);
+  color: var(--color-light);
+}
+
+.reach-auth-btn--danger:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  color: var(--color-light);
+}
+
+.reach-auth-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-xs);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--color-secondary);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--duration-fast) var(--ease-default);
+}
+
+.reach-auth-link:hover {
+  color: var(--color-accent);
+}
+
+.reach-auth-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.reach-auth-footer {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-md);
+  border-top: var(--border-width) solid var(--border-default);
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+/* ============================================================
+   PROFILE-SPECIFIC LAYOUT
+   ============================================================ */
+
+.reach-profile-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding-bottom: var(--space-lg);
+  border-bottom: var(--border-width) solid var(--border-default);
+}
+
+@media (min-width: 640px) {
+  .reach-profile-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.reach-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.reach-profile-avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: 0;
+  color: var(--color-secondary);
+}
+
+.reach-profile-badge {
+  display: inline-block;
+  margin-bottom: var(--space-xs);
+  padding: 0.125rem var(--space-sm);
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.reach-profile-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 3.5vw, 2rem);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  color: var(--color-light);
+  overflow-wrap: break-word;
+}
+
+.reach-profile-email {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.reach-profile-code-box {
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--color-secondary);
+  border-radius: 0;
+  text-align: left;
+  flex-shrink: 0;
+}
+
+@media (min-width: 640px) {
+  .reach-profile-code-box {
+    text-align: right;
+  }
+}
+
+.reach-profile-code-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.reach-profile-code-value {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.08em;
+  color: var(--color-accent);
+}
+
+.reach-profile-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.reach-profile-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0 var(--space-xs);
+  border: none;
+  border-bottom: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.reach-profile-section-head--interactive {
+}
+
+.reach-profile-section-head--interactive:hover .reach-profile-chevron,
+.reach-profile-section-head--interactive:hover .reach-profile-section-title {
+  color: var(--color-accent);
+}
+
+.reach-profile-section-head--interactive:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.reach-profile-section-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.reach-profile-section-title-group svg {
+  color: var(--color-secondary);
+  flex-shrink: 0;
+}
+
+.reach-profile-section-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-light);
+  transition: color var(--duration-fast) var(--ease-default);
+}
+
+.reach-profile-count-badge {
+  padding: 0.125rem var(--space-xs);
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--color-secondary);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--color-accent);
+}
+
+.reach-profile-chevron {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition:
+    transform var(--duration-fast) var(--ease-default),
+    color var(--duration-fast) var(--ease-default);
+}
+
+.reach-profile-chevron--open {
+  transform: rotate(180deg);
+}
+
+.reach-profile-data-box {
+  padding: var(--space-md);
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  min-width: 0;
+}
+
+.reach-profile-data-label {
+  display: block;
+  margin-bottom: var(--space-xs);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.reach-profile-data-value {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+  color: var(--color-light);
+  overflow-wrap: anywhere;
+}
+
+.reach-profile-data-value--mono {
+  font-family: var(--font-mono);
+}
+
+.reach-profile-data-value--accent {
+  font-family: var(--font-mono);
+  color: var(--color-accent);
+}
+
+/* QR pass box */
+.reach-profile-note {
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-base);
+  border-left: 2px solid var(--color-primary);
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+.reach-profile-note strong {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.reach-profile-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-lg) 0 var(--space-sm);
+}
+
+.reach-profile-qr-frame {
+  padding: var(--space-lg);
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--color-secondary);
+  border-radius: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.reach-profile-qr-canvas {
+  padding: var(--space-md);
+  background-color: var(--color-light);
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reach-profile-qr-meta {
+  margin-top: var(--space-md);
+  text-align: center;
+}
+
+.reach-profile-qr-code {
+  margin: var(--space-xs) 0 0;
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.25em;
+  color: var(--color-accent);
+}
+
+/* Event & certificate cards (card ignition hover + touch active + focus-visible) */
+.reach-profile-event-card,
+.reach-profile-cert-card,
+.reach-profile-contact-card {
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  padding: var(--space-md);
+  min-width: 0;
+  transition:
+    border-color var(--duration-base) var(--ease-default),
+    box-shadow var(--duration-base) var(--ease-default);
+}
+
+.reach-profile-event-card:active,
+.reach-profile-cert-card:active,
+.reach-profile-contact-card:active,
+.reach-profile-event-card:focus-within,
+.reach-profile-cert-card:focus-within,
+.reach-profile-contact-card:focus-visible {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-ember);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reach-profile-event-card:hover,
+  .reach-profile-cert-card:hover,
+  .reach-profile-contact-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-ember);
+  }
+}
+
+.reach-profile-contact-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: 4rem;
+  text-decoration: none;
+  color: var(--color-light);
+}
+
+.reach-profile-contact-card:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.reach-profile-tag {
+  display: inline-block;
+  padding: 0.125rem var(--space-sm);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  background-color: var(--color-support);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+.reach-profile-tag--tech {
+  border-color: var(--color-success);
+  color: var(--color-light);
+}
+
+.reach-profile-cert-icon {
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-support);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  font-size: 1.375rem;
+}
+
+.reach-profile-cert-icon--gold {
+  border-color: var(--color-accent);
+}
+
+.reach-profile-cert-icon--secondary {
+  border-color: var(--color-secondary);
+}
+
+.reach-profile-empty {
+  padding: var(--space-xl) var(--space-md);
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.reach-profile-empty-icon {
+  width: 3rem;
+  height: 3rem;
+  margin: 0 auto var(--space-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-support);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+  color: var(--color-secondary);
+}
+
+.reach-profile-password-panel {
+  padding: var(--space-md);
+  background-color: var(--color-base);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 0;
+}
+
+@media (min-width: 640px) {
+  .reach-profile-password-panel {
+    padding: var(--space-lg);
+  }
+}
+
+.reach-profile-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-xl) var(--space-md);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .reach-auth-card,
+  .reach-auth-btn,
+  .reach-auth-input,
+  .reach-auth-select,
+  .reach-auth-password-toggle,
+  .reach-auth-link,
+  .reach-profile-section-title,
+  .reach-profile-event-card,
+  .reach-profile-cert-card,
+  .reach-profile-contact-card,
+  .reach-profile-chevron {
+    transition: none !important;
+    animation: none !important;
+  }
+}

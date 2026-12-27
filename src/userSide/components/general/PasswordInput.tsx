@@ -8,6 +8,7 @@ interface PasswordInputProps {
   placeholder?: string;
   required?: boolean;
   className?: string;
+  toggleClassName?: string;
 }
 
 const PasswordInput: React.FC<PasswordInputProps> = ({
@@ -17,6 +18,7 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
   placeholder,
   required = false,
   className = "",
+  toggleClassName = "",
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const visibilityTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -50,7 +52,10 @@ const PasswordInput: React.FC<PasswordInputProps> = ({
       />
       <button
         type="button"
-        className="absolute right-3 p-1.5 text-slate-400 hover:text-cyan-400 transition-colors cursor-pointer"
+        className={
+          toggleClassName ||
+          "absolute right-3 p-1.5 text-slate-400 hover:text-cyan-400 transition-colors cursor-pointer"
+        }
         onClick={togglePassword}
         aria-label={isVisible ? "Hide password" : "Show password"}
         title={isVisible ? "Hide password" : "Show password"}
