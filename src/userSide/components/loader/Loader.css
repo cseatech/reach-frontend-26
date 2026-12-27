@@ -14,13 +14,14 @@
 }
 .ember-loader__scene {
   background: var(--loader-background);
-  --sun-disc-radius: max(19vw, 30vh);
+  --sun-disc-radius: max(13.5vw, 25vh);
 }
 .ember-loader__tunnel {
   z-index: 1;
   opacity: 0;
-  mask-image: radial-gradient(circle at center, transparent 0, transparent calc(var(--sun-disc-radius) - 0.5vmin), black calc(var(--sun-disc-radius) + 0.5vmin));
-  -webkit-mask-image: radial-gradient(circle at center, transparent 0, transparent calc(var(--sun-disc-radius) - 0.5vmin), black calc(var(--sun-disc-radius) + 0.5vmin));
+  --tunnel-disc-radius: max(12.5vw, 2vh);
+  mask-image: radial-gradient(circle at center, transparent 0, transparent calc(var(--tunnel-disc-radius) - 0.5vmin), black calc(var(--tunnel-disc-radius) + 0.5vmin));
+  -webkit-mask-image: radial-gradient(circle at center, transparent 0, transparent calc(var(--tunnel-disc-radius) - 0.5vmin), black calc(var(--tunnel-disc-radius) + 0.5vmin));
 }
 .ember-loader__star {
   position: absolute;
@@ -34,6 +35,10 @@
   z-index: 2;
   mask-image: radial-gradient(circle at center, transparent 0, transparent calc(var(--sun-disc-radius) - 0.5vmin), black calc(var(--sun-disc-radius) + 0.5vmin));
   -webkit-mask-image: radial-gradient(circle at center, transparent 0, transparent calc(var(--sun-disc-radius) - 0.5vmin), black calc(var(--sun-disc-radius) + 0.5vmin));
+}
+.ember-loader__galaxy--full {
+  mask-image: none;
+  -webkit-mask-image: none;
 }
 .ember-loader__sun-video {
   display: block;
@@ -126,9 +131,6 @@
 }
 
 @media (width < 768px) {
-  .ember-loader__scene {
-    --sun-disc-radius: min(15.5vw, 27dvh);
-  }
 
   .ember-loader__star {
     inset: 0;
@@ -143,9 +145,6 @@
 }
 
 @media (min-width: 768px) {
-  .ember-loader__scene {
-    --sun-disc-radius: min(15.5vw, 27vh);
-  }
 
   .ember-loader__sun-video {
     object-fit: contain;

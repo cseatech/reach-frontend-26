@@ -194,7 +194,7 @@ export function Loader({ onComplete }: LoaderProps) {
         {!reduced && tunnelStart.current === null && <div className="ember-loader__galaxy">
           <Galaxy density={1.4} glowIntensity={0.3} flareIntensity={0} starSpeed={0.5} mouseRepulsion clickWarp starColors={['#ff9200', '#ffab00', '#ffab00']} starSize={1} twinkleIntensity={0}/>
         </div>}
-        {!reduced && afterGalaxy && <div className="ember-loader__galaxy">
+        {!reduced && afterGalaxy && <div className="ember-loader__galaxy ember-loader__galaxy--full">
           <Galaxy density={1.4} glowIntensity={0.3} flareIntensity={0} starSpeed={0.8}
             mouseRepulsion={false} clickWarp starColors={['#840101', '#ff5c00', '#ff7700']}
             starSize={1} twinkleIntensity={0} speed={0.7} rotationSpeed={0.1} layers={8} />
