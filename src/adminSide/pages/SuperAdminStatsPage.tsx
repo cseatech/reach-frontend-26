@@ -21,7 +21,7 @@ import type {
 } from '../../services/eventsApi';
 import AdminNav from '../components/eventAdmin/AdminNav';
 
-export const SuperAdminStatsPAge: React.FC = () => {
+export const SuperAdminStatsPage: React.FC = () => {
   const [statsData, setStatsData] = useState<SuperAdminStatsResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -220,12 +220,12 @@ export const SuperAdminStatsPAge: React.FC = () => {
   ] as const;
 
   return (
-    <div className="space-y-8 font-admin">
+    <div className="flex-1 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto font-admin flex flex-col space-y-8">
       <AdminNav backTo="/superadmin/home"/>
       {/* ── KPI Summary Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Card 1: Total Participations */}
-        <div className="bg-black border border-[#2e2e2e] border-t-2 border-t-cyan-400 p-5 hover:border-cyan-400 transition-colors">
+        <div className="bg-[#1c1c1c] border border-[#2e2e2e] border-t-2 border-t-cyan-400 p-5 hover:border-cyan-400 transition-colors">
           <div className="flex items-center justify-between">
             <span className="text-xs font-admin uppercase tracking-wider text-cyan-300 font-bold flex items-center gap-2">
               <span className="p-1.5 bg-cyan-950/60 border border-cyan-500/40 text-cyan-400">
@@ -258,7 +258,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
         </div>
 
         {/* Card 2: Total Teams */}
-        <div className="bg-black border border-[#2e2e2e] border-t-2 border-t-violet-400 p-5 hover:border-violet-400 transition-colors">
+        <div className="bg-[#1c1c1c] border border-[#2e2e2e] border-t-2 border-t-violet-400 p-5 hover:border-violet-400 transition-colors">
           <div className="flex items-center justify-between">
             <span className="text-xs font-admin uppercase tracking-wider text-violet-300 font-bold flex items-center gap-2">
               <span className="p-1.5 bg-violet-950/60 border border-violet-500/40 text-violet-400">
@@ -291,13 +291,13 @@ export const SuperAdminStatsPAge: React.FC = () => {
         </div>
 
         {/* Card 3: Total Unique Users */}
-        <div className="bg-black border border-[#2e2e2e] border-t-2 border-t-emerald-400 p-5 hover:border-emerald-400 transition-colors">
+        <div className="bg-[#1c1c1c] border border-[#2e2e2e] border-t-2 border-t-emerald-400 p-5 hover:border-emerald-400 transition-colors">
           <div className="flex items-center justify-between">
             <span className="text-xs font-admin uppercase tracking-wider text-emerald-300 font-bold flex items-center gap-2">
               <span className="p-1.5 bg-emerald-950/60 border border-emerald-500/40 text-emerald-400">
                 <User className="w-4 h-4" />
               </span>
-              Users
+              Individuals
             </span>
             <span className="px-2 py-0.5 text-[10px] font-admin font-bold bg-emerald-950/50 border border-emerald-500/40 text-emerald-300">
               {activeUserPercent}% ACTIVE
@@ -325,28 +325,28 @@ export const SuperAdminStatsPAge: React.FC = () => {
 
       {/* ── Colorful Overview Strip ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-black border border-[#2e2e2e] border-l-4 border-l-sky-400 px-4 py-3 flex items-center justify-between">
+        <div className="bg-[#1c1c1c] border border-[#2e2e2e] border-l-4 border-l-sky-400 px-4 py-3 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-admin uppercase tracking-wider text-sky-300 block">TOTAL EVENTS</span>
             <span className="text-xl font-admin font-extrabold text-white">{summary?.total_events ?? events.length}</span>
           </div>
           <Calendar className="w-5 h-5 text-sky-400" />
         </div>
-        <div className="bg-black border border-[#2e2e2e] border-l-4 border-l-cyan-400 px-4 py-3 flex items-center justify-between">
+        <div className="bg-[#1c1c1c] border border-[#2e2e2e] border-l-4 border-l-cyan-400 px-4 py-3 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-admin uppercase tracking-wider text-cyan-300 block">TECH EVENTS</span>
             <span className="text-xl font-admin font-extrabold text-cyan-300">{summary?.tech_events_count ?? 0}</span>
           </div>
           <Zap className="w-5 h-5 text-cyan-400" />
         </div>
-        <div className="bg-black border border-[#2e2e2e] border-l-4 border-l-fuchsia-400 px-4 py-3 flex items-center justify-between">
+        <div className="bg-[#1c1c1c] border border-[#2e2e2e] border-l-4 border-l-fuchsia-400 px-4 py-3 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-admin uppercase tracking-wider text-fuchsia-300 block">NON-TECH EVENTS</span>
             <span className="text-xl font-admin font-extrabold text-fuchsia-300">{summary?.non_tech_events_count ?? 0}</span>
           </div>
           <BarChart3 className="w-5 h-5 text-fuchsia-400" />
         </div>
-        <div className="bg-black border border-[#2e2e2e] border-l-4 border-l-amber-400 px-4 py-3 flex items-center justify-between">
+        <div className="bg-[#1c1c1c] border border-[#2e2e2e] border-l-4 border-l-amber-400 px-4 py-3 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-admin uppercase tracking-wider text-amber-300 block">TOTAL ROUNDS</span>
             <span className="text-xl font-admin font-extrabold text-amber-300">{summary?.total_rounds ?? 0}</span>
@@ -364,7 +364,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
           REGISTERED USER DEMOGRAPHICS
         </h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-black border border-[#2e2e2e] border-t-2 border-t-cyan-400 p-5 space-y-3">
+          <div className="bg-[#1c1c1c] border border-[#2e2e2e] border-t-2 border-t-cyan-400 p-5 space-y-3">
             <h3 className="text-xs font-admin font-bold uppercase tracking-wider text-cyan-300">
               GENDER DISTRIBUTION
             </h3>
@@ -406,7 +406,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
             )}
           </div>
 
-          <div className="bg-black border border-[#2e2e2e] border-t-2 border-t-violet-400 p-5 space-y-3">
+          <div className="bg-[#1c1c1c] border border-[#2e2e2e] border-t-2 border-t-violet-400 p-5 space-y-3">
             <h3 className="text-xs font-admin font-bold uppercase tracking-wider text-violet-300">
               TOP 5 DEPARTMENTS
             </h3>
@@ -437,7 +437,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
       </section>
 
       {/* ── Toolbar & Actions ── */}
-      <div className="bg-black p-4 sm:p-5 border border-[#2e2e2e] border-l-4 border-l-amber-400 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+      <div className="bg-[#1c1c1c] p-4 sm:p-5 border border-[#2e2e2e] border-l-4 border-l-amber-400 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         <div className="text-xs font-admin font-bold uppercase text-amber-300 tracking-wider flex items-center gap-2">
           <BarChart3 className="w-4 h-4 text-amber-400" />
           <span>EVENT-WISE STATISTICS ({events.length} EVENTS)</span>
@@ -448,7 +448,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
           <button
             onClick={loadStats}
             disabled={loading}
-            className="min-h-11 bg-sky-950/40 hover:bg-sky-500 border border-sky-500/50 hover:border-sky-400 text-sky-300 hover:text-black px-3.5 py-2 text-xs font-admin font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer disabled:bg-black disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed"
+            className="min-h-11 bg-sky-950/40 hover:bg-sky-500 border border-sky-500/50 hover:border-sky-400 text-sky-300 hover:text-black px-3.5 py-2 text-xs font-admin font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer disabled:bg-[#1c1c1c] disabled:border-[#262626] disabled:text-neutral-600 disabled:cursor-not-allowed"
             title="Refresh Statistics"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -492,7 +492,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
           </div>
 
           {/* Type Filter Buttons */}
-          <div className="lg:col-span-4 flex items-center gap-1 bg-black p-1 border border-[#333333]">
+          <div className="lg:col-span-4 flex items-center gap-1 bg-[#1c1c1c] p-1 border border-[#333333]">
             <button
               onClick={() => setTypeFilter('all')}
               className={`flex-1 min-h-9 py-1.5 text-[11px] font-admin uppercase font-bold tracking-wider transition-colors cursor-pointer ${typeFilter === 'all'
@@ -551,7 +551,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
         {loading && (
           <div className="space-y-4">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="bg-black border border-[#262626] p-5 animate-pulse flex items-center justify-between">
+              <div key={n} className="bg-[#1c1c1c] border border-[#262626] p-5 animate-pulse flex items-center justify-between">
                 <div className="h-6 w-48 bg-[#262626]" />
                 <div className="h-6 w-24 bg-[#262626]" />
               </div>
@@ -561,7 +561,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
 
         {/* Event Statistics Table / Cards */}
         {!loading && filteredEvents.length === 0 && (
-          <div className="bg-black p-12 text-center border border-[#2e2e2e] text-neutral-400 font-admin text-xs">
+          <div className="bg-[#1c1c1c] p-12 text-center border border-[#2e2e2e] text-neutral-400 font-admin text-xs">
             No events found matching your criteria.
           </div>
         )}
@@ -569,7 +569,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
         {!loading && filteredEvents.length > 0 && (
           <div className="space-y-4">
             {filteredEvents.map((ev, idx) => {
-              const percent = Math.round((ev.participation_count / maxParticipation) * 100);
+              const percent = Math.round((ev.participation_count / (summary?.total_participations|| 1) ) * 100);
               const isTech =
                 (ev.event_type || '').toLowerCase().includes('tech') &&
                 !(ev.event_type || '').toLowerCase().includes('non');
@@ -578,7 +578,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
               return (
                 <div
                   key={ev.event_id}
-                  className={`bg-black border border-[#2e2e2e] border-l-4 ${theme.border} transition-colors overflow-hidden p-4 sm:p-5 space-y-3`}
+                  className={`bg-[#1c1c1c] border border-[#2e2e2e] border-l-4 ${theme.border} transition-colors overflow-hidden p-4 sm:p-5 space-y-3`}
                 >
                   {/* Header Row */}
                   <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -587,7 +587,7 @@ export const SuperAdminStatsPAge: React.FC = () => {
                       <div
                         className={`w-10 h-10 flex items-center justify-center font-admin font-bold text-sm shrink-0 border ${theme.idBox}`}
                       >
-                        #{ev.event_id}
+                        #{idx + 1}
                       </div>
                       <div className="truncate">
                         <div className="flex items-center gap-2">
@@ -647,9 +647,9 @@ export const SuperAdminStatsPAge: React.FC = () => {
                         style={{ width: `${percent}%` }}
                       />
                     </div>
-                    <span className={`text-[10px] font-admin font-bold w-9 text-right ${theme.percent}`}>
+                    {/* <span className={`text-[10px] font-admin font-bold w-9 text-right ${theme.percent}`}>
                       {percent}%
-                    </span>
+                    </span> */}
                   </div>
                 </div>
               );

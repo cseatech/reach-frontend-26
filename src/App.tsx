@@ -8,10 +8,9 @@ import SuperEventListPage from './adminSide/pages/SuperEventListPage';
 import { SuperAdminEventPage } from './adminSide/pages/SuperAdminEventPage';
 import { SuperAdminHome } from './adminSide/pages/SuperAdminHome';
 import type { Variants } from 'framer-motion';
-import { SuperAdminStatsPAge } from './adminSide/pages/SuperAdminStatsPage';
+import { SuperAdminStatsPage } from './adminSide/pages/SuperAdminStatsPage';
 import { Navbar, type AppView } from "./userSide/components/navbar/Navbar";
 import { allRoutes } from "./routes/index";
-import { adminRoutes } from "./routes/adminRoutes";
 import { AdminWrapper } from "./adminSide/components/AdminWrapper";
 import { IgnisCanvas } from "./userSide/components/home/IgnisCanvas";
 import FireCollisionEffect from './userSide/components/home/bg/FireCollisionEffect';
@@ -131,33 +130,36 @@ function MainLayout() {
   ) {
     return <Navigate to={isSuperAdmin ? '/superadmin/home' : '/admin/events'} replace />;
   }
-
+  const bgcolor=isAdminLayoutRoute?"black":"black";
   return (
     <>
-    
+  
+    <div className="relative min-h-screen flex flex-col justify-between " 
+    style={{backgroundColor:bgcolor}}
+    >
 
-    <div className="relative min-h-screen flex flex-col justify-between">
-
-      <IgnisCanvas/>
-      <FireCollisionEffect
-              intensity={0.35}
-              brightness={0.6}
-              particleDensity={0.2}
-              speed={0.1}
-              glowIntensity={0.7}
-              quality="low"
-              enabled={true}
-              transparent={true}
-      />
       {!isAdminLayoutRoute && (
+        <>
+        <IgnisCanvas/>
+        <FireCollisionEffect
+                intensity={0.35}
+                brightness={0.6}
+                particleDensity={0.2}
+                speed={0.1}
+                glowIntensity={0.7}
+                quality="low"
+                enabled={true}
+                transparent={true}
+        />
         <Navbar
-          onOpenRegister={() => navigate("/register")}
-          onOpenLogin={() => navigate("/login")}
-          currentUser={currentUser}
-          onLogout={auth.logout}
-          currentView={currentView}
-          onNavigate={handleNavigate}
-          />
+        onOpenRegister={() => navigate("/register")}
+        onOpenLogin={() => navigate("/login")}
+        currentUser={currentUser}
+        onLogout={auth.logout}
+        currentView={currentView}
+        onNavigate={handleNavigate}
+        />
+        </>
         )}
 
       <AnimatePresence mode="wait">
@@ -178,18 +180,12 @@ function MainLayout() {
             )}
 
             <Route element={<AdminWrapper />}>
-              {(adminRoutes as unknown as Record<string, unknown>[]).map(
-                (route, index) => {
-                  const routeProps = toJsxRouteProps(route);
-                  return <Route key={routeProps.path ?? index} {...routeProps} />;
-                },
-              )}
               <Route path="/admin/events" element={<EventList />} />
               <Route path="/admin/events/:eventName" element={<AdminEventPage />} />
               <Route path="/superadmin/events" element={<SuperEventListPage />} />
               <Route path="/superadmin/events/:eventName" element={<SuperAdminEventPage />} />
               <Route path="/superadmin/home" element={<SuperAdminHome />} />
-              <Route path="/superadmin/stats" element={<SuperAdminStatsPAge />} />
+              <Route path="/superadmin/stats" element={<SuperAdminStatsPage />} />
               <Route path="/admin/login" element={<AdminLoginPage />} />
             </Route>
           </Routes>

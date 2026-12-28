@@ -164,6 +164,25 @@ export const adminAPI = {
       data: { email, password },
     }),
 
+  // Admin Password Reset
+  requestPasswordResetOTP: async (email: string) =>
+    apiCall("/admin/auth/getOTP", {
+      method: "POST",
+      data: { email },
+    }),
+
+  verifyPasswordResetOTP: async (email: string, otp: string) =>
+    apiCall("/admin/auth/verifyOTP", {
+      method: "POST",
+      data: { email, otp },
+    }),
+
+  resetPassword: async (resetToken: string, newPassword: string) =>
+    apiCall("/admin/auth/forgetPassword", {
+      method: "POST",
+      data: { reset_token: resetToken, newPassword },
+    }),
+
   logout: async () =>
     apiCall("/admin/logout", {
       method: "POST",
