@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import LineSpiral from './LineSpiral';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import './HeroVolcano.css';
 
 export interface BlastPoint {
@@ -12,35 +11,31 @@ interface HeroVolcanoEffectsProps {
   blastPoint: BlastPoint | null;
   isMobile: boolean;
   reduceMotion: boolean;
+  galaxyBackground?: ReactNode;
 }
 
-interface Ember {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
+interface Spark {
+  angle: number;
+  radius: number;
+  speed: number;
   size: number;
-  life: number;
-  maxLife: number;
-  color: string;
-  flickerPhase: number;
+  alpha: number;
+  hue: 'gold' | 'amber' | 'ember';
 }
-
-const FIRE_SPIRAL_COLORS = ['#FFF4DC', '#F5C84C', '#F2A93C', '#D8402C', '#8C3820'];
-const EMBER_COLORS = ['#FFF4DC', '#F5C84C', '#F2A93C', '#D8402C'];
 
 export function HeroVolcanoEffects({
   blastPoint,
   isMobile,
   reduceMotion,
+  galaxyBackground,
 }: HeroVolcanoEffectsProps) {
-  const embersCanvasRef = useRef<HTMLCanvasElement>(null);
-  const embersRef = useRef<Ember[]>([]);
-  const lastBlastIdRef = useRef(0);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const scrollWarpRef = useRef(0);
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const surgeRef = useRef(0);
+  const lastBlastIdRef = useRef(0);
 
   const [scrollWarp, setScrollWarp] = useState(0);
-  const [parallax, setParallax] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const onScroll = () => {
@@ -55,193 +50,185 @@ export function HeroVolcanoEffects({
 
   useEffect(() => {
     if (isMobile || reduceMotion) return undefined;
-    let raf = 0;
-
     const onMove = (e: MouseEvent) => {
-      const nx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
-      const ny = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
-      if (!raf) {
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          setParallax({ x: nx, y: ny });
-        });
-      }
+      pointerRef.current = {
+        x: (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2,
+        y: (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2,
+      };
     };
-
     window.addEventListener('mousemove', onMove, { passive: true });
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('mousemove', onMove);
-    };
+    return () => window.removeEventListener('mousemove', onMove);
   }, [isMobile, reduceMotion]);
 
   useEffect(() => {
-    if (reduceMotion || !blastPoint || blastPoint.id === lastBlastIdRef.current) return;
+    if (!blastPoint || reduceMotion || blastPoint.id === lastBlastIdRef.current) return;
     lastBlastIdRef.current = blastPoint.id;
-
-    const count = isMobile ? 18 : 38;
-    for (let i = 0; i < count; i += 1) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-      const speed = 110 + Math.random() * 250;
-      embersRef.current.push({
-        x: blastPoint.x,
-        y: blastPoint.y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 40,
-        size: 1.5 + Math.random() * 2.6,
-        life: 0,
-        maxLife: 0.55 + Math.random() * 0.55,
-        color: EMBER_COLORS[Math.floor(Math.random() * EMBER_COLORS.length)],
-        flickerPhase: Math.random() * Math.PI * 2,
-      });
-    }
-  }, [blastPoint, isMobile, reduceMotion]);
+    surgeRef.current = 1;
+  }, [blastPoint, reduceMotion]);
 
   useEffect(() => {
-    const canvas = embersCanvasRef.current;
+    const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
 
-    const maxDpr = isMobile ? 1.25 : 1.5;
-    let w = 0;
-    let h = 0;
+    let width = 0;
+    let height = 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-      w = canvas.clientWidth || window.innerWidth;
-      h = canvas.clientHeight || window.innerHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+      width = canvas.clientWidth || window.innerWidth;
+      height = canvas.clientHeight || window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    const spawnAmbientEmber = (): Ember => {
-      const angle = Math.random() * Math.PI * 2;
-      const radius = Math.min(w, h) * (0.22 + Math.random() * 0.28);
-      const cx = w * 0.5 + Math.cos(angle) * radius;
-      const cy = h * 0.5 + Math.sin(angle) * radius;
-      const tangentX = -Math.sin(angle);
-      const tangentY = Math.cos(angle);
-      const swirlSpeed = 24 + Math.random() * 42;
-
-      return {
-        x: cx,
-        y: cy,
-        vx: tangentX * swirlSpeed + (Math.random() - 0.5) * 18,
-        vy: tangentY * swirlSpeed - (28 + Math.random() * 44),
-        size: 1.1 + Math.random() * 2.2,
-        life: 0,
-        maxLife: 1.4 + Math.random() * 1.4,
-        color: EMBER_COLORS[Math.floor(Math.random() * EMBER_COLORS.length)],
-        flickerPhase: Math.random() * Math.PI * 2,
-      };
-    };
-
-    if (reduceMotion) {
-      ctx.clearRect(0, 0, w, h);
-      return () => window.removeEventListener('resize', resize);
-    }
+    const sparkCount = isMobile ? 45 : 95;
+    const sparks: Spark[] = Array.from({ length: sparkCount }, () => ({
+      angle: Math.random() * Math.PI * 2,
+      radius: 0.16 + Math.random() * 0.44,
+      speed: (0.28 + Math.random() * 0.45) * (Math.random() > 0.2 ? 1 : -0.6),
+      size: 1 + Math.random() * 2.2,
+      alpha: 0.35 + Math.random() * 0.65,
+      hue: Math.random() > 0.65 ? 'gold' : Math.random() > 0.3 ? 'amber' : 'ember',
+    }));
 
     let raf = 0;
     let last = performance.now();
-    const maxEmbers = isMobile ? 55 : 115;
+    let rotation = 0;
 
-    const tick = (now: number) => {
-      const dt = Math.min(0.033, Math.max(0.004, (now - last) / 1000));
+    const drawSpiralArm = (
+      cx: number,
+      cy: number,
+      baseRadius: number,
+      armOffset: number,
+      time: number,
+      lineWidth: number,
+      strokeStyle: string
+    ) => {
+      ctx.beginPath();
+      const steps = 110;
+      for (let i = 0; i <= steps; i += 1) {
+        const t = i / steps;
+        const theta = t * Math.PI * 3.1 + armOffset + rotation;
+        const wave = Math.sin(t * 14 - time * 3.2 + armOffset * 2) * (6 + t * 14);
+        const r = baseRadius * (0.14 + t * 0.68) + wave;
+        const x = cx + Math.cos(theta) * r;
+        const y = cy + Math.sin(theta) * r * 0.78;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    };
+
+    const render = (now: number) => {
+      const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
-      const warpMult = 1 + scrollWarpRef.current * 2.2;
+      const time = now * 0.001;
 
-      ctx.clearRect(0, 0, w, h);
+      surgeRef.current *= Math.exp(-dt * 2.4);
+      const warp = scrollWarpRef.current;
+      const speedMult = reduceMotion ? 0 : 1 + warp * 2.6 + surgeRef.current * 3.2;
+      rotation += dt * 0.34 * speedMult;
 
-      const list = embersRef.current;
-      while (list.length < maxEmbers && Math.random() < dt * 40) {
-        list.push(spawnAmbientEmber());
+      const cx = width * 0.5 + pointerRef.current.x * -14;
+      const cy = height * 0.5 + pointerRef.current.y * -9;
+      const maxR = Math.max(width, height) * (0.56 + warp * 0.14);
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 3 sweeping molten fire-spiral arms (outer ember bloom + core flame)
+      const arms = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
+      for (let a = 0; a < arms.length; a += 1) {
+        const arm = arms[a];
+        drawSpiralArm(
+          cx,
+          cy,
+          maxR,
+          arm,
+          time,
+          isMobile ? 16 : 24,
+          'rgba(216, 64, 44, 0.18)'
+        );
+        drawSpiralArm(
+          cx,
+          cy,
+          maxR,
+          arm,
+          time,
+          isMobile ? 7 : 11,
+          'rgba(242, 169, 60, 0.42)'
+        );
+        drawSpiralArm(
+          cx,
+          cy,
+          maxR,
+          arm,
+          time,
+          isMobile ? 2.2 : 3.2,
+          'rgba(255, 244, 220, 0.72)'
+        );
       }
 
-      for (let i = list.length - 1; i >= 0; i -= 1) {
-        const e = list[i];
-        e.life += dt;
-        if (e.life >= e.maxLife) {
-          list.splice(i, 1);
-          continue;
-        }
+      // Orbiting fire sparks along the spiral
+      for (let i = 0; i < sparks.length; i += 1) {
+        const s = sparks[i];
+        if (!reduceMotion) s.angle += dt * s.speed * speedMult;
+        const spiralAngle = s.angle + s.radius * 5.2;
+        const r = s.radius * maxR;
+        const x = cx + Math.cos(spiralAngle) * r;
+        const y = cy + Math.sin(spiralAngle) * r * 0.78;
+        const flicker = 0.65 + 0.35 * Math.sin(time * 7 + i);
 
-        e.x += e.vx * warpMult * dt;
-        e.y += e.vy * warpMult * dt;
-        e.vy -= 14 * dt;
+        ctx.fillStyle =
+          s.hue === 'gold'
+            ? `rgba(255, 244, 220, ${s.alpha * flicker})`
+            : s.hue === 'amber'
+              ? `rgba(245, 200, 76, ${s.alpha * flicker})`
+              : `rgba(216, 64, 44, ${s.alpha * flicker})`;
 
-        const progress = e.life / e.maxLife;
-        const fade = Math.sin(progress * Math.PI);
-        const flicker = 0.65 + 0.35 * Math.sin(now * 0.016 + e.flickerPhase);
-
-        ctx.globalAlpha = Math.max(0, fade * flicker);
-        ctx.fillStyle = e.color;
-        ctx.shadowColor = e.color;
-        ctx.shadowBlur = 12;
         ctx.beginPath();
-        ctx.arc(e.x, e.y, e.size * (1 - progress * 0.45), 0, Math.PI * 2);
+        ctx.arc(x, y, s.size, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      ctx.shadowBlur = 0;
-      ctx.globalAlpha = 1;
-      raf = requestAnimationFrame(tick);
+      ctx.restore();
+      raf = requestAnimationFrame(render);
     };
 
-    raf = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(render);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
-      embersRef.current = [];
     };
   }, [isMobile, reduceMotion]);
 
   return (
     <div className="hero-fx" aria-hidden="true">
-      <div className="hero-fx__ember-backdrop" />
-      <div className="hero-fx__fire-aura" />
+      {galaxyBackground ? (
+        <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+          {galaxyBackground}
+        </div>
+      ) : null}
 
-      <div
-        className="hero-fx__spiral-wrap"
+      <canvas
+        ref={canvasRef}
+        className="hero-fx__spiral-canvas"
         style={{
-          transform: `translate3d(${(parallax.x * -10).toFixed(1)}px, ${(parallax.y * -8).toFixed(1)}px, 0) scale(${(1 + scrollWarp * 0.18).toFixed(3)})`,
+          transform: `scale(${(1 + scrollWarp * 0.14).toFixed(3)})`,
         }}
-      >
-        <LineSpiral
-          colors={FIRE_SPIRAL_COLORS}
-          colorSpread={1.15}
-          colorSpeed={0.14}
-          lines={isMobile ? 3 : 4}
-          layers={isMobile ? 2 : 3}
-          twist={1.25}
-          direction="clockwise"
-          speed={1.15 + scrollWarp * 2.4}
-          spin={0.3}
-          thickness={1.35}
-          warp={0.75}
-          streaks={0.9}
-          depth={1.25}
-          blur={0.4}
-          glow={0.95}
-          brightness={1.0}
-          grain={0.04}
-          fade={0.22}
-          opacity={0.92}
-          intro={!reduceMotion}
-          mouseInteraction={!isMobile && !reduceMotion}
-          mouseStrength={1.2}
-          clickBurst={!reduceMotion}
-          paused={reduceMotion}
-          dpr={1.25}
-        />
-      </div>
+      />
 
-      <canvas ref={embersCanvasRef} className="hero-fx__embers-canvas" />
-      <div className="hero-fx__center-vignette" />
+      <div className="hero-fx__center-scrim" />
 
       {!reduceMotion && blastPoint && (
         <span
