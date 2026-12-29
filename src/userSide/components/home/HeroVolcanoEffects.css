@@ -1,0 +1,287 @@
+.hero-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #090302;
+}
+
+/* Volcano: full bleed, no side gaps */
+.hero-fx__bg-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  transform-origin: center bottom;
+  filter: saturate(1.15) brightness(1.08);
+  animation: volcanoBreathe 14s ease-in-out infinite alternate;
+}
+
+@keyframes volcanoBreathe {
+  from { transform: scale(1.04); }
+  to { transform: scale(1.08); }
+}
+
+/* #4 Upgraded Dual-Layer Volumetric Magma Backlight Halo behind REACH'27 */
+.hero-fx__backlight-halo {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 40%;
+  width: 72%;
+  height: 64%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 186, 72, 0.36) 0%,
+    rgba(220, 88, 22, 0.2) 32%,
+    rgba(130, 28, 10, 0.08) 56%,
+    transparent 74%
+  );
+  filter: blur(28px);
+  mix-blend-mode: screen;
+  animation: haloPulseOuter 6.5s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.hero-fx__backlight-core {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 42%;
+  width: 44%;
+  height: 28%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 224, 138, 0.32) 0%,
+    rgba(245, 128, 32, 0.16) 46%,
+    transparent 78%
+  );
+  filter: blur(18px);
+  mix-blend-mode: screen;
+  animation: haloPulseInner 4.4s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes haloPulseOuter {
+  from { opacity: 0.7; transform: translate(-50%, -50%) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+}
+
+@keyframes haloPulseInner {
+  from { opacity: 0.72; transform: translate(-50%, -50%) scale(0.92); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+}
+
+/* Wings with 3D flapping animation */
+.hero-fx__wing-slot {
+  position: absolute;
+  z-index: 2;
+  top: 11%;
+  width: 27%;
+  height: 76%;
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(to top, transparent 3%, #000 30%);
+  mask-image: linear-gradient(to top, transparent 3%, #000 30%);
+  will-change: transform;
+}
+
+.hero-fx__wing-slot--left {
+  left: 8.5%;
+  transform-origin: 100% 100%;
+  animation: flapLeft 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.hero-fx__wing-slot--right {
+  right: 8.5%;
+  transform-origin: 0% 100%;
+  animation: flapRight 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes flapLeft {
+  0%, 100% {
+    transform: perspective(900px) rotateY(0deg) rotateZ(0deg);
+  }
+  45% {
+    transform: perspective(900px) rotateY(22deg) rotateZ(-8deg) translateY(1.5%);
+  }
+  75% {
+    transform: perspective(900px) rotateY(-10deg) rotateZ(4deg) translateY(-1%);
+  }
+}
+
+@keyframes flapRight {
+  0%, 100% {
+    transform: perspective(900px) rotateY(0deg) rotateZ(0deg);
+  }
+  45% {
+    transform: perspective(900px) rotateY(-22deg) rotateZ(8deg) translateY(1.5%);
+  }
+  75% {
+    transform: perspective(900px) rotateY(10deg) rotateZ(-4deg) translateY(-1%);
+  }
+}
+
+.hero-fx__wing {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mix-blend-mode: screen;
+  transform-origin: bottom center;
+  animation: wingSway 6s ease-in-out infinite alternate;
+}
+
+/* crop window into the 16:9 wing image */
+.hero-fx__wing img {
+  position: absolute;
+  top: -13.8%;
+  width: 259.2%;
+  height: 113.8%;
+  max-width: none;
+  filter: saturate(1.25) contrast(1.12);
+}
+
+.hero-fx__wing-slot--left img { left: -7.6%; }
+.hero-fx__wing-slot--right img { left: -151.6%; }
+
+.hero-fx__wing--echo {
+  overflow: visible;
+  clip-path: inset(-20% 0 0 0);
+  opacity: 0.55;
+  animation: wingFlame 3.2s ease-in-out infinite alternate;
+}
+
+.hero-fx__wing--echo img {
+  filter: blur(7px) saturate(1.4);
+  clip-path: inset(0 50% 0 0);
+}
+
+.hero-fx__wing-slot--right .hero-fx__wing--echo img { clip-path: inset(0 0 0 50%); }
+
+@keyframes wingSway {
+  from { transform: scale(0.99); opacity: 0.9; }
+  to { transform: scale(1.015, 1.03); opacity: 1; }
+}
+
+@keyframes wingFlame {
+  from { transform: scale(1.02, 1.05) skewX(-1.5deg); }
+  to { transform: scale(1.05, 1.13) skewX(1.5deg); }
+}
+
+/* #3 Upgraded 3-Layer Rolling Ground Fog & Crimson Smoke */
+.hero-fx__ground-fog {
+  position: absolute;
+  z-index: 3;
+  left: -18%;
+  right: -18%;
+  bottom: -5%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+.hero-fx__ground-fog--back {
+  height: 46%;
+  background:
+    radial-gradient(ellipse 36% 66% at 18% 76%, rgba(224, 72, 22, 0.36) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 60% at 52% 84%, rgba(248, 132, 36, 0.28) 0%, transparent 72%),
+    radial-gradient(ellipse 36% 66% at 84% 74%, rgba(206, 56, 18, 0.34) 0%, transparent 70%);
+  filter: blur(32px);
+  animation: fogDriftBack 18s ease-in-out infinite alternate;
+}
+
+.hero-fx__ground-fog--mid {
+  height: 36%;
+  background:
+    radial-gradient(ellipse 30% 58% at 28% 86%, rgba(196, 48, 16, 0.4) 0%, transparent 68%),
+    radial-gradient(ellipse 32% 54% at 70% 84%, rgba(218, 64, 20, 0.36) 0%, transparent 68%);
+  filter: blur(24px);
+  animation: fogDriftMid 14s ease-in-out infinite alternate;
+}
+
+.hero-fx__ground-fog--front {
+  height: 28%;
+  background:
+    radial-gradient(ellipse 34% 62% at 12% 94%, rgba(176, 34, 12, 0.48) 0%, transparent 68%),
+    radial-gradient(ellipse 36% 52% at 50% 96%, rgba(242, 98, 24, 0.32) 0%, transparent 68%),
+    radial-gradient(ellipse 34% 62% at 82% 92%, rgba(192, 44, 14, 0.46) 0%, transparent 70%);
+  filter: blur(18px);
+  animation: fogDriftFront 11.5s ease-in-out infinite alternate;
+}
+
+@keyframes fogDriftBack {
+  from { transform: translate3d(-4%, 2%, 0) scaleY(0.95); opacity: 0.72; }
+  to { transform: translate3d(5%, -3%, 0) scaleY(1.08); opacity: 0.98; }
+}
+
+@keyframes fogDriftMid {
+  from { transform: translate3d(3%, 1%, 0) scaleX(1.03); opacity: 0.65; }
+  to { transform: translate3d(-4%, -2%, 0) scaleX(1.1); opacity: 0.92; }
+}
+
+@keyframes fogDriftFront {
+  from { transform: translate3d(4%, 0, 0) scaleX(1.02); opacity: 0.68; }
+  to { transform: translate3d(-5%, -3%, 0) scaleX(1.09); opacity: 0.96; }
+}
+
+.hero-fx__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+}
+
+.hero-fx__center-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: linear-gradient(to bottom, rgba(7, 3, 2, 0.45), transparent 36%);
+}
+
+.hero-fx__shockwave {
+  position: absolute;
+  z-index: 6;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 204, 88, 0.92);
+  box-shadow: 0 0 28px rgba(235, 92, 24, 0.85), inset 0 0 12px rgba(255, 204, 88, 0.45);
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: volcanoBlastWave 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes volcanoBlastWave {
+  from { transform: translate(-50%, -50%) scale(0.3); opacity: 0.95; }
+  to { transform: translate(-50%, -50%) scale(16); opacity: 0; }
+}
+
+@media (max-width: 768px) {
+  .hero-fx__wing-slot {
+    top: 30%;
+    width: 36%;
+    height: 56%;
+    opacity: 0.8;
+  }
+  .hero-fx__wing-slot--left { left: -4%; }
+  .hero-fx__wing-slot--right { right: -4%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-fx__bg-img,
+  .hero-fx__backlight-halo,
+  .hero-fx__backlight-core,
+  .hero-fx__wing-slot,
+  .hero-fx__wing,
+  .hero-fx__ground-fog,
+  .hero-fx__shockwave {
+    animation: none;
+  }
+}

@@ -3,11 +3,13 @@ import {
   useEffect,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import './ReachHome.css';
 import '../navbar/Navbar.css';
 import { BrandBurnMorph } from '../navbar/BrandBurnMorph';
+import { HeroVolcanoEffects, type BlastPoint } from './HeroVolcanoEffects';
 
 interface HeroSectionProps {
   onOpenAuth?: (mode: 'signin' | 'register') => void;
@@ -26,8 +28,10 @@ const HOLD_AFTER_DELETE_MS = 450;
 
 export function HeroSection(_props: HeroSectionProps) {
   const heroContentRef = useRef<HTMLDivElement>(null);
+  const blastCounterRef = useRef(0);
   const prefersReducedMotion = useReducedMotion();
 
+  const [blastPoint, setBlastPoint] = useState<BlastPoint | null>(null);
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [typedText, setTypedText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -57,6 +61,17 @@ export function HeroSection(_props: HeroSectionProps) {
     },
     []
   );
+
+  const handleHeroClick = (e: ReactMouseEvent<HTMLElement>) => {
+    if (prefersReducedMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    blastCounterRef.current += 1;
+    setBlastPoint({
+      id: blastCounterRef.current,
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    });
+  };
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)');
@@ -133,28 +148,37 @@ export function HeroSection(_props: HeroSectionProps) {
     <section
       className="hero"
       id="hero"
+      onClick={handleHeroClick}
       style={{
         position: 'relative',
         height: '100svh',
         minHeight: '100svh',
         width: '100%',
         overflow: 'hidden',
-        backgroundColor: 'transparent',
+        backgroundColor: '#0b0504',
+        cursor: prefersReducedMotion ? 'default' : 'pointer',
       }}
     >
+      <HeroVolcanoEffects
+        blastPoint={blastPoint}
+        isMobile={isMobile}
+        reduceMotion={Boolean(prefersReducedMotion)}
+      />
+
       <div
         ref={heroContentRef}
         className="container hero-content"
         style={{
           position: 'relative',
-          zIndex: 2,
+          zIndex: 4,
           height: '100%',
           width: '100%',
           maxWidth: '100%',
           margin: 0,
           padding: 0,
+          paddingBottom: isMobile ? '16vh' : '12vh',
           display: 'grid',
-          gridTemplateRows: '1fr auto 1fr',
+          gridTemplateRows: '0.78fr auto 1.22fr',
           alignItems: 'center',
           justifyItems: 'center',
           textAlign: 'center',
@@ -199,9 +223,9 @@ export function HeroSection(_props: HeroSectionProps) {
             prefersReducedMotion
               ? undefined
               : {
-                  scale: 1.035,
-                  filter: 'drop-shadow(0 0 28px rgba(245, 200, 76, 0.35))',
-                }
+                scale: 1.035,
+                filter: 'drop-shadow(0 0 28px rgba(245, 200, 76, 0.35))',
+              }
           }
           whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
           transition={{ type: 'spring', stiffness: 280, damping: 20 }}
