@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BrandBurnMorph } from './BrandBurnMorph';
 import ScrollFloat from './ScrollFloat';
@@ -409,7 +409,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [scrollToggle, setScrollToggle] = useState<'none' | 'enter' | 'exit'>('none');
   const [heroTitleVisible, setHeroTitleVisible] = useState(() => location.pathname === '/');
   const [activeSection, setActiveSection] = useState('home');
-  const [drawerPath, setDrawerPath] = useState<string | null>(null);
+  const [drawerState, setDrawerState] = useState<{ path: string | null; seqId: number }>({
+    path: null,
+    seqId: 0,
+  });
   const [wordmarkBounds, setWordmarkBounds] = useState<{
     left: number;
     width: number;
@@ -435,6 +438,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const headerRef = useRef<HTMLElement>(null);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const toggleTextInnerRef = useRef<HTMLSpanElement>(null);
+  const toggleTextAnimRef = useRef<Animation | null>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -442,7 +447,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const scrollSettledRef = useRef(true);
   const wakeTipRef = useRef<(() => void) | null>(null);
 
-  const mobileMenuOpen = drawerPath === location.pathname;
+  const mobileMenuOpen = drawerState.path === location.pathname;
   const isHomeRoute = location.pathname === '/' && currentView === 'home';
   const isAuthPage =
     location.pathname === '/login' ||
@@ -451,6 +456,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   const reduceMotion = Boolean(shouldReduceMotion) || isAuthPage;
   const brandMode: 'csea' | 'reach' =
     isHomeRoute && heroTitleVisible ? 'csea' : 'reach';
+
+  const toggleLines =
+    drawerState.seqId === 0 || reduceMotion
+      ? [mobileMenuOpen ? 'Close' : 'Menu']
+      : mobileMenuOpen
+        ? ['Menu', 'Close', 'Menu', 'Close', 'Close']
+        : ['Close', 'Menu', 'Close', 'Menu', 'Menu'];
 
   // Track Home Hero visibility via compositor IntersectionObserver & zero-reflow scroll-spy
   useEffect(() => {
@@ -715,16 +727,83 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, [mobileMenuOpen]);
 
-  // Move focus to drawer when opened, handle Escape & Tab focus trap
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
+  const closeDrawer = useCallback(() => {
+    setDrawerState((prev) => {
+      if (prev.path === null) return prev;
+      return { path: null, seqId: prev.seqId + 1 };
+    });
+  }, []);
 
-    drawerRef.current?.focus();
+  const handleToggleMobile = () => {
+    setDrawerState((prev) => ({
+      path: prev.path === location.pathname ? null : location.pathname,
+      seqId: prev.seqId + 1,
+    }));
+  };
+
+  // Multi-cycle WAAPI slot roll for the mobile Menu / Close button label
+  useLayoutEffect(() => {
+    const inner = toggleTextInnerRef.current;
+    if (!inner) return undefined;
+
+    toggleTextAnimRef.current?.cancel();
+    toggleTextAnimRef.current = null;
+
+    const lineCount = toggleLines.length;
+    if (
+      drawerState.seqId === 0 ||
+      reduceMotion ||
+      lineCount <= 1 ||
+      typeof inner.animate !== 'function'
+    ) {
+      inner.style.transform = 'translate3d(0, 0%, 0)';
+      return undefined;
+    }
+
+    const finalShift = ((lineCount - 1) / lineCount) * 100;
+    const finalTransform = `translate3d(0, -${finalShift.toFixed(4)}%, 0)`;
+    inner.style.transform = finalTransform;
+
+    const anim = inner.animate(
+      [
+        { transform: 'translate3d(0, 0%, 0)' },
+        { transform: finalTransform },
+      ],
+      {
+        duration: (0.5 + lineCount * 0.07) * 1000,
+        easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        fill: 'forwards',
+      },
+    );
+    toggleTextAnimRef.current = anim;
+    anim.onfinish = () => {
+      if (toggleTextAnimRef.current === anim) {
+        inner.style.transform = finalTransform;
+        toggleTextAnimRef.current = null;
+        anim.cancel();
+      }
+    };
+
+    return () => {
+      if (toggleTextAnimRef.current === anim) {
+        toggleTextAnimRef.current = null;
+      }
+      anim.cancel();
+    };
+  }, [drawerState.seqId, mobileMenuOpen, reduceMotion, toggleLines.length]);
+
+  // Move focus to drawer when opened, handle Escape, Tab trap, outside-click & desktop resize
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+
+    const focusTimer = window.requestAnimationFrame(() => {
+      drawerRef.current?.focus({ preventScroll: true });
+    });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        setDrawerPath(null);
+        closeDrawer();
         hamburgerRef.current?.focus();
         return;
       }
@@ -753,17 +832,32 @@ export const Navbar: React.FC<NavbarProps> = ({
       }
     };
 
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (drawerRef.current?.contains(target)) return;
+      if (hamburgerRef.current?.contains(target)) return;
+      closeDrawer();
+    };
+
+    const desktopMedia = window.matchMedia('(min-width: 768px)');
+    const handleViewportChange = () => {
+      if (desktopMedia.matches) {
+        closeDrawer();
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileMenuOpen]);
+    document.addEventListener('pointerdown', handlePointerDown);
+    desktopMedia.addEventListener('change', handleViewportChange);
 
-  const closeDrawer = () => {
-    setDrawerPath(null);
-  };
-
-  const handleToggleMobile = () => {
-    setDrawerPath((prev) => (prev === location.pathname ? null : location.pathname));
-  };
+    return () => {
+      window.cancelAnimationFrame(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      desktopMedia.removeEventListener('change', handleViewportChange);
+    };
+  }, [closeDrawer, mobileMenuOpen]);
 
   const handleBrandClick = () => {
     closeDrawer();
@@ -1127,20 +1221,30 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          {/* Mobile menu toggle */}
+          {/* Mobile menu toggle: StaggeredMenu slot-rolling Menu/Close + 225deg spinning plus */}
           <button
             ref={hamburgerRef}
             type="button"
             onClick={handleToggleMobile}
-            className="reach-hamburger"
+            className="reach-hamburger sm-toggle-btn"
+            data-open={mobileMenuOpen ? 'true' : 'false'}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
           >
-            <span className="reach-hamburger__box" aria-hidden="true">
-              <span className="reach-hamburger__line reach-hamburger__line--top" />
-              <span className="reach-hamburger__line reach-hamburger__line--mid" />
-              <span className="reach-hamburger__line reach-hamburger__line--bot" />
+            <span className="sm-toggle-textWrap" aria-hidden="true">
+              <span ref={toggleTextInnerRef} className="sm-toggle-textInner">
+                {toggleLines.map((line, i) => (
+                  <span className="sm-toggle-textLine" key={`${drawerState.seqId}-${i}`}>
+                    {line}
+                  </span>
+                ))}
+              </span>
+            </span>
+            <span className="sm-icon" aria-hidden="true">
+              <span className="sm-icon-bar sm-icon-bar-top" />
+              <span className="sm-icon-bar sm-icon-bar-mid" />
+              <span className="sm-icon-bar sm-icon-bar-bot" />
             </span>
           </button>
         </div>
@@ -1162,100 +1266,109 @@ export const Navbar: React.FC<NavbarProps> = ({
         )}
       </header>
 
-      {/* Mobile navigation drawer */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <>
-            <motion.div
-              key="reach-drawer-backdrop"
-              className="reach-drawer-backdrop"
-              initial={reduceMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={reduceMotion ? undefined : { opacity: 0 }}
-              transition={reduceMotion ? { duration: 0 } : { duration: 0.2 }}
-              onClick={closeDrawer}
-              aria-hidden="true"
-            />
+      {/* Mobile staggered navigation drawer */}
+      <div
+        className="sm-drawer-root"
+        data-open={mobileMenuOpen ? 'true' : 'false'}
+        aria-hidden={!mobileMenuOpen}
+      >
+        <div
+          className="reach-drawer-backdrop sm-backdrop"
+          onClick={closeDrawer}
+          aria-hidden="true"
+        />
 
-            <motion.div
-              key="reach-drawer"
-              ref={drawerRef}
-              id="mobile-nav-drawer"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Mobile navigation"
-              tabIndex={-1}
-              className="reach-drawer"
-              initial={reduceMotion ? false : { x: '100%' }}
-              animate={{ x: 0 }}
-              exit={reduceMotion ? undefined : { x: '100%' }}
-              transition={
-                reduceMotion ? { duration: 0 } : { duration: 0.25, ease: [0.4, 0, 0.2, 1] }
-              }
-            >
-              <nav className="reach-drawer__nav" aria-label="Primary mobile">
-                {NAV_LINKS.map((link) => {
-                  const active = isLinkActive(link);
-                  return (
-                    <button
-                      key={link.label}
-                      type="button"
-                      onClick={() => handleLinkClick(link)}
-                      aria-current={getAriaCurrent(link)}
-                      className={`reach-drawer__link ${active ? 'reach-drawer__link--active is-active' : ''}`}
-                    >
-                      <span className="reach-drawer__label">{link.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
+        <div className="sm-prelayers" aria-hidden="true">
+          <div className="sm-prelayer sm-prelayer-1" />
+          <div className="sm-prelayer sm-prelayer-2" />
+        </div>
 
-              <div className="reach-drawer__actions">
-                {currentUser ? (
-                  <div className="reach-drawer__profile-card">
-                    <div className="reach-drawer__profile-meta">
-                      <div className="min-w-0">
-                        <p className="reach-drawer__profile-name">{currentUser.name}</p>
-                        <p className="reach-drawer__profile-email">{currentUser.email}</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleProfileClick}
-                      aria-current={location.pathname === '/profile' ? 'page' : undefined}
-                      className="reach-btn reach-btn--profile"
-                    >
-                      <span>View Profile</span>
-                    </button>
-                    {onLogout && (
-                      <button
-                        type="button"
-                        onClick={handleLogoutClick}
-                        className="reach-btn reach-btn--logout"
-                      >
-                        <span>Logout</span>
-                      </button>
-                    )}
+        <div
+          ref={drawerRef}
+          id="mobile-nav-drawer"
+          role="dialog"
+          aria-modal={mobileMenuOpen}
+          aria-label="Mobile navigation"
+          tabIndex={mobileMenuOpen ? -1 : undefined}
+          className="reach-drawer sm-mobile-panel"
+        >
+          <nav className="reach-drawer__nav" aria-label="Primary mobile">
+            {NAV_LINKS.map((link, index) => {
+              const active = isLinkActive(link);
+              return (
+                <button
+                  key={link.label}
+                  type="button"
+                  onClick={() => handleLinkClick(link)}
+                  aria-current={getAriaCurrent(link)}
+                  className={`reach-drawer__link ${active ? 'reach-drawer__link--active is-active' : ''}`}
+                  style={{ '--sm-i': index } as React.CSSProperties}
+                >
+                  <span className="sm-item-mask">
+                    <span className="reach-drawer__label sm-item-label">{link.label}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="reach-drawer__actions">
+            {currentUser ? (
+              <div
+                className="reach-drawer__profile-card sm-cta-item"
+                style={{ '--sm-cta-i': 0 } as React.CSSProperties}
+              >
+                <div className="reach-drawer__profile-meta">
+                  <div className="min-w-0">
+                    <p className="reach-drawer__profile-name">{currentUser.name}</p>
+                    <p className="reach-drawer__profile-email">{currentUser.email}</p>
                   </div>
-                ) : (
-                  <>
-                    <IgnisLoginButton
-                      isCurrent={location.pathname === '/login'}
-                      onClick={handleLoginClick}
-                      buttonText='Login'
-                    />
-                    <IgnisRegisterButton
-                      isCurrent={location.pathname === '/register'}
-                      onClick={handleRegisterClick}
-                      buttonText='Register'
-                    />
-                  </>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleProfileClick}
+                  aria-current={location.pathname === '/profile' ? 'page' : undefined}
+                  className="reach-btn reach-btn--profile"
+                >
+                  <span>View Profile</span>
+                </button>
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={handleLogoutClick}
+                    className="reach-btn reach-btn--logout"
+                  >
+                    <span>Logout</span>
+                  </button>
                 )}
               </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+            ) : (
+              <>
+                <div
+                  className="sm-cta-item"
+                  style={{ '--sm-cta-i': 0 } as React.CSSProperties}
+                >
+                  <IgnisLoginButton
+                    isCurrent={location.pathname === '/login'}
+                    onClick={handleLoginClick}
+                    buttonText='Login'
+                  />
+                </div>
+                <div
+                  className="sm-cta-item"
+                  style={{ '--sm-cta-i': 1 } as React.CSSProperties}
+                >
+                  <IgnisRegisterButton
+                    isCurrent={location.pathname === '/register'}
+                    onClick={handleRegisterClick}
+                    buttonText='Register'
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
     </>
   );
 };
