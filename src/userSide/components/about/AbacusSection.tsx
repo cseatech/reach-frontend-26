@@ -3,11 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import abacus27Logo from '../../../assets/ab.png';
 import PaperCrumple from '../general/PaperCrumple';
-import TextType from '../general/TextType';
 import { BurntScroll } from './BurntScroll';
 import './AbacusSection.css';
-
-const SUBTITLE_TEXT = 'The premier technical symposium celebrating innovation and excellence';
 
 const ABACUS_CARD_HEADING = "ABACUS'27";
 
@@ -44,7 +41,6 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
     logoCanInitProp !== undefined &&
     scrollCanInitProp !== undefined;
 
-  const [stage, setStage] = useState(0);
   const [logoCanInitState, setLogoCanInitState] = useState(() => Boolean(prefersReducedMotion));
   const [scrollCanInitState, setScrollCanInitState] = useState(() => Boolean(prefersReducedMotion));
   const [isRevealedState, setIsRevealedState] = useState(() => Boolean(prefersReducedMotion));
@@ -60,7 +56,6 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
   );
   const sectionRef = useRef<HTMLElement>(null);
   const paperStageRef = useRef<HTMLDivElement>(null);
-  const effectiveStage = prefersReducedMotion ? 1 : stage;
 
   const logoCanInit =
     Boolean(prefersReducedMotion) ||
@@ -139,38 +134,6 @@ export const AbacusSection: FC<AbacusSectionProps> = ({
         <HeadingTag id="abacus-27-heading" className="abacus-sr-only">
           About Abacus&apos;27
         </HeadingTag>
-
-        <header
-          className={`abacus-section__intro transition-opacity duration-500 ease-out motion-reduce:duration-150 ${
-            isRevealed ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <span className="abacus-section__accent-bar" aria-hidden="true" />
-          <div className="about-type-slot about-type-slot--subtitle">
-            <p className="about-type-ghost abacus-section__subtitle" aria-hidden="true">
-              {SUBTITLE_TEXT}
-            </p>
-            {isRevealed && (
-              <TextType
-                as="p"
-                text={SUBTITLE_TEXT}
-                typingSpeed={28}
-                loop={false}
-                typeEffect="fade"
-                cursorStyle="bar"
-                cursorColor="#F2A93C"
-                cursorClassName="about-type-cursor"
-                cursorGlide={false}
-                cursorBlinkDuration={0.45}
-                mistakes={0}
-                startOnVisible
-                showCursor={effectiveStage === 0}
-                onFinish={() => setStage((prev) => Math.max(prev, 1))}
-                className="abacus-section__subtitle about-text-type"
-              />
-            )}
-          </div>
-        </header>
 
         <div className="abacus-section__grid abacus-section__grid--wide">
           <div className="about-paper-wrap about-paper-wrap--abacus">
