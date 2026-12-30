@@ -5,9 +5,20 @@
   overflow: hidden;
   pointer-events: none;
   background-color: #090302;
+  animation: craterShake 0.9s 0.6s 3 both;
 }
 
-/* Volcano: full bleed, no side gaps */
+/* ---------- Intro: erupt, reveal text, fade volcano away ---------- */
+
+@keyframes craterShake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-5px, 4px); }
+  30% { transform: translate(6px, -4px); }
+  45% { transform: translate(-4px, 3px); }
+  60% { transform: translate(3px, -2px); }
+  80% { transform: translate(-2px, 1px); }
+}
+
 .hero-fx__bg-img {
   position: absolute;
   inset: 0;
@@ -17,8 +28,14 @@
   object-fit: cover;
   object-position: center bottom;
   transform-origin: center bottom;
-  filter: saturate(1.15) brightness(1.08);
-  animation: volcanoBreathe 14s ease-in-out infinite alternate;
+  filter: saturate(1.18) brightness(1.08);
+  opacity: 0;
+  animation: volcanoIn 0.8s ease-out forwards, volcanoBreathe 14s 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes volcanoIn {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: scale(1.04); }
 }
 
 @keyframes volcanoBreathe {
@@ -26,46 +43,81 @@
   to { transform: scale(1.08); }
 }
 
-/* #4 Upgraded Dual-Layer Volumetric Magma Backlight Halo behind REACH'27 */
-.hero-fx__backlight-halo {
+.hero-fx__eruption-pillar {
   position: absolute;
   z-index: 1;
   left: 50%;
-  top: 40%;
-  width: 72%;
-  height: 64%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(
-    ellipse at center,
-    rgba(255, 186, 72, 0.36) 0%,
-    rgba(220, 88, 22, 0.2) 32%,
-    rgba(130, 28, 10, 0.08) 56%,
-    transparent 74%
-  );
-  filter: blur(28px);
+  bottom: 8%;
+  width: 46%;
+  height: 78%;
+  transform-origin: center bottom;
+  background: radial-gradient(ellipse 52% 90% at 50% 100%,
+    rgba(255, 244, 190, 0.9) 0%,
+    rgba(255, 168, 48, 0.65) 26%,
+    rgba(220, 68, 16, 0.34) 55%,
+    transparent 82%);
+  filter: blur(22px);
   mix-blend-mode: screen;
-  animation: haloPulseOuter 6.5s ease-in-out infinite alternate;
-  will-change: transform, opacity;
+  opacity: 0;
+  animation: eruptionPillar 5s 0.6s ease-out forwards;
 }
 
+@keyframes eruptionPillar {
+  0% { opacity: 0; transform: translate(-50%, 8%) scale(0.4, 0.1); }
+  14% { opacity: 1; transform: translate(-50%, 0) scale(1.2, 1.15); }
+  50% { opacity: 0.75; transform: translate(-50%, -2%) scale(1, 0.95); }
+  100% { opacity: 0; transform: translate(-50%, 0) scale(0.8, 0.5); visibility: hidden; }
+}
+
+/* Text and wordmark rise out of the blast (HeroSection stays unchanged).
+   "backwards" hides them before the eruption, then hands control back. */
+.hero-fx ~ .hero-content > * {
+  animation: bornFromFire 3.8s 2s cubic-bezier(0.33, 0, 0.2, 1) backwards;
+}
+
+.hero-fx ~ .hero-content > *:nth-child(1) { animation-delay: 3.4s; }
+.hero-fx ~ .hero-content > *:nth-child(3) { animation-delay: 4.2s; }
+
+@keyframes bornFromFire {
+  0% { opacity: 0; translate: 0 30vh; filter: brightness(3) blur(12px); }
+  50% { opacity: 0.85; filter: brightness(1.8) blur(4px); }
+  100% { opacity: 1; translate: 0 0; filter: brightness(1) blur(0); }
+}
+
+/* ---------- Everything below stays on screen ---------- */
+
+.hero-fx__backlight-halo,
 .hero-fx__backlight-core {
   position: absolute;
   z-index: 1;
   left: 50%;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+}
+
+.hero-fx__backlight-halo {
+  top: 40%;
+  width: 72%;
+  height: 64%;
+  background: radial-gradient(ellipse at center,
+    rgba(255, 186, 72, 0.36) 0%,
+    rgba(220, 88, 22, 0.2) 32%,
+    rgba(130, 28, 10, 0.08) 56%,
+    transparent 74%);
+  filter: blur(28px);
+  animation: haloPulseOuter 6.5s ease-in-out infinite alternate;
+}
+
+.hero-fx__backlight-core {
   top: 42%;
   width: 44%;
   height: 28%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(
-    ellipse at center,
+  background: radial-gradient(ellipse at center,
     rgba(255, 224, 138, 0.32) 0%,
     rgba(245, 128, 32, 0.16) 46%,
-    transparent 78%
-  );
+    transparent 78%);
   filter: blur(18px);
-  mix-blend-mode: screen;
   animation: haloPulseInner 4.4s ease-in-out infinite alternate;
-  will-change: transform, opacity;
 }
 
 @keyframes haloPulseOuter {
@@ -78,111 +130,13 @@
   to { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
 }
 
-/* Wings with 3D flapping animation */
-.hero-fx__wing-slot {
-  position: absolute;
-  z-index: 2;
-  top: 11%;
-  width: 27%;
-  height: 76%;
-  mix-blend-mode: screen;
-  -webkit-mask-image: linear-gradient(to top, transparent 3%, #000 30%);
-  mask-image: linear-gradient(to top, transparent 3%, #000 30%);
-  will-change: transform;
-}
-
-.hero-fx__wing-slot--left {
-  left: 8.5%;
-  transform-origin: 100% 100%;
-  animation: flapLeft 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-}
-
-.hero-fx__wing-slot--right {
-  right: 8.5%;
-  transform-origin: 0% 100%;
-  animation: flapRight 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-}
-
-@keyframes flapLeft {
-  0%, 100% {
-    transform: perspective(900px) rotateY(0deg) rotateZ(0deg);
-  }
-  45% {
-    transform: perspective(900px) rotateY(22deg) rotateZ(-8deg) translateY(1.5%);
-  }
-  75% {
-    transform: perspective(900px) rotateY(-10deg) rotateZ(4deg) translateY(-1%);
-  }
-}
-
-@keyframes flapRight {
-  0%, 100% {
-    transform: perspective(900px) rotateY(0deg) rotateZ(0deg);
-  }
-  45% {
-    transform: perspective(900px) rotateY(-22deg) rotateZ(8deg) translateY(1.5%);
-  }
-  75% {
-    transform: perspective(900px) rotateY(10deg) rotateZ(-4deg) translateY(-1%);
-  }
-}
-
-.hero-fx__wing {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  mix-blend-mode: screen;
-  transform-origin: bottom center;
-  animation: wingSway 6s ease-in-out infinite alternate;
-}
-
-/* crop window into the 16:9 wing image */
-.hero-fx__wing img {
-  position: absolute;
-  top: -13.8%;
-  width: 259.2%;
-  height: 113.8%;
-  max-width: none;
-  filter: saturate(1.25) contrast(1.12);
-}
-
-.hero-fx__wing-slot--left img { left: -7.6%; }
-.hero-fx__wing-slot--right img { left: -151.6%; }
-
-.hero-fx__wing--echo {
-  overflow: visible;
-  clip-path: inset(-20% 0 0 0);
-  opacity: 0.55;
-  animation: wingFlame 3.2s ease-in-out infinite alternate;
-}
-
-.hero-fx__wing--echo img {
-  filter: blur(7px) saturate(1.4);
-  clip-path: inset(0 50% 0 0);
-}
-
-.hero-fx__wing-slot--right .hero-fx__wing--echo img { clip-path: inset(0 0 0 50%); }
-
-@keyframes wingSway {
-  from { transform: scale(0.99); opacity: 0.9; }
-  to { transform: scale(1.015, 1.03); opacity: 1; }
-}
-
-@keyframes wingFlame {
-  from { transform: scale(1.02, 1.05) skewX(-1.5deg); }
-  to { transform: scale(1.05, 1.13) skewX(1.5deg); }
-}
-
-/* #3 Upgraded 3-Layer Rolling Ground Fog & Crimson Smoke */
 .hero-fx__ground-fog {
   position: absolute;
-  z-index: 3;
+  z-index: 2;
   left: -18%;
   right: -18%;
   bottom: -5%;
-  pointer-events: none;
   mix-blend-mode: screen;
-  will-change: transform, opacity;
 }
 
 .hero-fx__ground-fog--back {
@@ -235,6 +189,7 @@
   z-index: 4;
   width: 100%;
   height: 100%;
+  display: block;
   mix-blend-mode: screen;
 }
 
@@ -242,7 +197,7 @@
   position: absolute;
   inset: 0;
   z-index: 5;
-  background: linear-gradient(to bottom, rgba(7, 3, 2, 0.45), transparent 36%);
+  background: none;
 }
 
 .hero-fx__shockwave {
@@ -263,25 +218,31 @@
   to { transform: translate(-50%, -50%) scale(16); opacity: 0; }
 }
 
-@media (max-width: 768px) {
-  .hero-fx__wing-slot {
-    top: 30%;
-    width: 36%;
-    height: 56%;
-    opacity: 0.8;
-  }
-  .hero-fx__wing-slot--left { left: -4%; }
-  .hero-fx__wing-slot--right { right: -4%; }
-}
-
+/* Reduced motion: skip the intro and show the text straight away */
 @media (prefers-reduced-motion: reduce) {
+  .hero-fx,
   .hero-fx__bg-img,
+  .hero-fx__eruption-pillar,
   .hero-fx__backlight-halo,
   .hero-fx__backlight-core,
-  .hero-fx__wing-slot,
-  .hero-fx__wing,
   .hero-fx__ground-fog,
-  .hero-fx__shockwave {
+  .hero-fx ~ .hero-content > * {
     animation: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-fx__bg-img { opacity: 1; }
+}
+
+/* Keep the rock detail clear: no colour boost or low fog washing over it */
+.hero-fx__bg-img { filter: none; }
+.hero-fx__ground-fog--mid,
+.hero-fx__ground-fog--front { display: none; }
+
+/* The typing line appears only after REACH'27 has finished revealing */
+.hero-fx ~ .hero-content > *:nth-child(1) { animation: typeLineIn 0.4s 5.7s backwards; }
+@keyframes typeLineIn { from { opacity: 0; } }
+
+/* Normal blending lets the ash smoke stay dark instead of washing out */
+.hero-fx__canvas { mix-blend-mode: normal; }
