@@ -88,8 +88,8 @@ export function HeroVolcanoEffects({ blastPoint, isMobile, reduceMotion }: HeroV
   const volcanoRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (volcanoRef.current) drawVolcano(volcanoRef.current);
-  }, []);
+    if (volcanoRef.current) drawVolcano(volcanoRef.current, isMobile);
+  }, [isMobile]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -112,12 +112,23 @@ export function HeroVolcanoEffects({ blastPoint, isMobile, reduceMotion }: HeroV
     const coreImg = puffSprite('255,214,120');
     const bg = wrap.querySelector<HTMLElement>('.hero-fx__bg-img');
 
+    // Volcano drawing position -> screen position (same crop as the CSS)
+    const place = (vx: number, vy: number) => {
+      const W = isMobile ? 600 : 1627;
+      const H = isMobile ? 1136 : 909;
+      const fit = Math.max(w / W, h / H) * 1.06;
+      const x = isMobile ? 300 + (vx - 813) * 0.55 : vx;
+      const soft = vy < 750 ? 750 - (750 - vy) * 0.5 : vy;
+      const y = isMobile ? H - (909 - soft) * 2.2 : vy;
+      return { x: w / 2 + (x - W / 2) * fit, y: h - (H - y) * fit, fit };
+    };
+
     const spawn = (kind: Kind) => {
       const k = Math.min(1.3, h / 850);
-      const base = { kind, life: 0, rot: rand(0, 6.28), spin: rand(-0.8, 0.8), y: h * 0.81 };
+      const base = { kind, life: 0, rot: rand(0, 6.28), spin: rand(-0.8, 0.8), y: place(813, 735).y };
       if (kind === 'smoke') {
         parts.push({ ...base, x: w * 0.5 + rand(-50, 50) * k, vx: rand(-55, 55) * k,
-          vy: -rand(110, 260) * k, size: rand(50, 90) * k, maxLife: rand(2.6, 4.2) });
+          vy: -rand(110, 260) * k, size: rand(50, 90) * k * (isMobile ? 0.55 : 1), maxLife: rand(2.6, 4.2) });
       } else if (kind === 'flame') {
         parts.push({ ...base, x: w * 0.5 + rand(-w * 0.045, w * 0.045), vx: rand(-45, 45) * k,
           vy: -rand(220, 520) * k, size: rand(30, 75) * k, maxLife: rand(0.6, 1.3) });
@@ -216,14 +227,15 @@ export function HeroVolcanoEffects({ blastPoint, isMobile, reduceMotion }: HeroV
 
       // Constant smoke from the vents, placed to match the volcano drawing
       if (!reduceMotion && intro > ERUPT_AT) {
-        const fit = Math.max(w / 1627, h / 909) * 1.06;
         plumeClock += dt;
         while (plumeClock > (isMobile ? 0.32 : 0.16)) {
           plumeClock -= isMobile ? 0.32 : 0.16;
           [[395, 740, 0.8], [1224, 744, 0.8], [813, 722, 1.5]].forEach(([vx, vy, strength]) => {
+            const at = place(vx, vy);
+            const fit = isMobile ? 0.7 : at.fit;
             plumes.push({
               kind: 'smoke', life: 0, rot: rand(0, 6.28), spin: rand(-0.35, 0.35),
-              x: w / 2 + (vx - 813) * fit + rand(-8, 8), y: h - (909 - vy) * fit,
+              x: at.x + rand(-8, 8), y: at.y,
               vx: (vx - 813) * 0.04 + rand(-8, 8), vy: -rand(38, 62) * fit,
               size: rand(16, 30) * fit * strength, maxLife: rand(5, 8) * strength,
             });
@@ -236,19 +248,19 @@ export function HeroVolcanoEffects({ blastPoint, isMobile, reduceMotion }: HeroV
         p.x += (p.vx + Math.sin(time * 0.8 + p.rot) * 14) * dt;
         p.y += p.vy * dt;
         p.rot += p.spin * dt;
-        puff(smokeImg, p, p.size * (1 + q * 4), 1, Math.min(1, q * 6) * (1 - q));
-        puff(smokeImg, p, p.size * (0.6 + q * 2.5), 1, Math.min(1, q * 6) * (1 - q)); // dense core
+        puff(smokeImg, p, p.size * (1 + q * 4), 1, Math.min(1, q * 6) * (1 - q) * (isMobile ? 0.6 : 1));
+        if (!isMobile) puff(smokeImg, p, p.size * (0.6 + q * 2.5), 1, Math.min(1, q * 6) * (1 - q)); // dense core
         if (q < 0.18) puff(flameImg, p, p.size * 1.2, 1.3, (0.18 - q) * 2); // lit from below
       });
 
       // Molten lava shimmer on the rivers and crater
       if (!reduceMotion && intro > ERUPT_AT) {
-        const fit = Math.max(w / 1627, h / 909) * 1.06;
         ctx.globalCompositeOperation = 'lighter';
         [[813, 735], [760, 735], [866, 733], [655, 800], [590, 875], [970, 795], [1055, 875], [815, 820]]
           .forEach(([vx, vy], i) => {
             const beat = 0.5 + 0.5 * Math.sin(time * 2.2 + i * 1.7);
-            dot(w / 2 + (vx - 813) * fit, h - (909 - vy) * fit, (26 + beat * 14) * fit, 0.14 + beat * 0.18);
+            const { x, y, fit } = place(vx, vy);
+            dot(x, y, (26 + beat * 14) * fit, 0.14 + beat * 0.18);
           });
         ctx.globalCompositeOperation = 'source-over';
       }

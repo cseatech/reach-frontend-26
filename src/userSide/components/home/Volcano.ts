@@ -1,8 +1,7 @@
 // Paints a shaded volcano pixel by pixel (no image file). Canvas space is 1627 x 909.
 type Pt = [number, number];
-const W = 1627;
-const H = 909;
-const TOP = 620;
+// desktop size by default; phones get their own tall drawing
+let H = 909;
 
 const hash = (x: number, y: number) => {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -92,7 +91,20 @@ const distance = (x: number, y: number, p: Pt[]) => {
   return best;
 };
 
-export function drawVolcano(canvas: HTMLCanvasElement) {
+export function drawVolcano(canvas: HTMLCanvasElement, mobile = false) {
+  const W = mobile ? 600 : 1627;
+  H = mobile ? 1136 : 909;
+  const TOP = mobile ? 580 : 620;
+  const kx = mobile ? 0.55 : 1; // narrower cone on phones
+  const ky = mobile ? 2.2 : 1; // and much taller
+  const cx = mobile ? 300 : 813;
+  const mx = (x: number) => cx + (x - 813) * kx;
+  // soften the rim horns on the tall phone drawing
+  const soft = (y: number) => (mobile && y < 750 ? 750 - (750 - y) * 0.5 : y);
+  const my = (y: number) => H - (909 - soft(y)) * ky;
+  const map = (p: Pt[]) => p.map(([x, y]): Pt => [mx(x), my(y)]);
+  const layers = LAYERS.map((l) => ({ haze: l.haze, line: map(l.line) }));
+  const flows = RIVERS.map((v) => ({ ...v, path: map(v.path) }));
   canvas.width = W;
   canvas.height = H;
   const g = canvas.getContext('2d');
@@ -105,31 +117,31 @@ export function drawVolcano(canvas: HTMLCanvasElement) {
   const img = r.createImageData(W, H - TOP);
   const data = img.data;
 
-  LAYERS.forEach((layer, li) => {
-    const rivers = RIVERS.filter((v) => v.layer === li);
+  layers.forEach((layer, li) => {
+    const rivers = flows.filter((v) => v.layer === li);
     for (let x = 0; x < W; x += 1) {
       const base = at(layer.line, x);
       if (base > H) continue;
-      const top = base + (ridged(x / 60, li * 7) - 0.55) * 30 + (noise(x / 9, li) - 0.5) * 7;
+      const top = base + (ridged(x / 60, li * 7) - 0.55) * 30 + (noise(x / 9, li) - 0.5) * (mobile ? 16 : 7);
       for (let y = Math.max(TOP, Math.floor(top)); y < H; y += 1) {
         const depth = y - top;
         // gullies fan outward from the crater as they run downhill
         const warp = (noise(x / 80, y / 80) - 0.5) * 1.2;
-        const u = (x - (x - 813) * clamp(depth / 300) * 0.6) / 34 + li * 31 + warp;
+        const u = (x - (x - cx) * clamp(depth / (300 * ky)) * 0.6) / 34 + li * 31 + warp;
         const v = y / 90 + warp;
         const e = ridged(u, v);
         const nx = (e - ridged(u + 0.06, v)) * 7;
         const ny = (e - ridged(u, v + 0.06)) * 7;
-        const toCrater = Math.max(-1, Math.min(1, (813 - x) / 220));
+        const toCrater = Math.max(-1, Math.min(1, (cx - x) / (220 * kx)));
         const lit = clamp(nx * toCrater * 0.8 - ny * 0.6);
-        const heat = clamp(1 - Math.hypot((x - 813) / 620, (y - 760) / 240));
+        const heat = clamp(1 - Math.hypot((x - cx) / (620 * kx), (y - my(760)) / (240 * ky)));
         const grain = (noise(x / 2.5, y / 2.5) - 0.5) * 10;
         const rim = clamp(1 - depth / 14) * (0.25 + heat * 0.6);
         let red = 6 + e * e * 30 + lit * (40 + heat * 130) + rim * 120 + grain;
         let green = 4 + e * e * 21 + lit * (19 + heat * 38) + rim * 40 + grain * 0.7;
         let blue = 4 + e * e * 19 + lit * 13 + rim * 12 + grain * 0.6;
 
-        const haze = layer.haze * clamp(1 - depth / 130);
+        const haze = layer.haze * clamp(1 - depth / (130 * ky));
         red += (125 - red) * haze;
         green += (42 - green) * haze;
         blue += (14 - blue) * haze;
@@ -172,14 +184,15 @@ export function drawVolcano(canvas: HTMLCanvasElement) {
     g.fillStyle = grad;
     g.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   };
-  glow(813, 710, 470, '165,58,12', 0.5);
+  glow(cx, my(710), 470 * kx, '165,58,12', 0.5);
   g.drawImage(rocks, 0, TOP);
   g.globalCompositeOperation = 'lighter';
-  glow(395, 740, 60, '220,90,20', 0.55);
-  glow(1224, 744, 60, '220,90,20', 0.55);
+  glow(mx(395), my(740), 60, '220,90,20', 0.55);
+  glow(mx(1224), my(744), 60, '220,90,20', 0.55);
   // molten lake sitting inside the crater rim
   g.save();
-  g.translate(813, 732);
+  g.translate(cx, my(734));
+  g.scale(kx + (mobile ? 0.15 : 0), 1);
   g.scale(1, 0.34);
   glow(0, 0, 190, '255,125,20', 0.95);
   glow(0, 0, 100, '255,225,120', 0.9);
