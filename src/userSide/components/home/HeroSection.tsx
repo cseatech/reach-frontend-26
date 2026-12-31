@@ -3,13 +3,11 @@ import {
   useEffect,
   useRef,
   useState,
-  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import './ReachHome.css';
 import '../navbar/Navbar.css';
 import { BrandBurnMorph } from '../navbar/BrandBurnMorph';
-import { HeroVolcanoEffects, type BlastPoint } from './HeroVolcanoEffects';
 
 interface HeroSectionProps {
   onOpenAuth?: (mode: 'signin' | 'register') => void;
@@ -28,10 +26,8 @@ const HOLD_AFTER_DELETE_MS = 450;
 
 export function HeroSection(_props: HeroSectionProps) {
   const heroContentRef = useRef<HTMLDivElement>(null);
-  const blastCounterRef = useRef(0);
   const prefersReducedMotion = useReducedMotion();
 
-  const [blastPoint, setBlastPoint] = useState<BlastPoint | null>(null);
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [typedText, setTypedText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -61,17 +57,6 @@ export function HeroSection(_props: HeroSectionProps) {
     },
     []
   );
-
-  const handleHeroClick = (e: ReactMouseEvent<HTMLElement>) => {
-    if (prefersReducedMotion) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    blastCounterRef.current += 1;
-    setBlastPoint({
-      id: blastCounterRef.current,
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    });
-  };
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)');
@@ -148,22 +133,15 @@ export function HeroSection(_props: HeroSectionProps) {
     <section
       className="hero"
       id="hero"
-      onClick={handleHeroClick}
       style={{
         position: 'relative',
         height: '100svh',
         minHeight: '100svh',
         width: '100%',
         overflow: 'hidden',
-        backgroundColor: '#0b0504',
-        cursor: prefersReducedMotion ? 'default' : 'pointer',
+        backgroundColor: 'transparent',
       }}
     >
-      <HeroVolcanoEffects
-        blastPoint={blastPoint}
-        isMobile={isMobile}
-        reduceMotion={Boolean(prefersReducedMotion)}
-      />
 
       <div
         ref={heroContentRef}
