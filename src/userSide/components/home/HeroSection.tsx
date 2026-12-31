@@ -8,6 +8,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import './ReachHome.css';
 import '../navbar/Navbar.css';
 import { BrandBurnMorph } from '../navbar/BrandBurnMorph';
+import { HeroVolcanoEffects } from './HeroVolcanoEffects';
 
 interface HeroSectionProps {
   onOpenAuth?: (mode: 'signin' | 'register') => void;
@@ -142,6 +143,13 @@ export function HeroSection(_props: HeroSectionProps) {
         backgroundColor: 'transparent',
       }}
     >
+      <HeroVolcanoEffects
+        blastPoint={null}
+        isMobile={isMobile}
+        reduceMotion={Boolean(prefersReducedMotion)}
+        showVolcano={true}
+        showAtmosphere={false}
+      />
 
       <div
         ref={heroContentRef}

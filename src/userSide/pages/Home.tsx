@@ -63,7 +63,12 @@ export function Home() {
   return (
     <>
       <div className="ignis-backdrop" aria-hidden="true">
-        <HeroVolcanoEffects blastPoint={null} isMobile={isMobile} reduceMotion={false} />
+        <HeroVolcanoEffects
+          blastPoint={null}
+          isMobile={isMobile}
+          reduceMotion={false}
+          showVolcano={false}
+        />
       </div>
       <div className="w-full" style={{ position: 'relative', zIndex: 1 }}>
       {isMobile ? (

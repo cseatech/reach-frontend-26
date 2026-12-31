@@ -1301,15 +1301,6 @@
     height: 340px;
   }
 
-  .grid-motion__plane {
-    top: 0 !important;
-    margin-top: 0 !important;
-    width: 192% !important;
-    height: 192% !important;
-    transform: scale(0.52);
-    transform-origin: top left;
-  }
-
   .container {
     padding-inline: 1rem;
   }

@@ -13,6 +13,8 @@ interface HeroVolcanoEffectsProps {
   isMobile: boolean;
   reduceMotion: boolean;
   galaxyBackground?: ReactNode;
+  showVolcano?: boolean;
+  showAtmosphere?: boolean;
 }
 
 const COMETS = [
@@ -81,7 +83,13 @@ function glowSprite() {
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
-export function HeroVolcanoEffects({ blastPoint, isMobile, reduceMotion }: HeroVolcanoEffectsProps) {
+export function HeroVolcanoEffects({
+  blastPoint,
+  isMobile,
+  reduceMotion,
+  showVolcano = true,
+  showAtmosphere = true,
+}: HeroVolcanoEffectsProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const introStartRef = useRef(performance.now());
@@ -350,17 +358,61 @@ export function HeroVolcanoEffects({ blastPoint, isMobile, reduceMotion }: HeroV
     };
   }, [isMobile, reduceMotion]);
 
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || !showVolcano || showAtmosphere) return undefined;
+
+    let raf = 0;
+    const updateFade = () => {
+      raf = 0;
+      const progress = Math.min(1, Math.max(0, window.scrollY / (Math.max(window.innerHeight, 1) * 0.75)));
+      const opacity = 1 - progress;
+      wrap.style.opacity = opacity.toFixed(3);
+      wrap.style.visibility = opacity <= 0.01 ? 'hidden' : 'visible';
+    };
+
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(updateFade);
+    };
+
+    updateFade();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [showVolcano, showAtmosphere]);
+
   return (
-    <div ref={wrapRef} className="hero-fx" aria-hidden="true">
-      <canvas ref={volcanoRef} className="hero-fx__bg-img" />
-      <div className="hero-fx__eruption-pillar" />
-      <div className="hero-fx__backlight-halo" />
-      <div className="hero-fx__backlight-core" />
-      <div className="hero-fx__ground-fog hero-fx__ground-fog--back" />
-      <div className="hero-fx__ground-fog hero-fx__ground-fog--mid" />
-      <div className="hero-fx__ground-fog hero-fx__ground-fog--front" />
-      <canvas ref={canvasRef} className="hero-fx__canvas" />
-      <div className="hero-fx__center-scrim" />
+    <div
+      ref={wrapRef}
+      className="hero-fx"
+      aria-hidden="true"
+      style={
+        showAtmosphere
+          ? undefined
+          : {
+              position: 'fixed',
+              inset: 0,
+              zIndex: 0,
+              backgroundColor: 'transparent',
+              willChange: 'opacity',
+            }
+      }
+    >
+      {showVolcano && <canvas ref={volcanoRef} className="hero-fx__bg-img" />}
+      {showAtmosphere && (
+        <>
+          <div className="hero-fx__eruption-pillar" />
+          <div className="hero-fx__backlight-halo" />
+          <div className="hero-fx__backlight-core" />
+          <div className="hero-fx__ground-fog hero-fx__ground-fog--back" />
+          <div className="hero-fx__ground-fog hero-fx__ground-fog--mid" />
+          <div className="hero-fx__ground-fog hero-fx__ground-fog--front" />
+          <canvas ref={canvasRef} className="hero-fx__canvas" />
+          <div className="hero-fx__center-scrim" />
+        </>
+      )}
       {!reduceMotion && blastPoint && (
         <span
           key={blastPoint.id}

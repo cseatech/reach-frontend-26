@@ -82,11 +82,6 @@ export function Footer() {
             </div>
 
             <div className="mch-venue-bar">
-              <div className="mch-coords">
-                <span className="mch-coords-label">COORDINATES</span>
-                <span className="mch-coords-val">13.0125&deg; N, 80.2355&deg; E</span>
-              </div>
-
               <a
                 href="https://maps.google.com/?q=College+of+Engineering+Guindy+Anna+University+Chennai"
                 target="_blank"

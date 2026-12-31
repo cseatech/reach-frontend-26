@@ -407,41 +407,6 @@ export function EventHighlightsSection({ onExploreEvents }: EventHighlightsSecti
           })}
         </div>
 
-        {/* Stack Navigation Controls */}
-        <div className="eh-vip-controls">
-          <button
-            type="button"
-            className="eh-vip-nav-btn"
-            onClick={() => setActive((prev) => Math.max(0, prev - 1))}
-            disabled={active === 0}
-            aria-label="Previous event highlight"
-          >
-            &larr;
-          </button>
-
-          <div className="eh-vip-dots">
-            {HIGHLIGHTS.map((ev, i) => (
-              <button
-                key={ev.index}
-                type="button"
-                className={`eh-vip-dot${i === active ? ' is-active' : ''}`}
-                onClick={() => setActive(i)}
-                aria-label={`Show ${ev.title}`}
-              />
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="eh-vip-nav-btn"
-            onClick={() => setActive((prev) => Math.min(HIGHLIGHTS.length - 1, prev + 1))}
-            disabled={active === HIGHLIGHTS.length - 1}
-            aria-label="Next event highlight"
-          >
-            &rarr;
-          </button>
-        </div>
-
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <button type="button" className="btn-star-border" onClick={onExploreEvents}>
             <span className="btn-star-border__glow" aria-hidden="true" />
