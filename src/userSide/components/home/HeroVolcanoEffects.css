@@ -256,4 +256,16 @@
     right: auto;
     height: 135%;
   }
+
+  .hero-content > * {
+    animation-delay: 1s;
+  }
+
+  .hero-content > *:nth-child(1) {
+    animation-delay: 1.15s;
+  }
+
+  .hero-content > *:nth-child(3) {
+    animation-delay: 1.3s;
+  }
 }

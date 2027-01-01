@@ -248,13 +248,11 @@
 }
 
 @keyframes pulse {
-
   0%,
   100% {
     opacity: 1;
     transform: scale(1);
   }
-
   50% {
     opacity: 0.5;
     transform: scale(1.3);
@@ -286,7 +284,6 @@
   0% {
     background-position: 0% center;
   }
-
   100% {
     background-position: 220% center;
   }
@@ -1166,7 +1163,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .hero-stagger,
   .hero-title-ignite,
   .hero-line-draw {
@@ -1227,15 +1223,10 @@
 }
 
 @media (hover: hover) {
-
   .stat-card:hover,
   .about-bg-card:hover {
     transform: translateY(-3px) scale(1.015);
   }
-}
-
-.dev-mobile-arrows {
-  display: none;
 }
 
 @media (max-width: 768px) {
@@ -1300,40 +1291,19 @@
   }
 
   .bounce-cards {
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-start !important;
-    gap: 1rem;
-    overflow-x: auto !important;
-    overflow-y: hidden;
-    touch-action: pan-x pan-y;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    width: 100%;
-    height: auto;
-    transform: none;
-    padding: 0.5rem 0.25rem 1rem;
-    scrollbar-width: none;
-  }
-
-  .bounce-cards::-webkit-scrollbar {
-    display: none;
-  }
-
-  .bounce-cards__card {
-    position: relative !important;
-    left: auto !important;
-    top: auto !important;
-    transform: none !important;
-    flex: 0 0 210px;
-    scroll-snap-align: center;
+    height: 310px;
+    margin-top: 1rem;
+    transform: scale(0.76);
+    transform-origin: center center;
   }
 
   .dev-mobile-arrows {
     display: flex !important;
+    position: relative;
+    z-index: 20;
     justify-content: center;
     gap: 1rem;
-    margin-top: 0.5rem;
+    margin-top: 1.5rem;
   }
 
   .dev-mobile-arrow-btn {
@@ -1352,6 +1322,17 @@
 
   .grid-motion {
     height: 480px;
+  }
+
+  .grid-motion__tile {
+    width: 165px !important;
+    height: 105px !important;
+    padding: 0.65rem !important;
+  }
+
+  .grid-motion__tile img {
+    max-height: 52px !important;
+    max-width: 82% !important;
   }
 
   .container {
@@ -1392,13 +1373,12 @@
     gap: 0.75rem;
   }
 
-  .footer .container>div[aria-hidden="true"] {
+  .footer .container > div[aria-hidden="true"] {
     display: none;
   }
 }
 
 @media (max-width: 640px) {
-
   .about-grid,
   .faq-grid,
   .contact-grid,
@@ -1429,8 +1409,9 @@
   }
 
   .bounce-cards {
-    height: auto;
-    transform: none;
+    height: 270px;
+    transform: scale(0.64);
+    transform-origin: center center;
   }
 
   .grid-motion {
@@ -1516,7 +1497,6 @@
 
 @media (pointer: coarse),
 (prefers-reduced-motion: reduce) {
-
   .torch-spotlight,
   .molten-ribbon-canvas {
     display: none;
@@ -1705,12 +1685,7 @@
   }
 }
 
-.dev-mobile-arrows {
-  display: none;
-}
-
 @media (max-width: 768px) {
-
   html,
   body {
     -webkit-overflow-scrolling: touch;
