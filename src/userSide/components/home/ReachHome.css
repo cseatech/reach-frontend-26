@@ -1335,6 +1335,10 @@
     max-width: 82% !important;
   }
 
+  .grid-motion__row:nth-child(2) { top: 122px !important; }
+  .grid-motion__row:nth-child(3) { top: 234px !important; }
+  .grid-motion__row:nth-child(4) { top: 346px !important; }
+
   .container {
     padding-inline: 1rem;
   }
