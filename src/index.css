@@ -115,3 +115,8 @@
     box-shadow: var(--shadow-ember);
   }
 }
+
+html,
+body {
+  background-color: #0c0605;
+}

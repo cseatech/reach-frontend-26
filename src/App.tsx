@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, type RouteProps } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import AdminLoginPage from './adminSide/pages/AdminLoginPage';
 import EventList from './adminSide/pages/EventListPage';
@@ -7,18 +8,21 @@ import { AdminEventPage } from './adminSide/pages/AdminEventPage';
 import SuperEventListPage from './adminSide/pages/SuperEventListPage';
 import { SuperAdminEventPage } from './adminSide/pages/SuperAdminEventPage';
 import { SuperAdminHome } from './adminSide/pages/SuperAdminHome';
-import type { Variants } from 'framer-motion';
 import { SuperAdminStatsPage } from './adminSide/pages/SuperAdminStatsPage';
 import { Navbar, type AppView } from "./userSide/components/navbar/Navbar";
 import { allRoutes } from "./routes/index";
 import { AdminWrapper } from "./adminSide/components/AdminWrapper";
-import { IgnisCanvas } from "./userSide/components/home/IgnisCanvas";
-import FireCollisionEffect from './userSide/components/home/bg/FireCollisionEffect';
+import Galaxy from "./userSide/components/home/Galaxy";
 
+import FireCollisionEffect from "./userSide/components/home/bg/FireCollisionEffect";
 // Ensure browser does not interfere with custom smooth scrolls
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
 }
+
+
+const GALAXY_COLORS = ['#F5C84C', '#F2A93C', '#D8402C', '#F7EFE6'];
+
 const pageVariants: Variants = {
   initial: { opacity: 0, y: 10 },
   animate: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
@@ -53,6 +57,20 @@ function MainLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const auth = useAuth();
+
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const isHomeRoute = location.pathname === '/';
 
   let currentView: AppView = "home";
   if (
@@ -130,17 +148,77 @@ function MainLayout() {
   ) {
     return <Navigate to={isSuperAdmin ? '/superadmin/home' : '/admin/events'} replace />;
   }
-  const bgcolor=isAdminLayoutRoute?"black":"black";
   return (
-    <>
-  
-    <div className="relative min-h-screen flex flex-col justify-between " 
-    style={{backgroundColor:bgcolor}}
-    >
+    <div className="relative min-h-screen flex flex-col justify-between">
+      {isMobile ? (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 0,
+            pointerEvents: 'none',
+            background: `
+              radial-gradient(circle at 50% 15%, rgba(216, 64, 44, 0.14), transparent 55%),
+              radial-gradient(circle at 80% 80%, rgba(242, 169, 60, 0.09), transparent 52%),
+              linear-gradient(160deg, #100806 0%, #0b0504 55%, #120907 100%)
+            `,
+          }}
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 0,
+            pointerEvents: 'none',
+            isolation: 'isolate',
+            background: `
+              radial-gradient(ellipse 68% 58% at 50% 48%, rgba(140, 56, 32, 0.14) 0%, transparent 64%),
+              radial-gradient(circle at 12% 20%, rgba(216, 64, 44, 0.10) 0%, transparent 42%),
+              radial-gradient(circle at 86% 18%, rgba(120, 32, 38, 0.11) 0%, transparent 42%),
+              radial-gradient(circle at 88% 82%, rgba(242, 169, 60, 0.07) 0%, transparent 45%),
+              linear-gradient(160deg, #100806 0%, #0b0504 55%, #120907 100%)
+            `,
+          }}
+        >
+          <Galaxy
+            starColors={GALAXY_COLORS}
+            density={0.75}
+            glowIntensity={0.28}
+            starSize={0.9}
+            flareIntensity={0.55}
+            twinkleIntensity={0.35}
+            starSpeed={0.35}
+            speed={0.8}
+            rotationSpeed={0.04}
+            layers={4}
+            mouseInteraction={true}
+            mouseRepulsion={true}
+            repulsionStrength={1.6}
+            clickWarp={true}
+            intro={true}
+            transparent={true}
+            opacity={0.8}
+            dpr={1.5}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+          />
+          <FireCollisionEffect
+            intensity={0.35}
+            brightness={0.6}
+            particleDensity={0}
+            speed={0.1}
+            glowIntensity={0.7}
+            quality="low"
+            enabled={!isHomeRoute}
+            transparent={true}
+          />
+        </div>
+      )}
 
       {!isAdminLayoutRoute && (
         <>
-        <IgnisCanvas/>
         <FireCollisionEffect
                 intensity={0.35}
                 brightness={0.6}
@@ -169,7 +247,8 @@ function MainLayout() {
           initial="initial"
           animate="animate"
           exit="exit"
-          className="flex-1 flex flex-col"
+          className="relative flex-1 flex flex-col"
+          style={{ zIndex: 1 }}
         >
           <Routes location={location}>
             {(allRoutes as unknown as Record<string, unknown>[]).map(
@@ -192,7 +271,6 @@ function MainLayout() {
         </motion.div>
       </AnimatePresence>
     </div>
-  </>
   );
 }
 

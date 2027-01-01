@@ -1,262 +1,257 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import './ReachHome.css';
 import '../navbar/Navbar.css';
 import { BrandBurnMorph } from '../navbar/BrandBurnMorph';
-import Galaxy from './Galaxy';
-import { FireCollisionEffect } from './bg/FireCollisionEffect';
+import { HeroVolcanoEffects } from './HeroVolcanoEffects';
 
 interface HeroSectionProps {
   onOpenAuth?: (mode: 'signin' | 'register') => void;
+  onOpenRegister?: () => void;
+  onExploreMore?: () => void;
 }
 
-const BADGE_TEXT = 'CSEA-CEG PRESENTS · ANNA UNIVERSITY, CHENNAI';
-const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789·';
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+const PHRASES = ['UNITED BY CURIOSITY', 'DRIVEN BY INNOVATION'] as const;
+const BOTTOM_SUBTITLE = 'Navigating the Future, One Innovation at a Time';
 
-export function HeroSection({ onOpenAuth }: HeroSectionProps) {
+const TYPE_MS = 115;
+const DELETE_MS = 60;
+const HOLD_AFTER_TYPE_MS = 1200;
+const HOLD_AFTER_DELETE_MS = 450;
+
+export function HeroSection(_props: HeroSectionProps) {
   const heroContentRef = useRef<HTMLDivElement>(null);
-  const [entered, setEntered] = useState(false);
-  const [badgeText, setBadgeText] = useState(BADGE_TEXT);
-  
+  const prefersReducedMotion = useReducedMotion();
+
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const [typedText, setTypedText] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+  );
+
   const [wordmarkBounds, setWordmarkBounds] = useState<{
-      left: number;
-      width: number;
-      right: number;
-    } | null>(null);
-  
-    const handleBoundsChange = useCallback(
-      (next: { left: number; width: number; right: number }) => {
-        setWordmarkBounds((prev) => {
-          if (
-            prev &&
-            Math.abs(prev.left - next.left) < 0.5 &&
-            Math.abs(prev.width - next.width) < 0.5 &&
-            Math.abs(prev.right - next.right) < 0.5
-          ) {
-            return prev;
-          }
-          return next;
-        });
-      },
-      [],
-    );
+    left: number;
+    width: number;
+    right: number;
+  } | null>(null);
 
-  // Trigger choreographed entrance on mount
+  const handleBoundsChange = useCallback(
+    (next: { left: number; width: number; right: number }) => {
+      setWordmarkBounds((prev) => {
+        if (
+          prev &&
+          Math.abs(prev.left - next.left) < 0.5 &&
+          Math.abs(prev.width - next.width) < 0.5 &&
+          Math.abs(prev.right - next.right) < 0.5
+        ) {
+          return prev;
+        }
+        return next;
+      });
+    },
+    []
+  );
+
   useEffect(() => {
-    const raf = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(raf);
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // DecryptedText scramble effect
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let frame = 0;
-    const totalFrames = BADGE_TEXT.length;
-    const id = window.setInterval(() => {
-      setBadgeText(
-        BADGE_TEXT.split('')
-          .map((char, idx) => {
-            if (char === ' ' || char === '·' || char === ',' || char === '-') return char;
-            if (idx < frame) return BADGE_TEXT[idx];
-            return SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
-          })
-          .join('')
-      );
-      frame += 1.5;
-      if (frame > totalFrames) {
-        setBadgeText(BADGE_TEXT);
-        window.clearInterval(id);
+    const target = PHRASES[phraseIndex];
+
+    if (prefersReducedMotion) {
+      setTypedText(PHRASES[PHRASES.length - 1]);
+      return undefined;
+    }
+
+    let timeoutId: number;
+
+    if (!isDeleting) {
+      if (typedText.length < target.length) {
+        timeoutId = window.setTimeout(() => {
+          setTypedText(target.slice(0, typedText.length + 1));
+        }, TYPE_MS);
+      } else if (phraseIndex === 0) {
+        timeoutId = window.setTimeout(() => {
+          setIsDeleting(true);
+        }, HOLD_AFTER_TYPE_MS);
       }
-    }, 28);
-    return () => window.clearInterval(id);
-  }, []);
+    } else if (typedText.length > 0) {
+      timeoutId = window.setTimeout(() => {
+        setTypedText(typedText.slice(0, typedText.length - 1));
+      }, DELETE_MS);
+    } else {
+      timeoutId = window.setTimeout(() => {
+        setIsDeleting(false);
+        setPhraseIndex(1);
+      }, HOLD_AFTER_DELETE_MS);
+    }
 
-  // Subtle 3D mouse parallax + Scroll Warp exit
+    return () => window.clearTimeout(timeoutId);
+  }, [typedText, isDeleting, phraseIndex, prefersReducedMotion]);
+
   useEffect(() => {
     const el = heroContentRef.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || isMobile || prefersReducedMotion) return undefined;
 
-    let mouseX = 0;
-    let mouseY = 0;
-    let scrollProgress = 0;
     let raf = 0;
 
-    const updateTransform = () => {
+    const update = () => {
       raf = 0;
-      const scale = 1 + scrollProgress * 0.12;
-      const translateY = scrollProgress * -45;
-      const opacity = Math.max(0, 1 - scrollProgress * 1.35);
-      const blur = scrollProgress * 6;
+      const p = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.85)));
+      const scale = 1 + p * 0.1;
+      const translateY = p * -42;
+      const opacity = Math.max(0, 1 - p * 1.35);
 
-      el.style.transform = `perspective(1000px) rotateX(${mouseY}deg) rotateY(${mouseX}deg) translate3d(0, ${translateY}px, 0) scale(${scale})`;
-      el.style.opacity = String(opacity);
-      el.style.filter = blur > 0.2 ? `blur(${blur.toFixed(2)}px)` : 'none';
-    };
-
-    const schedule = () => {
-      if (!raf) raf = requestAnimationFrame(updateTransform);
-    };
-
-    const onMouseMove = (e: MouseEvent) => {
-      mouseX = ((e.clientX / window.innerWidth) - 0.5) * 6;
-      mouseY = ((e.clientY / window.innerHeight) - 0.5) * -6;
-      schedule();
+      el.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+      el.style.opacity = opacity.toFixed(3);
     };
 
     const onScroll = () => {
-      scrollProgress = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.85)));
-      schedule();
+      if (!raf) raf = requestAnimationFrame(update);
     };
 
-    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('scroll', onScroll);
     };
-  }, []);
+  }, [isMobile, prefersReducedMotion]);
 
   return (
-    <section className="hero" id="hero">
-      {/* <Galaxy />      */}
-      
+    <section
+      className="hero"
+      id="hero"
+      style={{
+        position: 'relative',
+        height: '100svh',
+        minHeight: '100svh',
+        width: '100%',
+        overflow: 'hidden',
+        backgroundColor: 'transparent',
+      }}
+    >
+      <HeroVolcanoEffects
+        blastPoint={null}
+        isMobile={isMobile}
+        reduceMotion={Boolean(prefersReducedMotion)}
+        showVolcano={true}
+        showAtmosphere={false}
+      />
 
       <div
         ref={heroContentRef}
-        className={`container hero-content hero-ignite${entered ? ' is-visible' : ''}`}
+        className="container hero-content"
+        style={{
+          position: 'relative',
+          zIndex: 4,
+          height: '100%',
+          width: '100%',
+          maxWidth: '100%',
+          margin: 0,
+          padding: 0,
+          paddingBottom: isMobile ? '16vh' : '12vh',
+          display: 'grid',
+          gridTemplateRows: '0.78fr auto 1.22fr',
+          alignItems: 'center',
+          justifyItems: 'center',
+          textAlign: 'center',
+          willChange: 'transform, opacity',
+        }}
+      >
+        <div
+          style={{
+            alignSelf: 'end',
+            marginBottom: 'clamp(1rem, 2.5vh, 1.75rem)',
+            paddingInline: '1.25rem',
+            fontFamily: 'var(--font-mono, monospace)',
+            fontSize: 'clamp(0.75rem, 1.45vw, 1.15rem)',
+            letterSpacing: '0.32em',
+            textTransform: 'uppercase',
+            color: '#F7EFE6',
+            minHeight: '1.5em',
+            whiteSpace: 'nowrap',
+            textShadow: '0 0 14px rgba(245, 200, 76, 0.25)',
+          }}
         >
-        <div className="hero-badge hero-stagger" style={{ '--delay': '0.05s' } as React.CSSProperties}>
-          
-          <span className="hero-badge-text">{badgeText}</span>
+          {typedText}
+          <span
+            aria-hidden="true"
+            style={{
+              display: 'inline-block',
+              width: '1.5px',
+              height: '1em',
+              marginLeft: '5px',
+              verticalAlign: '-0.12em',
+              backgroundColor: '#F5C84C',
+              boxShadow: '0 0 8px rgba(245, 200, 76, 0.85)',
+            }}
+          />
         </div>
 
-        <div style={{marginBottom: '2rem'}}>
+        <motion.div
+          onClickCapture={(e) => {
+            e.preventDefault();
+          }}
+          whileHover={
+            prefersReducedMotion
+              ? undefined
+              : {
+                scale: 1.035,
+                filter: 'drop-shadow(0 0 28px rgba(245, 200, 76, 0.35))',
+              }
+          }
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+          transition={{ type: 'spring', stiffness: 280, damping: 20 }}
+          style={{
+            width: '100%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            filter:
+              'drop-shadow(0 0 26px rgba(245, 165, 50, 0.34)) drop-shadow(0 0 8px rgba(216, 64, 44, 0.45))',
+          }}
+        >
           <BrandBurnMorph
-            mode={"reach"}
-            reduceMotion={false}
+            mode="reach"
+            reduceMotion={Boolean(prefersReducedMotion)}
             wordmarkBounds={wordmarkBounds}
             onBoundsChange={handleBoundsChange}
             className="reach-brand-stage--hero"
-            />
-        </div>
-        
-        {/* <div
-          className="hero-tagline hero-stagger"
-          style={{ '--delay': '0.34s' } as React.CSSProperties}
-          aria-label="Ignis Pyra"
-          >
-          <span className="hero-tagline__line hero-line-draw" aria-hidden="true" />
-          <span className="hero-tagline__text">IGNIS · PYRA</span>
-          <span className="hero-tagline__line hero-tagline__line--right hero-line-draw" aria-hidden="true" />
-        </div> */}
+            revealLetters={true}
+          />
+        </motion.div>
 
-        <p className="hero-subtitle hero-stagger" style={{ '--delay': '0.48s', fontFamily: 'var(--font-body)' } as React.CSSProperties}>
-          The flagship technical symposium by the Computer Science and Engineering Association (CSEA),
-          CEG — uniting budding engineers through competitive coding, workshops, hackathons, and
-          inter-departmental collaboration.
-        </p>
-
-        <div className="hero-cta hero-stagger" style={{ '--delay': '0.62s' } as React.CSSProperties}>
-          <button
-            type="button"
-            className="ignis-btn ignis-btn--register"
-            onClick={() => onOpenAuth?.('register')}
-          >
-            <span className="ignis-btn__aura" aria-hidden="true">
-              <span className="ignis-btn__aura-core" />
-            </span>
-            <span className="ignis-btn__shell">
-              <span className="ignis-btn__pulse">
-                <span className="ignis-btn__body">
-                  <span className="ignis-btn__clip" aria-hidden="true">
-                    <span className="ignis-btn__flow" />
-                    <span className="ignis-btn__flow-scrolled" />
-                    <span className="ignis-btn__sheen" />
-                    <span className="ignis-btn__flash" />
-                  </span>
-                  <span className="ignis-btn__edge-scrolled" aria-hidden="true" />
-                  <span className="ignis-btn__edge" aria-hidden="true" />
-                  <span className="ignis-btn__content">
-                    <span className="ignis-btn__label">Claim Your Pass</span>
-                    <span className="ignis-btn__arrow-wrap" aria-hidden="true">
-                      <svg
-                        className="ignis-btn__arrow"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <path
-                          d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </span>
-                  </span>
-                </span>
-              </span>
-            </span>
-          </button>
-
-          <a
-            href="#events"
-            className="ignis-btn ignis-btn--login"
-            style={{ textDecoration: 'none' }}
-          >
-            <span className="ignis-btn__aura" aria-hidden="true">
-              <span className="ignis-btn__aura-core" />
-            </span>
-            <span className="ignis-btn__shell">
-              <span className="ignis-btn__pulse">
-                <span className="ignis-btn__body">
-                  <span className="ignis-btn__orbit-wrap" aria-hidden="true">
-                    <span className="ignis-btn__orbit-scrolled" />
-                    <span className="ignis-btn__orbit" />
-                  </span>
-                  <span className="ignis-btn__inner-face" aria-hidden="true">
-                    <span className="ignis-btn__inner-scrolled" />
-                    <span className="ignis-btn__sheen" />
-                    <span className="ignis-btn__flash" />
-                  </span>
-                  <span className="ignis-btn__content">
-                    <span className="ignis-btn__label">Explore Events</span>
-                  </span>
-                </span>
-              </span>
-            </span>
-          </a>
-        </div>
-
-        {/* <div
-          className="countdown countdown--pill hero-stagger"
-          style={{ '--delay': '0.78s' } as React.CSSProperties}
-          aria-label="Symposium Countdown"
+        <motion.p
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.48, delay: prefersReducedMotion ? 0 : 0.35, ease: EASE_OUT }}
+          style={{
+            alignSelf: 'start',
+            margin: 0,
+            marginTop: 'clamp(1rem, 2.4vh, 1.65rem)',
+            paddingInline: '1.25rem',
+            fontSize: 'clamp(0.95rem, 1.8vw, 1.35rem)',
+            fontWeight: 400,
+            letterSpacing: '0.02em',
+            color: 'rgba(247, 239, 230, 0.9)',
+            textShadow: '0 2px 12px rgba(0, 0, 0, 0.7)',
+          }}
         >
-          <div className="count-box">
-            <span className="count-num">{countdown.days}</span>
-            <span className="count-label">Days</span>
-          </div>
-          <div className="count-sep">:</div>
-          <div className="count-box">
-            <span className="count-num">{countdown.hours}</span>
-            <span className="count-label">Hours</span>
-          </div>
-          <div className="count-sep">:</div>
-          <div className="count-box">
-            <span className="count-num">{countdown.mins}</span>
-            <span className="count-label">Mins</span>
-          </div>
-          <div className="count-sep">:</div>
-          <div className="count-box">
-            <span className="count-num">{countdown.secs}</span>
-            <span className="count-label">Secs</span>
-          </div>
-        </div> */}
+          {BOTTOM_SUBTITLE}
+        </motion.p>
       </div>
     </section>
   );

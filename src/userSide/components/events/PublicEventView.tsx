@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Trophy,
   Users,
-  LogIn,
   Phone,
   ChevronDown,
 } from "lucide-react";
