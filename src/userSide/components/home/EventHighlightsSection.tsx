@@ -95,7 +95,18 @@ const INNER_TICKET_PATH =
 
 export function EventHighlightsSection({ onExploreEvents }: EventHighlightsSectionProps) {
   const [active, setActive] = useState(0);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+  );
   const deckRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const activeRef = useRef(0);
   const accumRef = useRef(0);
   const lockUntilRef = useRef(0);
@@ -144,7 +155,6 @@ export function EventHighlightsSection({ onExploreEvents }: EventHighlightsSecti
       <div className="container">
         <div className="section-header" style={{ marginBottom: '1rem', gap: '0.45rem' }}>
           <h2 className="section-title">EVENT HIGHLIGHTS</h2>
-          <p className="eh-vip-subtitle">SCROLL OR CLICK TO STACK</p>
         </div>
 
         {/* 3-Card Forge-HUD Notched Ticket Stack */}
@@ -258,8 +268,8 @@ export function EventHighlightsSection({ onExploreEvents }: EventHighlightsSecti
                     />
                   </g>
 
-                  {/* Electric Arcs Hugging Every Notch (active card only) */}
-                  {isTop && (
+                  {/* Electric Arcs Hugging Every Notch (active card on desktop, all cards on mobile) */}
+                  {(isTop || isMobile) && (
                     <g className="eh-electric-arc">
                       <path
                         d={OUTER_TICKET_PATH}

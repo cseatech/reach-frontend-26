@@ -370,7 +370,7 @@
   }
 
   .eh-vip-svg-frame {
-    display: none;
+    display: block;
   }
 
   .eh-hud-main {
@@ -441,18 +441,11 @@
   }
 
   .eh-vip-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #D8402C 0%, #F5C84C 50%, #D8402C 100%);
-    z-index: 3;
+    display: none;
   }
 
   .eh-vip-svg-frame {
-    display: none;
+    display: block;
   }
 
   .eh-hud-main {
@@ -593,5 +586,9 @@
     opacity: 1 !important;
     pointer-events: auto !important;
     width: 100%;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
   }
 }

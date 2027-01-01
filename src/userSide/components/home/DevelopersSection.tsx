@@ -7,6 +7,7 @@ export function DevelopersSection() {
   useEffect(() => {
     const bounceRoot = bounceRootRef.current;
     if (!bounceRoot) return;
+    if (window.matchMedia('(max-width: 768px)').matches) return;
     const cards = Array.from(bounceRoot.querySelectorAll('.bounce-cards__card')) as HTMLElement[];
     const PATTERN = [1, 0.5, -0.3, -1, 0.2, 0.75];
     const middle = (cards.length - 1) / 2;
@@ -90,6 +91,10 @@ export function DevelopersSection() {
     };
   }, []);
 
+  const scrollDevelopers = (dir: -1 | 1) => {
+    bounceRootRef.current?.scrollBy({ left: dir * 230, behavior: 'smooth' });
+  };
+
   return (
     <>
       <section className="section" id="developers">
@@ -115,6 +120,24 @@ export function DevelopersSection() {
                 </div>
               </div>
             ))}
+          </div>
+          <div className="dev-mobile-arrows">
+            <button
+              type="button"
+              className="dev-mobile-arrow-btn"
+              onClick={() => scrollDevelopers(-1)}
+              aria-label="Previous developer"
+            >
+              &larr;
+            </button>
+            <button
+              type="button"
+              className="dev-mobile-arrow-btn"
+              onClick={() => scrollDevelopers(1)}
+              aria-label="Next developer"
+            >
+              &rarr;
+            </button>
           </div>
         </div>
       </section>

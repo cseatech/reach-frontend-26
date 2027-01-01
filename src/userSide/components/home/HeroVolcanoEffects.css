@@ -251,6 +251,9 @@
 
 @media (max-width: 768px) {
   .hero-fx__bg-img {
+    width: 118%;
+    left: -9%;
+    right: auto;
     height: 135%;
   }
 }

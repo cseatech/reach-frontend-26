@@ -228,13 +228,13 @@ export function HeroVolcanoEffects({
       if (!reduceMotion && intro >= ERUPT_AT && intro < ERUPT_END) {
         const power = Math.min(1, (intro - ERUPT_AT) / 0.3, (ERUPT_END - intro) / 1.8);
         const amount = power * dt * (isMobile ? 0.5 : 1);
-        emit('smoke', amount * 22);
+        if (showVolcano) emit('smoke', amount * 22);
         emit('flame', amount * 90);
         emit('spark', amount * 170);
       }
 
       // Constant smoke from the vents, placed to match the volcano drawing
-      if (!reduceMotion && intro > ERUPT_AT) {
+      if (showVolcano && !reduceMotion && intro > ERUPT_AT) {
         plumeClock += dt;
         while (plumeClock > (isMobile ? 0.32 : 0.16)) {
           plumeClock -= isMobile ? 0.32 : 0.16;
@@ -356,7 +356,7 @@ export function HeroVolcanoEffects({
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [isMobile, reduceMotion]);
+  }, [isMobile, reduceMotion, showVolcano]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -406,13 +406,17 @@ export function HeroVolcanoEffects({
           <div className="hero-fx__eruption-pillar" />
           <div className="hero-fx__backlight-halo" />
           <div className="hero-fx__backlight-core" />
-          <div className="hero-fx__ground-fog hero-fx__ground-fog--back" />
-          <div className="hero-fx__ground-fog hero-fx__ground-fog--mid" />
-          <div className="hero-fx__ground-fog hero-fx__ground-fog--front" />
-          <canvas ref={canvasRef} className="hero-fx__canvas" />
           <div className="hero-fx__center-scrim" />
         </>
       )}
+      {showVolcano && (
+        <>
+          <div className="hero-fx__ground-fog hero-fx__ground-fog--back" />
+          <div className="hero-fx__ground-fog hero-fx__ground-fog--mid" />
+          <div className="hero-fx__ground-fog hero-fx__ground-fog--front" />
+        </>
+      )}
+      <canvas ref={canvasRef} className="hero-fx__canvas" />
       {!reduceMotion && blastPoint && (
         <span
           key={blastPoint.id}
