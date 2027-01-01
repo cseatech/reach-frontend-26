@@ -1,81 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type HTMLAttributes } from 'react';
 import './Galaxy.css';
 
-export type GalaxyDirection = 'forward' | 'backward';
-
-export interface GalaxyProps extends Omit<HTMLAttributes<HTMLDivElement>, 'style' | 'className'> {
-  focal?: [number, number];
-  rotation?: [number, number];
-  starSpeed?: number;
-  density?: number;
-  hueShift?: number;
-  disableAnimation?: boolean;
-  speed?: number;
-  mouseInteraction?: boolean;
-  glowIntensity?: number;
-  saturation?: number;
-  mouseRepulsion?: boolean;
-  repulsionStrength?: number;
-  twinkleIntensity?: number;
-  rotationSpeed?: number;
-  autoCenterRepulsion?: number;
-  transparent?: boolean;
-  lightMode?: boolean;
-  starColors?: string[];
-  starSize?: number;
-  flareIntensity?: number;
-  layers?: number;
-  direction?: GalaxyDirection;
-  clickWarp?: boolean;
-  intro?: boolean;
-  backgroundColor?: string;
-  opacity?: number;
-  dpr?: number;
-  className?: string;
-  style?: CSSProperties;
-}
-
-interface GalaxySettings {
-  focal: [number, number];
-  rotation: [number, number];
-  starSpeed: number;
-  density: number;
-  hueShift: number;
-  disableAnimation: boolean;
-  speed: number;
-  mouseInteraction: boolean;
-  glowIntensity: number;
-  saturation: number;
-  mouseRepulsion: boolean;
-  repulsionStrength: number;
-  twinkleIntensity: number;
-  rotationSpeed: number;
-  autoCenterRepulsion: number;
-  transparent: boolean;
-  lightMode: boolean;
-  palette: string[];
-  starSize: number;
-  flareIntensity: number;
-  layers: number;
-  reverse: boolean;
-  clickWarp: boolean;
-  intro: boolean;
-  backgroundColor?: string;
-  opacity: number;
-  dpr?: number;
-}
-
-interface ShaderLinked {
-  program: WebGLProgram;
-  uniforms: Record<string, WebGLUniformLocation | null>;
-}
-
-interface ShaderEntry {
-  program: WebGLProgram | null;
-  linked: ShaderLinked | null;
-  done: boolean;
-}
-
 const MAX_LAYERS = 8;
 const MAX_COLORS = 4;
 const INTRO_SECONDS = 2.2;
@@ -275,27 +200,49 @@ void main() {
   }
 }`;
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+export interface GalaxyProps extends HTMLAttributes<HTMLDivElement> {
+  focal?: [number, number];
+  rotation?: [number, number];
+  starSpeed?: number;
+  density?: number;
+  hueShift?: number;
+  disableAnimation?: boolean;
+  speed?: number;
+  mouseInteraction?: boolean;
+  glowIntensity?: number;
+  saturation?: number;
+  mouseRepulsion?: boolean;
+  repulsionStrength?: number;
+  twinkleIntensity?: number;
+  rotationSpeed?: number;
+  autoCenterRepulsion?: number;
+  transparent?: boolean;
+  lightMode?: boolean;
+  starColors?: string[];
+  starSize?: number;
+  flareIntensity?: number;
+  layers?: number;
+  direction?: 'forward' | 'backward';
+  clickWarp?: boolean;
+  scrollWarp?: boolean;
+  intro?: boolean;
+  backgroundColor?: string;
+  opacity?: number;
+  dpr?: number;
+  className?: string;
+  style?: CSSProperties;
+}
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const keyOf = (palette: boolean, repel: boolean, warp: boolean) =>
   (palette ? 4 : 0) + (repel ? 2 : 0) + (warp ? 1 : 0);
 
-const start = (
-  gl: WebGL2RenderingContext,
-  palette: boolean,
-  repel: boolean,
-  warp: boolean
-): WebGLProgram | null => {
+const startProgram = (gl: WebGL2RenderingContext, palette: boolean, repel: boolean, warp: boolean) => {
   const defines = `${palette ? '#define PALETTE\n' : ''}${repel ? '#define REPEL\n' : ''}${warp ? '#define WARP\n' : ''}`;
   const program = gl.createProgram();
   const vertex = gl.createShader(gl.VERTEX_SHADER);
   const fragment = gl.createShader(gl.FRAGMENT_SHADER);
-  if (!program || !vertex || !fragment) {
-    if (vertex) gl.deleteShader(vertex);
-    if (fragment) gl.deleteShader(fragment);
-    if (program) gl.deleteProgram(program);
-    return null;
-  }
+  if (!program || !vertex || !fragment) return null;
   gl.shaderSource(vertex, VERTEX);
   gl.shaderSource(fragment, FRAGMENT.replace('\n', `\n${defines}`));
   gl.compileShader(vertex);
@@ -309,10 +256,10 @@ const start = (
   return program;
 };
 
-const finish = (gl: WebGL2RenderingContext, program: WebGLProgram): ShaderLinked | null => {
+const finishProgram = (gl: WebGL2RenderingContext, program: WebGLProgram) => {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   const uniforms: Record<string, WebGLUniformLocation | null> = {};
-  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
+  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < count; i++) {
     const info = gl.getActiveUniform(program, i);
     if (info) uniforms[info.name.replace('[0]', '')] = gl.getUniformLocation(program, info.name);
@@ -320,19 +267,19 @@ const finish = (gl: WebGL2RenderingContext, program: WebGLProgram): ShaderLinked
   return { program, uniforms };
 };
 
-const Galaxy = ({
+export function Galaxy({
   focal = [0.5, 0.5],
   rotation = [1.0, 0.0],
   starSpeed = 0.5,
-  density = 1,
+  density = 0.4,
   hueShift = 140,
   disableAnimation = false,
   speed = 1.0,
-  mouseInteraction = true,
+  mouseInteraction = false,
   glowIntensity = 0.3,
   saturation = 0.0,
-  mouseRepulsion = true,
-  repulsionStrength = 2,
+  mouseRepulsion = false,
+  repulsionStrength = 0,
   twinkleIntensity = 0.3,
   rotationSpeed = 0.1,
   autoCenterRepulsion = 0,
@@ -341,9 +288,10 @@ const Galaxy = ({
   starColors,
   starSize = 1,
   flareIntensity = 1,
-  layers = 4,
+  layers = 1,
   direction = 'forward',
-  clickWarp = true,
+  clickWarp = false,
+  scrollWarp = false,
   intro = true,
   backgroundColor,
   opacity = 1,
@@ -351,15 +299,15 @@ const Galaxy = ({
   className = '',
   style,
   ...rest
-}: GalaxyProps) => {
+}: GalaxyProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
-  const palette = Array.isArray(starColors) ? starColors.filter(Boolean).slice(0, MAX_COLORS) : [];
 
-  const settings: GalaxySettings = {
-    focal: Array.isArray(focal) ? focal : [0.5, 0.5],
-    rotation: Array.isArray(rotation) ? rotation : [1, 0],
+  const palette = Array.isArray(starColors) ? starColors.filter(Boolean).slice(0, MAX_COLORS) : [];
+  const settings = {
+    focal: Array.isArray(focal) ? focal : ([0.5, 0.5] as [number, number]),
+    rotation: Array.isArray(rotation) ? rotation : ([1, 0] as [number, number]),
     starSpeed,
     density: Math.max(0.01, density),
     hueShift,
@@ -381,12 +329,13 @@ const Galaxy = ({
     layers: clamp(Math.round(layers), 2, MAX_LAYERS),
     reverse: direction === 'backward',
     clickWarp,
+    scrollWarp,
     intro,
     backgroundColor,
     opacity: clamp(opacity, 0, 1),
     dpr,
   };
-  const settingsRef = useRef<GalaxySettings>(settings);
+  const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
   useEffect(() => {
@@ -401,33 +350,31 @@ const Galaxy = ({
     });
     if (!container || !canvas || !gl) return undefined;
 
-    const parallel = gl.getExtension('KHR_parallel_shader_compile') as {
-      COMPLETION_STATUS_KHR: number;
-    } | null;
-    const programs = new Map<number, ShaderEntry>();
+    const parallel = gl.getExtension('KHR_parallel_shader_compile');
+    const programs = new Map<
+      number,
+      {
+        program: WebGLProgram | null;
+        linked: { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> } | null;
+        done: boolean;
+      }
+    >();
 
-    const entry = (usePalette: boolean, repel: boolean, warp: boolean): ShaderEntry => {
+    const entry = (usePalette: boolean, repel: boolean, warp: boolean) => {
       const key = keyOf(usePalette, repel, warp);
       let found = programs.get(key);
       if (!found) {
-        found = { program: start(gl, usePalette, repel, warp), linked: null, done: false };
+        found = { program: startProgram(gl, usePalette, repel, warp), linked: null, done: false };
         programs.set(key, found);
       }
       return found;
     };
 
-    const variant = (
-      usePalette: boolean,
-      repel: boolean,
-      warp: boolean,
-      wait: boolean
-    ): ShaderLinked | null => {
+    const variant = (usePalette: boolean, repel: boolean, warp: boolean, wait: boolean) => {
       const found = entry(usePalette, repel, warp);
       if (!found.done && found.program) {
-        if (!wait && parallel && !gl.getProgramParameter(found.program, parallel.COMPLETION_STATUS_KHR)) {
-          return null;
-        }
-        found.linked = finish(gl, found.program);
+        if (!wait && parallel && !gl.getProgramParameter(found.program, parallel.COMPLETION_STATUS_KHR)) return null;
+        found.linked = finishProgram(gl, found.program);
         found.done = true;
       }
       return found.linked;
@@ -435,9 +382,7 @@ const Galaxy = ({
 
     const initial = settingsRef.current;
     if (!variant(initial.palette.length > 0, false, false, true)) {
-      programs.forEach((found) => {
-        if (found.program) gl.deleteProgram(found.program);
-      });
+      programs.forEach((found) => found.program && gl.deleteProgram(found.program));
       return undefined;
     }
 
@@ -452,13 +397,12 @@ const Galaxy = ({
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const cache = new Map<string, [number, number, number]>();
-
-    const parse = (value: string | undefined, fallback: [number, number, number]): [number, number, number] => {
+    const parseColor = (value: string | undefined, fallback: [number, number, number]): [number, number, number] => {
       if (!value) return fallback;
       const key = String(value);
       const cached = cache.get(key);
       if (cached) return cached;
-      let rgb: [number, number, number] = fallback;
+      let rgb = fallback;
       if (probe) {
         probe.clearRect(0, 0, 1, 1);
         probe.fillStyle = '#000000';
@@ -472,7 +416,6 @@ const Galaxy = ({
     };
 
     const colors = new Float32Array(MAX_COLORS * 3);
-
     const pointer = { x: 0.5, y: 0.5, inside: false };
     const state = {
       time: 0,
@@ -483,17 +426,20 @@ const Galaxy = ({
       my: 0.5,
       active: 0,
       boost: 0,
+      scrollDir: 1,
       reveal: settingsRef.current.intro && !reduce ? 0 : 1,
     };
+
     let raf = 0;
     let last = 0;
     let visible = true;
+    let lastScrollY = window.scrollY;
 
     const render = () => {
       const s = settingsRef.current;
-      s.palette.forEach((value, index) => colors.set(parse(value, [1, 1, 1]), index * 3));
+      s.palette.forEach((value, index) => colors.set(parseColor(value, [1, 1, 1]), index * 3));
       const mode = s.lightMode ? (s.transparent ? 3 : 2) : s.transparent ? 1 : 0;
-      const background = parse(s.backgroundColor, s.lightMode ? [1, 1, 1] : [0, 0, 0]);
+      const background = parseColor(s.backgroundColor, s.lightMode ? [1, 1, 1] : [0, 0, 0]);
       const reveal = state.reveal;
       const usePalette = s.palette.length > 0;
       const repel = s.autoCenterRepulsion > 0 || (s.mouseRepulsion && s.repulsionStrength > 0 && state.active > 0);
@@ -545,19 +491,26 @@ const Galaxy = ({
       const dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
       last = now;
       const motion = s.disableAnimation || reduce ? 0 : 1;
+
       if (s.intro && !reduce && state.reveal < 1) {
         state.reveal = Math.min(1, state.reveal + dt / INTRO_SECONDS);
         state.boost = Math.max(state.boost, Math.pow(1 - state.reveal, 2) * 1.4);
       } else if (!s.intro || reduce) {
         state.reveal = 1;
       }
-      const flight = (s.starSpeed / 10) * (s.reverse ? -1 : 1);
+
+      const baseDir = s.reverse ? -1 : 1;
+      const flight = (s.starSpeed / 10) * baseDir;
       state.time += dt * motion;
       state.gloss += dt * flight * motion;
-      state.depth += dt * flight * s.speed * motion * (1 + state.boost * 14);
+      state.depth += dt * (flight * s.speed * motion + state.scrollDir * state.boost * 0.65 * motion);
       state.angle += dt * s.rotationSpeed * motion;
-      state.boost *= Math.exp(-dt * 1.3);
-      if (state.boost < 0.001) state.boost = 0;
+
+      state.boost *= Math.exp(-dt * 2.4);
+      if (state.boost < 0.001) {
+        state.boost = 0;
+        state.scrollDir = baseDir;
+      }
 
       const follow = 1 - Math.exp(-dt / 0.325);
       const engaged = s.mouseInteraction && pointer.inside && !reduce;
@@ -608,7 +561,21 @@ const Galaxy = ({
       const s = settingsRef.current;
       locate(event);
       if (!pointer.inside || !s.clickWarp || reduce) return;
-      state.boost = Math.min(1.6, state.boost + 1);
+      state.scrollDir = s.reverse ? -1 : 1;
+      state.boost = Math.min(1.6, state.boost + 0.9);
+      wake();
+    };
+
+    const onScroll = () => {
+      const s = settingsRef.current;
+      if (!s.scrollWarp || reduce) return;
+      const currentY = window.scrollY;
+      const delta = currentY - lastScrollY;
+      lastScrollY = currentY;
+      if (Math.abs(delta) < 1) return;
+      state.scrollDir = delta > 0 ? 1 : -1;
+      const impulse = Math.min(0.45, Math.abs(delta) * 0.0045);
+      state.boost = Math.min(1.35, state.boost + impulse);
       wake();
     };
 
@@ -628,26 +595,28 @@ const Galaxy = ({
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     const intersection = new IntersectionObserver((entries) => {
-      visible = entries.some((item) => item.isIntersecting);
+      visible = entries.some((e) => e.isIntersecting);
       if (visible) {
         last = 0;
         wake();
       }
     });
     intersection.observe(container);
+
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('pointercancel', onPointerUp, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
     resize();
 
     const repelling = initial.autoCenterRepulsion > 0 || (initial.mouseInteraction && initial.mouseRepulsion);
     const tinted = initial.palette.length > 0;
-    if (initial.clickWarp || initial.intro) entry(tinted, false, true);
+    if (initial.clickWarp || initial.scrollWarp || initial.intro) entry(tinted, false, true);
     if (repelling) entry(tinted, true, false);
-    if (repelling && initial.clickWarp) entry(tinted, true, true);
+    if (repelling && (initial.clickWarp || initial.scrollWarp)) entry(tinted, true, true);
 
     let lastDpr = settingsRef.current.dpr;
     wakeRef.current = () => {
@@ -670,11 +639,10 @@ const Galaxy = ({
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('scroll', onScroll);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
-      programs.forEach((found) => {
-        if (found.program) gl.deleteProgram(found.program);
-      });
+      programs.forEach((found) => found.program && gl.deleteProgram(found.program));
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
       if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -686,10 +654,15 @@ const Galaxy = ({
   });
 
   return (
-    <div ref={containerRef} className={`galaxy-container${className ? ` ${className}` : ''}`} style={style} {...rest}>
+    <div
+      ref={containerRef}
+      className={`galaxy-container${className ? ` ${className}` : ''}`}
+      style={style}
+      {...rest}
+    >
       <canvas ref={canvasRef} className="galaxy-canvas" aria-hidden="true" />
     </div>
   );
-};
+}
 
 export default Galaxy;
